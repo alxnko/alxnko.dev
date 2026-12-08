@@ -116,3 +116,21 @@ describe('slim GLTFLoader (scripts/slim-gltf.mjs)', () => {
     expect(() => slimGltf('no registrations here')).toThrow();
   });
 });
+
+describe('head preload', () => {
+  it('readSceneAssets names the manifest\'s hashed glb and atlases (2048 first)', async () => {
+    const { readSceneAssets } = await import('../../src/lib/poster');
+    const a = readSceneAssets();
+    expect(a).toEqual({
+      glb: `/scene/${manifest.files.glb}`,
+      atlas: {
+        day: [`/scene/${manifest.files.atlas.day['2048']}`, `/scene/${manifest.files.atlas.day['1024']}`],
+        night: [`/scene/${manifest.files.atlas.night['2048']}`, `/scene/${manifest.files.atlas.night['1024']}`],
+      },
+    });
+  });
+  it('is null for a missing manifest', async () => {
+    const { readSceneAssets } = await import('../../src/lib/poster');
+    expect(readSceneAssets('/nonexistent')).toBeNull();
+  });
+});

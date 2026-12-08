@@ -9,6 +9,7 @@ import '../styles/scene.css';
 import jbRegular from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
 import markFont from '../assets/fonts/vt323-mark.woff2?url';
 import { SITE } from '../content/site';
+import { readSceneAssets } from '../lib/poster';
 import { structuredData } from '../lib/structured-data';
 import { TOKENS } from '../lib/tokens';
 import { cssOf, PRESETS } from '../lib/rgb';
@@ -76,6 +77,21 @@ const gateScript = (await transform(`
           } catch (e) {}
         })();
 `, { minify: true, target: 'es2022' })).code;
+const sceneAssets = desk ? readSceneAssets() : null;
+// Mirrors the loader's pick in src/scene/index.ts (`big`: not mobile and min(dpr,2)*width >= 1400):
+// only the cases a media query can decide for certain get a preload (fine pointer and >=1400px: 2048;
+// coarse pointer or <720px: 1024). Theme follows prefers-color-scheme; a saved choice that differs just
+// loads the other atlas now rather than after idle.
+const atlasPreloads = sceneAssets
+  ? (['night', 'day'] as const).flatMap((t) => {
+      const scheme = `(prefers-color-scheme: ${t === 'night' ? 'dark' : 'light'})`;
+      const [big, small] = sceneAssets.atlas[t];
+      return [
+        { href: big, media: `${scheme} and (pointer: fine) and (min-width: 1400px)` },
+        { href: small, media: `${scheme} and (pointer: coarse), ${scheme} and (max-width: 719px)` },
+      ];
+    })
+  : [];
 const introScript = (await transform(`(${bootstrapConsole.toString()})(${consoleLayout.toString()},${introViewport.toString()});`, { minify: true, target: 'es2022' })).code;
 ---
 <!doctype html>
@@ -106,6 +122,10 @@ const introScript = (await transform(`(${bootstrapConsole.toString()})(${console
       <script is:inline set:html={gateScript} />
     )}
     {desk && <script is:inline set:html={introScript} />}
+    {/* The desk's glb and first atlas, named here at build time so they download alongside scene.js
+        instead of after scene/manifest.json (which the loader still fetches, and falls back on if these names are stale). */}
+    {sceneAssets && <link rel="preload" href={sceneAssets.glb} as="fetch" crossorigin />}
+    {atlasPreloads.map((p) => <link rel="preload" href={p.href} as="image" crossorigin media={p.media} />)}
     <link rel="preload" href={jbRegular} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={markFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="any" />
