@@ -49,7 +49,10 @@ const sceneFiles = existsSync(sceneDir) ? readdirSync(sceneDir) : [];
 const size = (re: RegExp) => Math.max(0, ...sceneFiles.filter((f) => re.test(f)).map((f) => statSync(join(sceneDir, f)).size));
 
 const checks: [string, number, number][] = [
-  ['initial JS (gz)', initialJs, 30 * 1024],
+  // 30 KB -> 30.25 KB (owner-approved, perf/conditional-preload): the gate script now injects the glb/atlas
+  // preloads only when it decides 3D is on, so saveData / <4 cores / ?lite visitors skip ~244 KB.
+  // Initial JS went 30711 B -> 30955 B gz (+244 B); headroom 21 B.
+  ['initial JS (gz)', initialJs, 30.25 * 1024],
   ['CSS (gz)', cssBytes, 10 * 1024],
   ['fonts (woff2 total)', fonts, 60 * 1024],
   ['lazy 3D JS (gz)', lazyJs, 170 * 1024],
