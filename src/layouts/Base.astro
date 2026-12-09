@@ -50,6 +50,22 @@ const themeScript = (await transform(`var dark=${JSON.stringify(dark)},light=${J
       } catch (e) {}
       document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = t === 'light' ? light : dark; });
 `, { minify: true, target: 'es2022', format: 'iife' })).code;
+const sceneAssets = desk ? readSceneAssets() : null;
+// Injected by the gate script below once it has decided 3D is on (one decision, no second copy of it:
+// a static <link> would download for saveData / <4 cores / ?lite visitors too). Mirrors the loader's pick in src/scene/index.ts (`big`: not mobile and min(dpr,2)*width >= 1400):
+// only the cases a media query can decide for certain get a preload (fine pointer and >=1400px: 2048;
+// coarse pointer or <720px: 1024). Theme follows prefers-color-scheme; a saved choice that differs just
+// loads the other atlas now rather than after idle.
+const preloads: [string, string, string?][] = sceneAssets
+  ? [[sceneAssets.glb, 'fetch'], ...(['night', 'day'] as const).flatMap((t) => {
+      const scheme = `(prefers-color-scheme: ${t === 'night' ? 'dark' : 'light'})`;
+      const [big, small] = sceneAssets.atlas[t];
+      return [
+        [big, 'image', `${scheme} and (pointer: fine) and (min-width: 1400px)`] as [string, string, string],
+        [small, 'image', `${scheme} and (pointer: coarse), ${scheme} and (max-width: 719px)`] as [string, string, string],
+      ];
+    })]
+  : [];
 const gateScript = (await transform(`
         (function () {
           try {
@@ -72,26 +88,16 @@ const gateScript = (await transform(`
             d.dataset.gl = gl ? '2' : '0';
             if (!gl) return;
             window.__glProbe = cv;
+            ${JSON.stringify(preloads)}.forEach(function (p) {
+              var l = document.createElement('link');
+              l.rel = 'preload'; l.href = p[0]; l.as = p[1]; l.crossOrigin = ''; if (p[2]) l.media = p[2];
+              document.head.appendChild(l);
+            });
             d.dataset.boot = '3d';
             window.__sceneDeadline();
           } catch (e) {}
         })();
 `, { minify: true, target: 'es2022' })).code;
-const sceneAssets = desk ? readSceneAssets() : null;
-// Mirrors the loader's pick in src/scene/index.ts (`big`: not mobile and min(dpr,2)*width >= 1400):
-// only the cases a media query can decide for certain get a preload (fine pointer and >=1400px: 2048;
-// coarse pointer or <720px: 1024). Theme follows prefers-color-scheme; a saved choice that differs just
-// loads the other atlas now rather than after idle.
-const atlasPreloads = sceneAssets
-  ? (['night', 'day'] as const).flatMap((t) => {
-      const scheme = `(prefers-color-scheme: ${t === 'night' ? 'dark' : 'light'})`;
-      const [big, small] = sceneAssets.atlas[t];
-      return [
-        { href: big, media: `${scheme} and (pointer: fine) and (min-width: 1400px)` },
-        { href: small, media: `${scheme} and (pointer: coarse), ${scheme} and (max-width: 719px)` },
-      ];
-    })
-  : [];
 const introScript = (await transform(`(${bootstrapConsole.toString()})(${consoleLayout.toString()},${introViewport.toString()});`, { minify: true, target: 'es2022' })).code;
 ---
 <!doctype html>
@@ -122,10 +128,9 @@ const introScript = (await transform(`(${bootstrapConsole.toString()})(${console
       <script is:inline set:html={gateScript} />
     )}
     {desk && <script is:inline set:html={introScript} />}
-    {/* The desk's glb and first atlas, named here at build time so they download alongside scene.js
-        instead of after scene/manifest.json (which the loader still fetches, and falls back on if these names are stale). */}
-    {sceneAssets && <link rel="preload" href={sceneAssets.glb} as="fetch" crossorigin />}
-    {atlasPreloads.map((p) => <link rel="preload" href={p.href} as="image" crossorigin media={p.media} />)}
+    {/* The desk's glb and first atlas are preloaded by the gate script above (hashed names baked in at build time),
+        so they download alongside scene.js instead of after scene/manifest.json (which the loader still fetches,
+        and falls back on if these names are stale). */}
     <link rel="preload" href={jbRegular} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={markFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="any" />
