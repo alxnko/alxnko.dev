@@ -146,15 +146,26 @@ test('early real keyboard input owns the camera and survives scene mounting', as
   await expect(page.locator('#term-lines')).toContainText('early-owner');
 });
 
-test('explicit navigation and a real drag cancel the automatic flight', async ({ page, isMobile }) => {
+// The intro is held (a test-owned hook) so its ~850 ms of frame time cannot finish before the
+// input under test arrives; a held intro is still active, so it must be cancelled the same way.
+const holdIntro = async (page: import('@playwright/test').Page) => {
+  await page.addInitScript(() => { (window as any).__holdIntro = true; });
   await page.goto('/?3d&test');
-  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready');
+  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready', { timeout: 20_000 });
+  expect(await page.evaluate(() => (window as any).__scene.intro())).toBe('held');
+};
+const flightSettled = (page: import('@playwright/test').Page) =>
+  expect.poll(() => page.evaluate(() => (window as any).__scene.flight.value), { timeout: 20_000 }).toBe(1);
+
+test('explicit navigation and a real drag cancel the automatic flight', async ({ page, isMobile }) => {
+  await holdIntro(page);
   await page.locator('#nav [data-landmark="monitor"]').click();
-  await page.waitForTimeout(1400);
+  await flightSettled(page);
   expect(await page.evaluate(() => (window as any).__scene.dest())).toBe('monitor');
   expect(await page.evaluate(() => (window as any).__scene.intro())).toBe('cancelled');
   await page.locator('#nav [data-landmark="desk"]').click();
-  await page.waitForTimeout(1200);
+  await expect.poll(() => page.evaluate(() => (window as any).__scene.dest()), { timeout: 20_000 }).toBe('desk');
+  await flightSettled(page);
   if (!isMobile) {
     const { width, height } = page.viewportSize()!;
     await page.mouse.move(width * .8, height * .7);
