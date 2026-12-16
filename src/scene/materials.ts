@@ -5,14 +5,15 @@ const vsUv = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
-// Static display-space triangular dither: at most one 8-bit code value. It breaks
-// quantisation plateaus in smooth lighting gradients without frame-dependent grain.
+// Static display-space white-noise triangular dither: +-2.5 8-bit code values peak.
+// White hash avoids the diagonal cross-hatch of the old interleaved gradient noise while
+// breaking quantisation plateaus in smooth dark gradients without frame-dependent grain.
 const fsDither = /* glsl */ `
 vec3 ditherRgb(vec3 c) {
-  vec2 p = gl_FragCoord.xy;
-  float a = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
-  float b = fract(52.9829189 * fract(dot(p + vec2(19.0, 47.0), vec2(0.00583715, 0.06711056))));
-  return clamp(c + (a + b - 1.0) / 255.0, 0.0, 1.0);
+  vec2 p = floor(gl_FragCoord.xy);
+  float a = fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+  float b = fract(sin(dot(p + vec2(17.0, 53.0), vec2(78.233, 12.9898))) * 43758.5453);
+  return clamp(c + (a + b - 1.0) * 2.5 / 255.0, 0.0, 1.0);
 }`;
 
 /** Baked day/night atlas cross-fade. uMix: 0 = day, 1 = night. */

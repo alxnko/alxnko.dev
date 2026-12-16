@@ -18,6 +18,7 @@ sys.dont_write_bytecode = True  # no __pycache__ in the repo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import common as C  # noqa: E402
@@ -321,6 +322,26 @@ def setup(rig, atlas_path, objects=None, window_fade=0.25, screens=True, uv="UVM
             c.hide_render = True
 
 
+DITHER_AMP = 3.0  # 8-bit code values; enough survives AVIF/WebP at the poster budgets
+
+
+def dither_png(path):
+    """Fixed-seed triangular dither before the lossy poster encodes (they smooth +-1 LSB)."""
+    img = bpy.data.images.load(str(path), check_existing=False)
+    img.colorspace_settings.name = "Non-Color"
+    w, h = img.size
+    ch = img.channels
+    px = np.empty(w * h * ch, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, ch)
+    rng = np.random.default_rng(7)
+    tri = (rng.random((h, w, 1), dtype=np.float32) - rng.random((h, w, 1), dtype=np.float32)) * (DITHER_AMP / 255.0)
+    px[..., :3] = np.clip(px[..., :3] + tri, 0.0, 1.0)
+    img.pixels.foreach_set(px.ravel())
+    img.save()
+    bpy.data.images.remove(img)
+
+
 def render(cam, w, h, path):
     sc = bpy.context.scene
     sc.camera = bpy.data.objects[cam] if isinstance(cam, str) else cam
@@ -328,6 +349,7 @@ def render(cam, w, h, path):
     sc.render.resolution_percentage = 100
     sc.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
+    dither_png(path)
     print("[posters] wrote", path)
 
 
