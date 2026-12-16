@@ -9,6 +9,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -110,6 +111,16 @@ function runAsync(profile: string | null, extra: string[], opts: RunOpts = {}) {
 
 function entriesAt(workDir: string): Record<string, any> {
   return JSON.parse(read(join(workDir, 'cache', 'index.json'))).entries;
+}
+function sceneRunLeftovers(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  const left: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (name.startsWith('scene-run-')) left.push(path);
+    if (lstatSync(path).isDirectory()) left.push(...sceneRunLeftovers(path));
+  }
+  return left;
 }
 function indexEntries(): Record<string, any> {
   return entriesAt(work);
@@ -522,11 +533,12 @@ cat source.txt > "$1"
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /\[cache\] one miss .*\(no-cache\)/);
     assert.equal(Object.keys(entriesAt(eWork)).length, 2);
-    assert.ok(!existsSync(join(eWork, 'tmp')) || !existsSync(join(eWork, 'tmp', 'scene-run-old')));
+    assert.deepEqual(sceneRunLeftovers(eWork), [], 'no-cache run removes its ephemeral directory');
     r = run('preview', [], { ...opts, env: { SCENE_BAKE_SIZE: '124', SCENE_BAKE_SAMPLES: '7', SCENE_DEVICE: 'CPU', SCENE_NO_CACHE: '1' } });
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /\[cache\] one miss .*\(no-cache\)/);
     assert.equal(Object.keys(entriesAt(eWork)).length, 2);
+    assert.deepEqual(sceneRunLeftovers(eWork), [], 'SCENE_NO_CACHE run removes its ephemeral directory');
     // changed executable with same version line changes key
     write(stubTool, "#!/bin/sh\nprintf 'stub-tool-v1\\n# changed\\n'\n");
     chmodSync(stubTool, 0o755);
@@ -662,6 +674,218 @@ cat source.txt > "$1"
     r = run('release', [], { spec: oSpec, root: oRoot, work: oWork });
     assert.notEqual(r.status, 0, 'symlink output must fail');
     assert.match(r.out, /output is a symlink/);
+  }
+
+  // 13) symlink hardening for work/cache/log/public paths and manifest validation
+  {
+    const makePub = (label: string) => {
+      const rDir = join(tmp, `${label}-repo`);
+      const wDir = join(tmp, `${label}-work`);
+      const sFile = join(tmp, `${label}-spec.json`);
+      const lFile = join(tmp, `${label}-calls.log`);
+      mkdirSync(rDir, { recursive: true });
+      write(join(rDir, 'source.txt'), `${label}-v1\n`);
+      write(
+        join(rDir, 'pub.sh'),
+        `#!/bin/sh
+set -eu
+printf 'pkg\\n' >> "$SCENE_CALL_LOG"
+mkdir -p "$(dirname "$1")/scene"
+printf '%s\\n' "asset-$(cat source.txt)" > "$(dirname "$1")/scene/asset.bin"
+printf '{"asset":"asset.bin"}\\n' > "$(dirname "$1")/scene/manifest.json"
+printf 'og\\n' > "$1"
+`,
+      );
+      chmodSync(join(rDir, 'pub.sh'), 0o755);
+      write(
+        sFile,
+        JSON.stringify({
+          profiles: { release: {} },
+          default_profile: 'release',
+          stages: [
+            {
+              name: 'pkg',
+              command: ['sh', 'pub.sh', '{work}/out/og.bin'],
+              inputs: ['source.txt'],
+              tools: { sh: tool },
+              outputs: [
+                { path: 'out/scene', mirror: false },
+                { path: 'out/og.bin', mirror: false },
+              ],
+            },
+          ],
+          publish: {
+            stage: 'pkg',
+            scene_dir: 'out/scene',
+            og: 'out/og.bin',
+            public_scene: 'public/scene',
+            public_og: 'public/og.bin',
+          },
+        }),
+      );
+      return { root: rDir, work: wDir, spec: sFile, log: lFile };
+    };
+    const optsFor = (fx: { root: string; work: string; spec: string; log: string }) => ({
+      spec: fx.spec,
+      root: fx.root,
+      work: fx.work,
+      log: fx.log,
+    });
+
+    // symlinked work root is rejected without touching the target
+    {
+      const fx = makePub('hard-work-root');
+      const victim = join(tmp, 'victim-work-root');
+      mkdirSync(victim, { recursive: true });
+      write(join(victim, 'keep.txt'), 'victim\n');
+      const linked = join(tmp, 'linked-work-root');
+      symlinkSync(victim, linked, 'dir');
+      r = run('release', [], { spec: fx.spec, root: fx.root, work: linked, log: fx.log });
+      assert.notEqual(r.status, 0, 'symlinked work root must fail');
+      assert.match(r.out, /symlink/i);
+      assert.equal(read(join(victim, 'keep.txt')), 'victim\n');
+    }
+
+    // symlinked cache/tmp is rejected before stale cleanup deletes victim files
+    {
+      const fx = makePub('hard-cache-tmp');
+      const victimDir = join(tmp, 'victim-cache-tmp');
+      mkdirSync(victimDir, { recursive: true });
+      write(join(victimDir, 'keep.txt'), 'victim\n');
+      mkdirSync(join(fx.work, 'cache'), { recursive: true });
+      symlinkSync(victimDir, join(fx.work, 'cache', 'tmp'), 'dir');
+      r = run('release', [], optsFor(fx));
+      assert.notEqual(r.status, 0, 'symlinked cache/tmp must fail');
+      assert.match(r.out, /symlink/i);
+      assert.equal(read(join(victimDir, 'keep.txt')), 'victim\n', 'cache/tmp target left untouched');
+    }
+
+    // symlinked cache.lock is rejected before open/truncate
+    {
+      const fx = makePub('hard-lock');
+      const victimLock = join(tmp, 'victim-lock.txt');
+      write(victimLock, 'lock-victim\n');
+      mkdirSync(fx.work, { recursive: true });
+      symlinkSync(victimLock, join(fx.work, 'cache.lock'));
+      r = run('release', [], optsFor(fx));
+      assert.notEqual(r.status, 0, 'symlinked cache.lock must fail');
+      assert.match(r.out, /symlink/i);
+      assert.equal(read(victimLock), 'lock-victim\n', 'cache.lock target left untouched');
+    }
+
+    // symlinked per-stage log is rejected before open/truncate
+    {
+      const fx = makePub('hard-log');
+      const victimLog = join(tmp, 'victim-stage.log');
+      write(victimLog, 'log-victim\n');
+      mkdirSync(join(fx.work, 'logs'), { recursive: true });
+      symlinkSync(victimLog, join(fx.work, 'logs', 'pkg.log'));
+      r = run('release', [], optsFor(fx));
+      assert.notEqual(r.status, 0, 'symlinked stage log must fail');
+      assert.match(r.out, /symlink/i);
+      assert.equal(read(victimLog), 'log-victim\n', 'stage log target left untouched');
+    }
+
+    // symlinked public parent is rejected before mkdir/cleanup/replacement
+    {
+      const fx = makePub('hard-public');
+      const victimDir = join(tmp, 'victim-public');
+      mkdirSync(victimDir, { recursive: true });
+      write(join(victimDir, 'keep.txt'), 'victim\n');
+      symlinkSync(victimDir, join(fx.root, 'public'), 'dir');
+      r = run('release', [], optsFor(fx));
+      assert.notEqual(r.status, 0, 'symlinked public parent must fail');
+      assert.match(r.out, /symlink/i);
+      assert.equal(read(join(victimDir, 'keep.txt')), 'victim\n');
+      assert.ok(!existsSync(join(victimDir, 'scene')), 'victim/scene was not created');
+      assert.ok(!existsSync(join(victimDir, 'og.bin')), 'victim/og.bin was not written');
+    }
+
+    // symlinked public destination is rejected before mkdir/cleanup/replacement
+    {
+      const fx = makePub('hard-public-dest');
+      const victimDir = join(tmp, 'victim-public-dest');
+      mkdirSync(victimDir, { recursive: true });
+      write(join(victimDir, 'keep.txt'), 'victim\n');
+      mkdirSync(join(fx.root, 'public'), { recursive: true });
+      symlinkSync(victimDir, join(fx.root, 'public', 'scene'), 'dir');
+      r = run('release', [], optsFor(fx));
+      assert.notEqual(r.status, 0, 'symlinked public scene destination must fail');
+      assert.match(r.out, /symlink/i);
+      assert.equal(read(join(victimDir, 'keep.txt')), 'victim\n');
+      assert.ok(!existsSync(join(victimDir, 'asset.bin')), 'victim/public scene file was not written');
+      assert.ok(!existsSync(join(victimDir, 'manifest.json')), 'victim manifest was not written');
+    }
+
+    // unlisted file in a cached directory output rejects the entry and is never published
+    {
+      const fx = makePub('cache-validation');
+      const opts = optsFor(fx);
+      writeFileSync(fx.log, '');
+      r = run('release', [], opts);
+      assert.equal(r.status, 0, r.out);
+      const key = entryFor(entriesAt(fx.work), 'pkg').key;
+      const entryDir = join(fx.work, 'cache', 'entries', key);
+      const evil = join(entryDir, 'files', 'out', 'scene', 'evil.txt');
+      write(evil, 'evil\n');
+      writeFileSync(fx.log, '');
+      r = run('release', [], opts);
+      assert.equal(r.status, 0, r.out);
+      assertMiss(r.out, 'pkg');
+      assert.match(r.out, /unlisted artifact/);
+      assert.deepEqual(read(fx.log).split('\n').filter(Boolean), ['pkg']);
+      assert.ok(
+        !existsSync(join(fx.root, 'public', 'scene', 'evil.txt')),
+        'unlisted cached file must not be published',
+      );
+      assert.ok(!existsSync(evil), 'rebuilt cache entry contains no extra file');
+      assert.equal(read(join(fx.root, 'public', 'scene', 'manifest.json')), '{"asset":"asset.bin"}\n');
+    }
+
+    // empty manifest outputs for a declared stage output is a miss, not a hit
+    {
+      const tRoot = join(tmp, 'trunc-repo');
+      const tWork = join(tmp, 'trunc-work');
+      const tSpec = join(tmp, 'trunc-spec.json');
+      const tLog = join(tmp, 'trunc-calls.log');
+      mkdirSync(tRoot, { recursive: true });
+      write(join(tRoot, 'check.sh'), '#!/bin/sh\nprintf "check\\n" >> "$SCENE_CALL_LOG"\nprintf "ok\\n" > "$1"\n');
+      chmodSync(join(tRoot, 'check.sh'), 0o755);
+      write(
+        tSpec,
+        JSON.stringify({
+          profiles: { release: {} },
+          default_profile: 'release',
+          stages: [
+            {
+              name: 'check',
+              command: ['sh', 'check.sh', '{work}/check.txt'],
+              tools: { sh: tool },
+              outputs: ['check.txt'],
+            },
+          ],
+        }),
+      );
+      const opts = { spec: tSpec, root: tRoot, work: tWork, log: tLog };
+      writeFileSync(tLog, '');
+      r = run('release', [], opts);
+      assert.equal(r.status, 0, r.out);
+      assertMiss(r.out, 'check');
+      const key = entryFor(entriesAt(tWork), 'check').key;
+      const metaPath = join(tWork, 'cache', 'entries', key, 'entry.json');
+      const meta = JSON.parse(read(metaPath));
+      meta.outputs = [];
+      write(metaPath, JSON.stringify(meta));
+      writeFileSync(tLog, '');
+      r = run('release', [], opts);
+      assert.equal(r.status, 0, r.out);
+      assertMiss(r.out, 'check');
+      assert.match(r.out, /missing declared output check\.txt/);
+      assert.deepEqual(read(tLog).split('\n').filter(Boolean), ['check']);
+      const rebuilt = JSON.parse(read(metaPath));
+      assert.equal(rebuilt.outputs.length, 1, 'manifest outputs rebuilt');
+      assert.equal(rebuilt.outputs[0].path, 'check.txt');
+    }
   }
 
   // 12) finalize arg parsing and run.sh wrapper smoke

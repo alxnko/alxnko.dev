@@ -6,7 +6,10 @@ The pipeline runs each stage in an isolated work directory derived from the
 settings, input/script hashes, upstream artifact hashes and tool versions.
 Successful outputs are copied into `$ALXNKO_SCENE_WORK/cache/entries/<key>/`
 and published there with an atomic rename. Failures never replace a previous
-entry, top-level work output or `public/scene` artifact.
+cache entry or a previously published `public/scene` artifact. Stages that
+succeeded earlier in the same failed run may already have updated their
+top-level work mirror files, so that mirror can be a mix of old and new
+intermediates.
 
 Usage:
     python3 scene/cache.py run [--profile preview|review|release]
@@ -161,10 +164,20 @@ def ensure_no_symlink(path: Path, root: Path, what: str) -> None:
     except ValueError as exc:
         raise PipelineError(f"{what} escapes {root}: {path}") from exc
     cur = root
+    if cur.is_symlink():
+        raise PipelineError(f"{what} is a symlink: {root}")
     for part in rel.parts:
         cur = cur / part
         if cur.is_symlink():
             raise PipelineError(f"{what} is a symlink: {path}")
+
+
+def open_nofollow(path: Path, flags: int, mode: str, what: str):
+    try:
+        fd = os.open(path, flags | os.O_NOFOLLOW, 0o644)
+    except OSError as exc:
+        raise PipelineError(f"{what} cannot be opened safely: {path}: {exc}") from exc
+    return os.fdopen(fd, mode)
 
 
 def remove_path(path: Path) -> None:
@@ -514,18 +527,55 @@ class Pipeline:
                 raise PipelineError(f"duplicate stage name: {stage.name!r}")
             seen.add(stage.name)
 
+    def publish_destinations(self) -> tuple[Path | None, Path | None]:
+        if not self.publish_cfg:
+            return None, None
+        cfg = self.publish_cfg
+        public_scene = self.root / normalize_rel(cfg.get("public_scene", "public/scene"))
+        public_og = self.root / normalize_rel(cfg["public_og"]) if cfg.get("public_og") else None
+        return public_scene, public_og
+
+    def validate_layout(self) -> None:
+        ensure_no_symlink(self.work, self.work, "work root")
+        for path, what in (
+            (self.work / "logs", "logs directory"),
+            (self.work / "tmp", "work tmp directory"),
+            (self.cache_root, "cache directory"),
+            (self.entries_dir, "cache entries directory"),
+            (self.cache_tmp, "cache tmp directory"),
+            (self.work / "cache.lock", "cache lock"),
+            (self.cache_root / "index.json", "cache index"),
+        ):
+            ensure_no_symlink(path, self.work, what)
+        for stage in self.stages:
+            ensure_no_symlink(self.work / "logs" / f"{stage.name}.log", self.work, "stage log")
+        if self.publish_cfg:
+            ensure_no_symlink(self.root / "public", self.root, "public directory")
+            public_scene, public_og = self.publish_destinations()
+            assert public_scene is not None
+            for path, what in (
+                (public_scene, "public scene destination"),
+                (public_og, "public og destination"),
+            ):
+                if path is None:
+                    continue
+                ensure_no_symlink(path, self.root, what)
+                ensure_within(path, self.root, what)
+
     def run(self) -> int:
+        self.validate_layout()
         self.work.mkdir(parents=True, exist_ok=True)
         (self.work / "logs").mkdir(parents=True, exist_ok=True)
         self.entries_dir.mkdir(parents=True, exist_ok=True)
         self.cache_tmp.mkdir(parents=True, exist_ok=True)
         lock_path = self.work / "cache.lock"
-        with lock_path.open("w") as lockf:
+        with open_nofollow(lock_path, os.O_RDWR | os.O_CREAT, "r+", "cache lock") as lockf:
             try:
                 fcntl.flock(lockf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 print("[cache] waiting for another scene run (lock)", flush=True)
                 fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
+            self.validate_layout()
             self.cleanup_stale_temps()
             if self.no_cache:
                 parent = self.work / "tmp" if (self.work / "tmp").is_dir() else self.work
@@ -667,6 +717,8 @@ class Pipeline:
                 rel = normalize_rel(item["path"])
             except Exception:  # noqa: BLE001
                 return None, "corrupt artifact path"
+            if rel in files:
+                return None, f"duplicate artifact {rel}"
             expected_sha = item.get("sha256")
             expected_size = item.get("size")
             path = entry_dir / "files" / rel
@@ -689,6 +741,38 @@ class Pipeline:
                 return None, f"hash mismatch {rel}"
             files[rel] = actual
             sizes[rel] = expected_size
+
+        declared = [normalize_rel(out.path) for out in stage.outputs]
+        for out_rel in declared:
+            prefix = out_rel + "/"
+            if not any(rel == out_rel or rel.startswith(prefix) for rel in files):
+                return None, f"missing declared output {out_rel}"
+        for rel in files:
+            if not any(rel == out_rel or rel.startswith(out_rel + "/") for out_rel in declared):
+                return None, f"undeclared artifact {rel}"
+
+        for child in entry_dir.iterdir():
+            if child.name not in ("entry.json", "files"):
+                return None, f"unexpected entry item {child.name}"
+        entry_files = entry_dir / "files"
+        if entry_files.is_symlink():
+            return None, "symlink artifact files"
+        if entry_files.exists() and not entry_files.is_dir():
+            return None, "corrupt artifact files"
+        if entry_files.is_dir():
+            for dirpath, dirnames, filenames in os.walk(entry_files, topdown=True, followlinks=False):
+                dp = Path(dirpath)
+                for name in dirnames:
+                    p = dp / name
+                    if p.is_symlink():
+                        return None, f"symlink artifact {p.relative_to(entry_files).as_posix()}"
+                for name in filenames:
+                    p = dp / name
+                    rel = p.relative_to(entry_files).as_posix()
+                    if p.is_symlink():
+                        return None, f"symlink artifact {rel}"
+                    if rel not in files:
+                        return None, f"unlisted artifact {rel}"
         return StageResult(entry_dir, files, sizes, meta), ""
 
     def process_stage(self, stage: Stage) -> StageResult:
@@ -748,7 +832,10 @@ class Pipeline:
             for k, v in stage.env.items():
                 env[k] = format_template(v, sandbox)
             cmd = [format_template(arg, sandbox) for arg in stage.command]
-            with log_path.open("w") as logf:
+            ensure_no_symlink(log_path, self.work, "stage log")
+            with open_nofollow(
+                log_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, "w", "stage log"
+            ) as logf:
                 try:
                     proc = subprocess.run(cmd, cwd=self.root, env=env, stdout=logf, stderr=subprocess.STDOUT)
                 except OSError as exc:
@@ -928,8 +1015,12 @@ class Pipeline:
                 }
         index = {"schema": CACHE_SCHEMA, "entries": entries}
         index_path = self.cache_root / "index.json"
+        ensure_no_symlink(index_path, self.work, "cache index")
         tmp = index_path.with_name(f".index-{uuid.uuid4().hex}.tmp")
-        tmp.write_text(json.dumps(index, indent=2, sort_keys=True) + "\n")
+        with open_nofollow(
+            tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, "w", "cache index temp"
+        ) as tmpf:
+            tmpf.write(json.dumps(index, indent=2, sort_keys=True) + "\n")
         os.replace(tmp, index_path)
 
     def mirror_stage(self, stage: Stage, result: StageResult) -> None:
@@ -956,6 +1047,7 @@ class Pipeline:
             if dest_rel is None or rel not in result.files:
                 continue
             dest = self.work / dest_rel
+            ensure_no_symlink(dest, self.work, "mirror destination")
             ensure_within(dest, self.work, "mirror destination")
             src = result.file(rel)
             if same_file_bytes(dest, src):
@@ -970,34 +1062,49 @@ class Pipeline:
             raise PipelineError(f"publish source stage {stage_name!r} did not run")
         res = self.results[stage_name]
         scene_rel = normalize_rel(cfg.get("scene_dir", "scene"))
-        scene_src = res.dir / "files" / scene_rel
-        if scene_src.is_symlink() or not scene_src.is_dir():
-            raise PipelineError(f"publish source directory missing: {scene_rel}")
-        ensure_no_symlink(scene_src, res.dir, "publish source")
+        prefix = scene_rel.rstrip("/") + "/"
         staged: dict[str, Path] = {}
-        for path in sorted(scene_src.rglob("*")):
-            if path.is_symlink():
-                raise PipelineError(f"publish source contains a symlink: {path.relative_to(scene_src).as_posix()}")
-            if path.is_file():
-                if not resolved_within(path, scene_src, must_exist=True):
-                    raise PipelineError(f"publish source escapes staging: {path.relative_to(scene_src).as_posix()}")
-                staged[path.relative_to(scene_src).as_posix()] = path
+        for rel in sorted(res.files):
+            if not rel.startswith(prefix):
+                continue
+            src = res.file(rel)
+            ensure_no_symlink(src, res.dir, "publish source")
+            if src.is_symlink() or not src.is_file():
+                raise PipelineError(f"publish source missing: {rel}")
+            if not resolved_within(src, res.dir, must_exist=True):
+                raise PipelineError(f"publish source escapes staging: {rel}")
+            staged[rel[len(prefix):]] = src
         if "manifest.json" not in staged:
             raise PipelineError("finalize staging has no manifest.json")
-        public_scene = self.root / normalize_rel(cfg.get("public_scene", "public/scene"))
+        public_scene, public_og = self.publish_destinations()
+        assert public_scene is not None
+        ensure_no_symlink(public_scene, self.root, "public scene destination")
+        ensure_within(public_scene, self.root, "public scene destination")
+        if public_scene.exists() and not public_scene.is_dir():
+            raise PipelineError(f"public scene destination is not a directory: {public_scene}")
         public_scene.mkdir(parents=True, exist_ok=True)
+        ensure_no_symlink(public_scene, self.root, "public scene destination")
         ensure_within(public_scene, self.root, "public scene destination", must_exist=True)
-        og_rel = cfg.get("og")
-        og_src = res.dir / "files" / normalize_rel(og_rel) if og_rel else None
-        public_og = self.root / normalize_rel(cfg["public_og"]) if cfg.get("public_og") else None
-        if og_src is not None:
+
+        og_rel = normalize_rel(str(cfg["og"])) if cfg.get("og") else None
+        og_src = None
+        if og_rel is not None:
+            if og_rel not in res.files:
+                raise PipelineError(f"publish og missing: {og_rel}")
+            og_src = res.file(og_rel)
+            ensure_no_symlink(og_src, res.dir, "publish og")
             if og_src.is_symlink() or not og_src.is_file():
                 raise PipelineError(f"publish og missing: {og_rel}")
-            ensure_no_symlink(og_src, res.dir, "publish og")
             if not resolved_within(og_src, res.dir, must_exist=True):
                 raise PipelineError(f"publish og escapes staging: {og_rel}")
         if public_og is not None:
+            ensure_no_symlink(public_og, self.root, "public og destination")
             ensure_within(public_og, self.root, "public og destination")
+
+        for rel in staged:
+            dst = public_scene / rel
+            ensure_no_symlink(dst, self.root, "public scene file")
+            ensure_within(dst, public_scene, "public scene file")
 
         stale = [
             f for f in sorted(public_scene.iterdir())
@@ -1016,14 +1123,20 @@ class Pipeline:
             if rel == "manifest.json":
                 continue
             dst = public_scene / rel
+            ensure_no_symlink(dst, self.root, "public scene file")
             ensure_within(dst, public_scene, "public scene file")
             if same_file_bytes(dst, src):
                 continue
             atomic_copy(src, dst)
         if og_src is not None and public_og is not None:
+            ensure_no_symlink(public_og, self.root, "public og destination")
+            ensure_within(public_og, self.root, "public og destination")
             if not same_file_bytes(public_og, og_src):
                 atomic_copy(og_src, public_og)
-        atomic_copy(staged["manifest.json"], public_scene / "manifest.json")
+        manifest_dst = public_scene / "manifest.json"
+        ensure_no_symlink(manifest_dst, self.root, "public scene manifest")
+        ensure_within(manifest_dst, public_scene, "public scene manifest")
+        atomic_copy(staged["manifest.json"], manifest_dst)
         for f in stale:
             f.unlink(missing_ok=True)
             print(f"[publish] removed stale {f.name}", flush=True)
@@ -1051,8 +1164,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     env = os.environ
     try:
-        root = Path(args.root).resolve() if args.root else REPO_ROOT
-        work = Path(args.work).resolve() if args.work else Path(env.get("ALXNKO_SCENE_WORK", "/var/tmp/alxnko-scene")).resolve()
+        root = Path(os.path.abspath(args.root)) if args.root else REPO_ROOT
+        raw_work = args.work or env.get("ALXNKO_SCENE_WORK", "/var/tmp/alxnko-scene")
+        work = Path(os.path.abspath(raw_work))
         profile_name = args.profile or env.get("SCENE_PROFILE")
         if args.spec:
             raw = load_spec_file(Path(args.spec))
