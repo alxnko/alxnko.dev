@@ -62,6 +62,9 @@ const checks: [string, number, number][] = [
   ['atlas 2048 (max)', size(/^atlas-.*-2048\..*\.webp$/), 450 * 1024],
   ['poster 800 avif (max)', size(/^poster-.*-800\..*\.avif$/), 45 * 1024],
   ['poster 1600 avif (max)', size(/^poster-.*-1600\..*\.avif$/), 90 * 1024],
+  // Social/crawler-facing lossless PNG only (never loaded by the page). Poster master dither
+  // raised it 526,104 -> 681,114 B (665.2 KiB); 700 KiB caps against future drift.
+  ['og.png', statSync(join(DIST, 'og.png')).size, 700 * 1024],
 ];
 
 let fail = false;

@@ -6,7 +6,7 @@ with the live terminal and contacts on its screens.
 
 - **URL:** <https://alxnko.dev>
 - **Stack:** Astro (static), vanilla TypeScript, three.js as a lazily loaded chunk, and a
-  Blender 5.2 headless pipeline that bakes the desk into a meshopt glb with day/night
+  Blender 5.3.1 headless pipeline that bakes the desk into a meshopt glb with day/night
   lightmaps. Hosted on Cloudflare Pages.
 
 ## How it works
@@ -17,8 +17,7 @@ with the live terminal and contacts on its screens.
   and memory, no data saver; `?3d` forces it on, `?lite` off). The desk (`src/scene`) pins
   the live DOM screens onto the 3D laptop and monitor every frame. The canvas above them
   keeps transparent windows, so desk objects correctly cover the screens.
-- **Budgets and security.** `bun run budget` enforces the size limits (JS, CSS, fonts, glb,
-  atlases, posters). The build writes a strict hash-based CSP into `dist/_headers`. There
+- **Budgets and security.** `bun run budget` enforces the size limits (JS, CSS, fonts, glb, atlases, posters, og.png). The build writes a strict hash-based CSP into `dist/_headers`. There
   is no inline code without a hash, and no third-party origins.
 
 ## Short links
@@ -52,7 +51,7 @@ SCENE_PROFILE=preview bun run scene   # fast incremental preview (1024 px, 64 sa
 bun run test:scene-cache         # fast stub-command cache tests (no Blender)
 ```
 
-- **Requirements:** Linux/macOS, Blender 5.2 (OptiX/CUDA when available), ImageMagick 7,
+- **Requirements:** Linux/macOS, Blender 5.3.1 (OptiX/CUDA when available), ImageMagick 7,
   avifenc and oidnDenoise.
 - **Outputs:** the pipeline writes `public/scene/*` (glb, atlases, manifest) plus the
   posters and `public/og.png`. Work files and the content-addressed stage cache live under

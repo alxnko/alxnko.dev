@@ -47,7 +47,8 @@ def publish(src: Path, stem: str, ext: str, out: dict, pub: Path = PUB) -> str:
     return name
 
 
-def webp(src: Path, dst: Path, size: int | None, q: int, limit: int | None, lossless_alpha=False) -> int:
+def webp(src: Path, dst: Path, size: int | None, q: int, limit: int | None, lossless_alpha=False,
+         step=4) -> int:
     while True:
         args = ["magick", src]
         if size:
@@ -59,10 +60,10 @@ def webp(src: Path, dst: Path, size: int | None, q: int, limit: int | None, loss
             return q
         if q <= 40:
             raise SystemExit(f"budget miss: {dst.name} {n} > {limit} even at q{q}")
-        q -= 4
+        q -= step
 
 
-def avif(src: Path, dst: Path, q: int, limit: int | None) -> int:
+def avif(src: Path, dst: Path, q: int, limit: int | None, step=4) -> int:
     while True:
         sh("avifenc", "-q", q, "-s", "4", "-j", "1", "--ignore-exif", "--ignore-xmp", src, dst)
         n = dst.stat().st_size
@@ -70,7 +71,7 @@ def avif(src: Path, dst: Path, q: int, limit: int | None) -> int:
             return q
         if q <= 30:
             raise SystemExit(f"budget miss: {dst.name} {n} > {limit} even at q{q}")
-        q -= 4
+        q -= step
 
 
 def text_w(font: Path, size: int, text: str) -> int:
@@ -145,13 +146,13 @@ def main():
         files["atlas"][rig] = {}
         if bake_size != 2048:
             sh("magick", master, "-filter", "Lanczos", "-resize", "2048x2048", WORK / f"atlas-{rig}-2048.png")
-        # Low-quality lossy WebP flattens the night's dark gradients and erases
-        # the bake's dithering. Keep the measured higher-quality night exports
-        # within the same budgets; daylight retains its existing encoding.
-        qualities = ((2048, 96), (1024, 94)) if rig == "night" else ((2048, 82), (1024, 78))
-        for size, q0 in qualities:
+        # Night's smooth dark gradients are the most sensitive to WebP loss:
+        # spend the budget headroom on the highest lossy quality that fits
+        # (adaptive fallback keeps the baked outputs inside the budgets).
+        qualities = ((2048, 99, 1), (1024, 95, 1)) if rig == "night" else ((2048, 82, 4), (1024, 78, 4))
+        for size, q0, step in qualities:
             dst = enc / f"atlas-{rig}-{size}.webp"
-            quality[f"atlas-{rig}-{size}"] = webp(master, dst, size, q0, BUDGET[f"atlas-{size}"])
+            quality[f"atlas-{rig}-{size}"] = webp(master, dst, size, q0, BUDGET[f"atlas-{size}"], step=step)
             files["atlas"][rig][str(size)] = publish(dst, f"atlas-{rig}-{size}", "webp", sizes, pub)
 
     # posters: 1600x1000 (cam_desk, 16:10) + 800x1000 portrait (cam_desk, same hfov)
@@ -162,10 +163,10 @@ def main():
         port = WORK / f"poster-{rig}-portrait.png"
         for key, img in (("1600", src), ("800", port)):
             a = enc / f"poster-{rig}-{key}.avif"
-            quality[f"poster-{rig}-{key}-avif"] = avif(img, a, 60, BUDGET[f"poster-{key}-avif"])
+            quality[f"poster-{rig}-{key}-avif"] = avif(img, a, 80, BUDGET[f"poster-{key}-avif"], step=2)
             files["poster"][rig][key]["avif"] = publish(a, f"poster-{rig}-{key}", "avif", sizes, pub)
             w = enc / f"poster-{rig}-{key}.webp"
-            quality[f"poster-{rig}-{key}-webp"] = webp(img, w, None, 80, None)
+            quality[f"poster-{rig}-{key}-webp"] = webp(img, w, None, 84, None)
             files["poster"][rig][key]["webp"] = publish(w, f"poster-{rig}-{key}", "webp", sizes, pub)
 
     og(WORK / "poster-night.png", og_path)
