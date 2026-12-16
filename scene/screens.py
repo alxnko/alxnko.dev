@@ -32,6 +32,8 @@ def ttf(pkg: str, file: str, out: str) -> Path:
         FONTS.mkdir(parents=True, exist_ok=True)
         f = TTFont(ROOT / "node_modules" / "@fontsource" / pkg / "files" / file)
         f.flavor = None
+        # Keep head.modified stable so forced rebuilds in fresh sandboxes are deterministic.
+        f.recalcTimestamp = False
         f.save(dst)
     return dst
 

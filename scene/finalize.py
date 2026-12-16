@@ -1,11 +1,13 @@
 """Encode, content-hash and publish the scene outputs + write manifest.json.
 
-python3 scene/finalize.py      (plain python3 + ImageMagick + avifenc; no Blender)
+python3 scene/finalize.py [--out DIR]   (plain python3 + ImageMagick + avifenc; no Blender)
 
   public/scene/desk.<sha8>.glb
   public/scene/atlas-{day,night}-{2048,1024}.<sha8>.webp
   public/scene/poster-{day,night}-{1600,800}.<sha8>.{avif,webp}
   public/scene/manifest.json          public/og.png
+With --out DIR, writes the same staged tree under DIR/scene and DIR/og.png instead
+of public/, so the cache pipeline can publish it after the check stage passes.
 Budgets (plan Tasks 3-4) are enforced by stepping quality down; a miss is fatal.
 Stale hashed files in public/scene are removed.
 """
@@ -17,6 +19,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,9 +40,9 @@ def sha8(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()[:8]
 
 
-def publish(src: Path, stem: str, ext: str, out: dict) -> str:
+def publish(src: Path, stem: str, ext: str, out: dict, pub: Path = PUB) -> str:
     name = f"{stem}.{sha8(src)}.{ext}"
-    shutil.copyfile(src, PUB / name)
+    shutil.copyfile(src, pub / name)
     out[name] = src.stat().st_size
     return name
 
@@ -96,8 +99,31 @@ def og(poster_night: Path, dst: Path):
     tmp.unlink()
 
 
+def parse_args() -> Path | None:
+    """Optional `--out DIR`: write a publishable staging tree instead of public/."""
+    argv = sys.argv[1:]
+    out = None
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--out" and i + 1 < len(argv):
+            out = Path(argv[i + 1])
+            i += 2
+        elif arg.startswith("--out="):
+            out = Path(arg.split("=", 1)[1])
+            i += 1
+        else:
+            raise SystemExit(f"unknown argument: {arg}")
+    return out
+
+
 def main():
-    PUB.mkdir(parents=True, exist_ok=True)
+    stage = parse_args()
+    pub = stage / "scene" if stage else PUB
+    og_path = stage / "og.png" if stage else ROOT / "public" / "og.png"
+    if stage:
+        stage.mkdir(parents=True, exist_ok=True)
+    pub.mkdir(parents=True, exist_ok=True)
     enc = WORK / "enc"
     enc.mkdir(exist_ok=True)
     sizes: dict[str, int] = {}
@@ -109,7 +135,7 @@ def main():
     stats = json.loads((WORK / "glb-stats.json").read_text())
     assert glb_src.stat().st_size <= BUDGET["glb"], f"glb {glb_src.stat().st_size} > budget"
     assert stats["tris"] <= MAX_TRIS, f"tris {stats['tris']} > {MAX_TRIS}"
-    files["glb"] = publish(glb_src, "desk", "glb", sizes)
+    files["glb"] = publish(glb_src, "desk", "glb", sizes, pub)
     version = files["glb"].split(".")[1]
 
     # atlases (bake-size master -> 2048 / 1024; keep a 2048 PNG for the Blender re-import check)
@@ -126,7 +152,7 @@ def main():
         for size, q0 in qualities:
             dst = enc / f"atlas-{rig}-{size}.webp"
             quality[f"atlas-{rig}-{size}"] = webp(master, dst, size, q0, BUDGET[f"atlas-{size}"])
-            files["atlas"][rig][str(size)] = publish(dst, f"atlas-{rig}-{size}", "webp", sizes)
+            files["atlas"][rig][str(size)] = publish(dst, f"atlas-{rig}-{size}", "webp", sizes, pub)
 
     # posters: 1600x1000 (cam_desk, 16:10) + 800x1000 portrait (cam_desk, same hfov)
     crop = json.loads((WORK / "poster-portrait.json").read_text())
@@ -137,18 +163,18 @@ def main():
         for key, img in (("1600", src), ("800", port)):
             a = enc / f"poster-{rig}-{key}.avif"
             quality[f"poster-{rig}-{key}-avif"] = avif(img, a, 60, BUDGET[f"poster-{key}-avif"])
-            files["poster"][rig][key]["avif"] = publish(a, f"poster-{rig}-{key}", "avif", sizes)
+            files["poster"][rig][key]["avif"] = publish(a, f"poster-{rig}-{key}", "avif", sizes, pub)
             w = enc / f"poster-{rig}-{key}.webp"
             quality[f"poster-{rig}-{key}-webp"] = webp(img, w, None, 80, None)
-            files["poster"][rig][key]["webp"] = publish(w, f"poster-{rig}-{key}", "webp", sizes)
+            files["poster"][rig][key]["webp"] = publish(w, f"poster-{rig}-{key}", "webp", sizes, pub)
 
-    og(WORK / "poster-night.png", ROOT / "public" / "og.png")
-    sizes["../og.png"] = (ROOT / "public" / "og.png").stat().st_size
+    og(WORK / "poster-night.png", og_path)
+    sizes["../og.png"] = og_path.stat().st_size
 
     # stale hashed files
     keep = {k for k in sizes if not k.startswith("..")}
     pat = re.compile(r"^(desk|atlas-.+|poster-.+)\.[0-9a-f]{8}\.(glb|webp|avif)$")
-    for f in PUB.iterdir():
+    for f in pub.iterdir():
         if pat.match(f.name) and f.name not in keep:
             f.unlink()
             print("[finalize] removed stale", f.name)
@@ -156,7 +182,7 @@ def main():
     info = json.loads((WORK / "export-info.json").read_text())
     bake = json.loads((WORK / "bake-info.json").read_text())
     manifest = build_manifest(version, files, info, bake, crop, stats, sizes, quality)
-    (PUB / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (pub / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(json.dumps({"sizes": sizes, "quality": quality, "tris": stats["tris"]}, indent=1))
 
 

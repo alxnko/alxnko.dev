@@ -8,6 +8,7 @@
     "preview": "astro preview",
     "lint": "astro check && tsc --noEmit",
     "test": "vitest run",
+    "test:scene-cache": "bun scripts/test-scene-cache.ts",
     "e2e": "playwright test",
     "tokens": "bun scripts/gen-tokens.ts",
     "tokens:check": "bun scripts/gen-tokens.ts --check",
