@@ -56,16 +56,20 @@ const sceneAssets = desk ? readSceneAssets() : null;
 // only the cases a media query can decide for certain get a preload (fine pointer and >=1400px: 2048;
 // coarse pointer or <720px: 1024). Theme follows prefers-color-scheme; a saved choice that differs just
 // loads the other atlas now rather than after idle.
-const preloads: [string, string, string?][] = sceneAssets
-  ? [[sceneAssets.glb, 'fetch'], ...(['night', 'day'] as const).flatMap((t) => {
+const preloadFor = (atlas: Record<'day' | 'night', [string, string]> | undefined): [string, string, string?][] => {
+  if (!sceneAssets || !atlas) return [];
+  const as = atlas === sceneAssets.atlas ? 'image' : 'fetch';
+  return [[sceneAssets.glb, 'fetch'], ...(['night', 'day'] as const).flatMap((t) => {
       const scheme = `(prefers-color-scheme: ${t === 'night' ? 'dark' : 'light'})`;
-      const [big, small] = sceneAssets.atlas[t];
+      const [big, small] = atlas[t];
       return [
-        [big, 'image', `${scheme} and (pointer: fine) and (min-width: 1400px)`] as [string, string, string],
-        [small, 'image', `${scheme} and (pointer: coarse), ${scheme} and (max-width: 719px)`] as [string, string, string],
+        [big, as, `${scheme} and (pointer: fine) and (min-width: 1400px)`] as [string, string, string],
+        [small, as, `${scheme} and (pointer: coarse), ${scheme} and (max-width: 719px)`] as [string, string, string],
       ];
-    })]
-  : [];
+    })];
+};
+const preloads = preloadFor(sceneAssets?.atlas);
+const preloadsKtx2 = sceneAssets?.atlasKtx2 ? preloadFor(sceneAssets.atlasKtx2) : null;
 const gateScript = (await transform(`
         (function () {
           try {
@@ -88,7 +92,9 @@ const gateScript = (await transform(`
             d.dataset.gl = gl ? '2' : '0';
             if (!gl) return;
             window.__glProbe = cv;
-            ${JSON.stringify(preloads)}.forEach(function (p) {
+            var P = ${JSON.stringify(preloads)};
+            if (${JSON.stringify(Boolean(preloadsKtx2))} && /[?&]ktx2(&|=|$)/.test(q)) P = ${JSON.stringify(preloadsKtx2)};
+            P.forEach(function (p) {
               var l = document.createElement('link');
               l.rel = 'preload'; l.href = p[0]; l.as = p[1]; l.crossOrigin = ''; if (p[2]) l.media = p[2];
               document.head.appendChild(l);

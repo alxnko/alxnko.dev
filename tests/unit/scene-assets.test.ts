@@ -43,12 +43,13 @@ describe('scene assets', () => {
     const names = [
       manifest.files.glb,
       ...Object.values(manifest.files.atlas).flatMap((r: any) => Object.values(r)),
+      ...Object.values(manifest.files.atlasKtx2).flatMap((r: any) => Object.values(r)),
       ...Object.values(manifest.files.poster).flatMap((r: any) =>
         Object.values(r).flatMap((s: any) => Object.values(s))),
     ] as string[];
-    expect(names).toHaveLength(1 + 4 + 8);
+    expect(names).toHaveLength(1 + 4 + 4 + 8);
     for (const n of names) {
-      expect(n).toMatch(/\.[0-9a-f]{8}\.(glb|webp|avif)$/);
+      expect(n).toMatch(/\.[0-9a-f]{8}\.(glb|webp|avif|ktx2)$/);
       expect(existsSync(dir + n), n).toBe(true);
     }
   });
@@ -60,6 +61,8 @@ describe('scene assets', () => {
     for (const rig of ['day', 'night']) {
       expect(size(f.atlas[rig]['1024'])).toBeLessThanOrEqual(120 * KB);
       expect(size(f.atlas[rig]['2048'])).toBeLessThanOrEqual(450 * KB);
+      expect(size(f.atlasKtx2[rig]['1024'])).toBeLessThanOrEqual(120 * KB);
+      expect(size(f.atlasKtx2[rig]['2048'])).toBeLessThanOrEqual(450 * KB);
       expect(size(f.poster[rig]['1600'].avif)).toBeLessThanOrEqual(90 * KB);
       expect(size(f.poster[rig]['800'].avif)).toBeLessThanOrEqual(45 * KB);
     }
@@ -126,6 +129,10 @@ describe('head preload', () => {
       atlas: {
         day: [`/scene/${manifest.files.atlas.day['2048']}`, `/scene/${manifest.files.atlas.day['1024']}`],
         night: [`/scene/${manifest.files.atlas.night['2048']}`, `/scene/${manifest.files.atlas.night['1024']}`],
+      },
+      atlasKtx2: {
+        day: [`/scene/${manifest.files.atlasKtx2.day['2048']}`, `/scene/${manifest.files.atlasKtx2.day['1024']}`],
+        night: [`/scene/${manifest.files.atlasKtx2.night['2048']}`, `/scene/${manifest.files.atlasKtx2.night['1024']}`],
       },
     });
   });

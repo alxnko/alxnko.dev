@@ -9,6 +9,8 @@ export interface Manifest {
   files: {
     glb: string;
     atlas: Record<'day' | 'night', Record<'2048' | '1024', string>>;
+    /** Experiment: GPU-compressed KTX2 atlases (Basis ETC1S), gated by `?ktx2`. */
+    atlasKtx2?: Record<'day' | 'night', Record<'2048' | '1024', string>>;
   };
   /** Axis (glTF node-local) the fan blades spin around. */
   fanAxis: [number, number, number];
@@ -25,6 +27,7 @@ const isVec3 = (v: unknown): v is [number, number, number] => Array.isArray(v) &
 export function parseManifest(raw: unknown): Manifest {
   const m = raw as Record<string, any>;
   const atlas = m?.files?.atlas;
+  const atlasKtx2 = m?.files?.atlasKtx2;
   const ok =
     m && isNum(m.deskBase) &&
     Array.isArray(m.presets) && m.presets.length === 3 && m.presets.every(isNum) &&
@@ -32,6 +35,7 @@ export function parseManifest(raw: unknown): Manifest {
     isStr(m.files?.glb) &&
     ['day', 'night'].every((t) => isStr(atlas?.[t]?.['2048']) && isStr(atlas?.[t]?.['1024']));
   if (!ok) throw new Error('bad scene manifest');
+  const ktxOk = ['day', 'night'].every((t) => isStr(atlasKtx2?.[t]?.['2048']) && isStr(atlasKtx2?.[t]?.['1024']));
   const sun = m.nodes?.shadow_floor?.runtime?.sunShiftPerMetre;
   const gaze = m.nodes?.cat_body?.headForward;
   const axis = Array.isArray(m.fanAxis) && m.fanAxis.length === 3 && m.fanAxis.every(isNum) ? m.fanAxis : [0, 0, 1];
@@ -40,7 +44,7 @@ export function parseManifest(raw: unknown): Manifest {
     deskBase: m.deskBase,
     presets: m.presets,
     range: m.range,
-    files: { glb: m.files.glb, atlas },
+    files: { glb: m.files.glb, atlas, ...(ktxOk ? { atlasKtx2 } : {}) },
     fanAxis: axis as [number, number, number],
     ...(isVec3(sun) ? { sunShift: sun } : {}),
     ...(isVec3(gaze) && Math.hypot(...gaze) > 0.5 ? { headForward: gaze } : {}),

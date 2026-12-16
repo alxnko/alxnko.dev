@@ -1,7 +1,7 @@
 // Lazy 3D desk (spec §6). Loaded via dynamic import only when decide3D() allows.
 // Renders on demand; every surface is unlit (baked), so it stays cheap on phones.
 import {
-  Box3, Color, Frustum, LinearFilter, Matrix4, Mesh, type Object3D, PerspectiveCamera, Quaternion, Raycaster,
+  Box3, Color, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, type Object3D, PerspectiveCamera, Quaternion, Raycaster,
   Scene, Sphere, SRGBColorSpace, type Texture, TextureLoader, Vector2, Vector3, type Vector4, WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -243,15 +243,43 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const big = RECORDING || (!o.mobile && Math.min(devicePixelRatio, 2) * innerWidth >= 1400 && ((navigator as any).deviceMemory ?? 8) >= 8);
   const size = big ? '2048' : '1024';
   const texLoader = new TextureLoader();
-  const loadAtlas = (t: 'day' | 'night') =>
-    texLoader.loadAsync(base + manifest.files.atlas[t][size]).then((tx) => {
+  // Experiment flag (?ktx2): GPU-compressed Basis ETC1S atlases via KTX2Loader. Dynamic import
+  // keeps the WebP path's static 3D chunk unchanged when the flag is off.
+  const ktx2 = new URLSearchParams(location.search).has('ktx2') && !!manifest.files.atlasKtx2;
+  let ktx2Off = false;
+  let ktxLoader: Promise<import('three/examples/jsm/loaders/KTX2Loader.js').KTX2Loader> | null = null;
+  const getKtxLoader = () => (ktxLoader ??= import('three/examples/jsm/loaders/KTX2Loader.js').then(({ KTX2Loader }) => {
+    const loader = new KTX2Loader().detectSupport(renderer);
+    undo.push(() => loader.dispose());
+    // Fetch the transcoder alongside the atlas instead of after it (loadAsync parses first).
+    void loader.init().catch(() => {});
+    return loader;
+  }));
+  const loadAtlasWebp = (t: 'day' | 'night') => texLoader.loadAsync(base + manifest.files.atlas[t][size]).then((tx) => {
+    tx.flipY = false;
+    tx.colorSpace = SRGBColorSpace;
+    tx.minFilter = LinearFilter;
+    tx.generateMipmaps = false;
+    tx.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return tx;
+  });
+  const loadAtlasKtx2 = (t: 'day' | 'night') => getKtxLoader()
+    .then((loader) => loader.loadAsync(base + manifest.files.atlasKtx2![t][size]))
+    .then((tx) => {
       tx.flipY = false;
       tx.colorSpace = SRGBColorSpace;
-      tx.minFilter = LinearFilter;
+      tx.minFilter = (tx as { mipmaps?: unknown[] }).mipmaps && (tx as { mipmaps: unknown[] }).mipmaps.length > 1 ? LinearMipmapLinearFilter : LinearFilter;
       tx.generateMipmaps = false;
       tx.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       return tx;
     });
+  const loadAtlas = (t: 'day' | 'night') => ktx2 && !ktx2Off
+    ? loadAtlasKtx2(t).catch((e) => {
+        ktx2Off = true; // one failed transcode (CSP, no worker, bad file): stay on WebP
+        console.warn('3d: ktx2 atlas unavailable, using WebP', e);
+        return loadAtlasWebp(t);
+      })
+    : loadAtlasWebp(t);
   const atlases: Partial<Record<'day' | 'night', Promise<Texture>>> = {};
   const atlas = (t: 'day' | 'night') => (atlases[t] ??= loadAtlas(t));
   undo.push(() => Object.values(atlases).forEach(p => void p?.then(tx => tx.dispose(), () => {})));

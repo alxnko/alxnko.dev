@@ -20,6 +20,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /scene/*.avif
   Cache-Control: public, max-age=31536000, immutable
+/scene/*.ktx2
+  Cache-Control: public, max-age=31536000, immutable
 /scene/manifest.json
   Cache-Control: public, max-age=0, must-revalidate
 

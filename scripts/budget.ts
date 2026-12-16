@@ -60,6 +60,8 @@ const checks: [string, number, number][] = [
   ['desk.glb', size(/^desk\..*\.glb$/), 250 * 1024],
   ['atlas 1024 (max)', size(/^atlas-.*-1024\..*\.webp$/), 120 * 1024],
   ['atlas 2048 (max)', size(/^atlas-.*-2048\..*\.webp$/), 450 * 1024],
+  ['atlas 1024 ktx2 (max)', size(/^atlas-.*-1024\..*\.ktx2$/), 120 * 1024],
+  ['atlas 2048 ktx2 (max)', size(/^atlas-.*-2048\..*\.ktx2$/), 450 * 1024],
   ['poster 800 avif (max)', size(/^poster-.*-800\..*\.avif$/), 45 * 1024],
   ['poster 1600 avif (max)', size(/^poster-.*-1600\..*\.avif$/), 90 * 1024],
 ];

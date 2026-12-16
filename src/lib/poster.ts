@@ -52,6 +52,8 @@ export interface SceneAssets {
   glb: string;
   /** [2048 px, 1024 px] atlas per theme, in the order the runtime's `big` flag picks. */
   atlas: Record<PosterTheme, [string, string]>;
+  /** Experiment `?ktx2`: same order, GPU-compressed atlases. */
+  atlasKtx2?: Record<PosterTheme, [string, string]>;
 }
 
 /** Hashed desk glb + atlas URLs for the head preload (null when the manifest is missing or malformed). */
@@ -63,8 +65,13 @@ export function readSceneAssets(root = process.cwd()): SceneAssets | null {
       if (typeof v !== 'string' || !new RegExp(`^[\\w.-]+\\.${ext}$`).test(v) || !existsSync(join(dir, v))) throw new Error('bad scene asset');
       return `/scene/${v}`;
     };
-    const at = (t: PosterTheme): [string, string] => [url(f.atlas[t]['2048'], 'webp'), url(f.atlas[t]['1024'], 'webp')];
-    return { glb: url(f.glb, 'glb'), atlas: { day: at('day'), night: at('night') } };
+    const at = (t: PosterTheme, map: any, ext: string): [string, string] | null => {
+      try { return [url(map?.[t]?.['2048'], ext), url(map?.[t]?.['1024'], ext)]; } catch { return null; }
+    };
+    const atlas = { day: at('day', f.atlas, 'webp')!, night: at('night', f.atlas, 'webp')! };
+    const ktxDay = at('day', f.atlasKtx2, 'ktx2'), ktxNight = at('night', f.atlasKtx2, 'ktx2');
+    const atlasKtx2 = ktxDay && ktxNight ? { day: ktxDay, night: ktxNight } : undefined;
+    return { glb: url(f.glb, 'glb'), atlas, ...(atlasKtx2 ? { atlasKtx2 } : {}) };
   } catch {
     return null;
   }
