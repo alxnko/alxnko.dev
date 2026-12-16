@@ -171,7 +171,15 @@
         }
       }
     },
-    "og": "/og.png"
+    "og": "/og.png",
+    "pbr": {
+      "glb": "desk-lit.db0b6205.glb",
+      "albedo": {
+        "2048": "albedo-2048.9c2d2812.webp",
+        "1024": "albedo-1024.e16433d3.webp"
+      },
+      "orm": "orm-1024.3cd456bb.webp"
+    }
   },
   "posters": {
     "camera": "cam_desk",

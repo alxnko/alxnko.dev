@@ -1,0 +1,429 @@
+{
+  "info": {
+    "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5050 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "canvas": {
+      "w": 1440,
+      "h": 900
+    },
+    "drawCalls": 30,
+    "triangles": 27400,
+    "memory": {
+      "geometries": 21,
+      "textures": 4
+    },
+    "frame": 153,
+    "programs": 9,
+    "meshes": [
+      {
+        "name": "cat_head/cat_head__geo",
+        "tris": 64,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "cat_tail/cat_tail__geo",
+        "tris": 82,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "cat_body/cat_body__geo",
+        "tris": 294,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "desk_baked/desk_baked__geo",
+        "tris": 19330,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "fan_blades/fan_blades__geo",
+        "tris": 220,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "fan_display/fan_display__geo",
+        "tris": 2,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "fan_ring/fan_ring__geo",
+        "tris": 448,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "hit_laptop/hit_laptop__geo",
+        "tris": 12,
+        "material": [
+          "MeshBasicMaterial:hit"
+        ],
+        "visible": true
+      },
+      {
+        "name": "hit_monitor/hit_monitor__geo",
+        "tris": 12,
+        "material": [
+          "MeshBasicMaterial:hit"
+        ],
+        "visible": true
+      },
+      {
+        "name": "hit_paddle_1/hit_paddle_1__geo",
+        "tris": 12,
+        "material": [
+          "MeshBasicMaterial:hit"
+        ],
+        "visible": true
+      },
+      {
+        "name": "hit_paddle_2/hit_paddle_2__geo",
+        "tris": 12,
+        "material": [
+          "MeshBasicMaterial:hit"
+        ],
+        "visible": true
+      },
+      {
+        "name": "hit_paddle_3/hit_paddle_3__geo",
+        "tris": 12,
+        "material": [
+          "MeshBasicMaterial:hit"
+        ],
+        "visible": true
+      },
+      {
+        "name": "hit_paddle_down/hit_paddle_down__geo",
+        "tris": 12,
+        "material": [
+          "MeshBasicMaterial:hit"
+        ],
+        "visible": true
+      },
+      {
+        "name": "hit_paddle_up/hit_paddle_up__geo",
+        "tris": 12,
+        "material": [
+          "MeshBasicMaterial:hit"
+        ],
+        "visible": true
+      },
+      {
+        "name": "kbd_accent/kbd_accent__geo",
+        "tris": 304,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "kbd_glow/kbd_glow__geo",
+        "tris": 198,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "laptop_kbd_glow/laptop_kbd_glow__geo",
+        "tris": 206,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "led_kbd/led_kbd__geo",
+        "tris": 44,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "led_paddle/led_paddle__geo",
+        "tris": 44,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "paddle_glyphs/paddle_glyphs__geo",
+        "tris": 204,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "ring/ring__geo",
+        "tris": 672,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "ring_glow/ring_glow__geo",
+        "tris": 2,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "screen_laptop/screen_laptop__geo",
+        "tris": 2,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "screen_monitor/screen_monitor__geo",
+        "tris": 96,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "shadow_wall/shadow_wall__geo",
+        "tris": 2,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "fan_blades__trail0/fan_blades__geo",
+        "tris": 220,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "fan_blades__trail1/fan_blades__geo",
+        "tris": 220,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "fan_blades__trail2/fan_blades__geo",
+        "tris": 220,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "led_srv_0/led_srv_0__geo",
+        "tris": 44,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "led_srv_1/led_srv_1__geo",
+        "tris": 44,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "led_srv_2/led_srv_2__geo",
+        "tris": 44,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "led_srv_3/led_srv_3__geo",
+        "tris": 44,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "led_srv_4/led_srv_4__geo",
+        "tris": 44,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "led_srv_5/led_srv_5__geo",
+        "tris": 44,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "shadow_floor/shadow_floor__geo",
+        "tris": 2,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "static/static__geo",
+        "tris": 4258,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      },
+      {
+        "name": "window_sky/window_sky__geo",
+        "tris": 2,
+        "material": [
+          "ShaderMaterial:"
+        ],
+        "visible": true
+      }
+    ]
+  },
+  "timing": {
+    "n": 120,
+    "mean": 0.20583333373069762,
+    "p50": 0.10000002384185791,
+    "p95": 0.7000000476837158,
+    "p99": 2,
+    "max": 7.100000023841858,
+    "callsPerRender": 30,
+    "trisPerRender": 27400
+  },
+  "raf": {
+    "mean": 16.58916666706403,
+    "p50": 16.699999999999818,
+    "p95": 16.799999999999272,
+    "max": 16.800000000000182,
+    "fps": 60.28030340941659
+  },
+  "startup": {
+    "readyMs": 1029,
+    "requests": [
+      {
+        "url": "/?3d&test",
+        "status": 200,
+        "size": 57939,
+        "type": "text/html;charset=utf-8"
+      },
+      {
+        "url": "/_astro/vt323-mark.D0QzZBOQ.woff2",
+        "status": 200,
+        "size": 664,
+        "type": "font/woff2"
+      },
+      {
+        "url": "/_astro/jetbrains-mono-latin-400-normal.V6pRDFza.woff2",
+        "status": 200,
+        "size": 21168,
+        "type": "font/woff2"
+      },
+      {
+        "url": "/_astro/Base.astro_astro_type_script_index_0_lang.C4jKsJ0o.js",
+        "status": 200,
+        "size": 76270,
+        "type": "text/javascript;charset=utf-8"
+      },
+      {
+        "url": "/scene/atlas-day-2048.8b59f39b.webp",
+        "status": 200,
+        "size": 165770,
+        "type": "image/webp"
+      },
+      {
+        "url": "/favicon.svg",
+        "status": 200,
+        "size": 6364,
+        "type": "image/svg+xml"
+      },
+      {
+        "url": "/scene/desk.98d1b91b.glb",
+        "status": 200,
+        "size": 249508,
+        "type": "model/gltf-binary"
+      },
+      {
+        "url": "/scene/poster-day-1600.77353d5b.avif",
+        "status": 200,
+        "size": 43341,
+        "type": "image/avif"
+      },
+      {
+        "url": "/_astro/jetbrains-mono-latin-700-normal.BYuf6tUa.woff2",
+        "status": 200,
+        "size": 21908,
+        "type": "font/woff2"
+      },
+      {
+        "url": "/_astro/jetbrains-mono-symbols-400.jpv1nOzE.woff2",
+        "status": 200,
+        "size": 13272,
+        "type": "font/woff2"
+      },
+      {
+        "url": "/favicon.svg",
+        "status": 200,
+        "size": 6364,
+        "type": "image/svg+xml"
+      },
+      {
+        "url": "/_astro/scene.B7styPZC.js",
+        "status": 200,
+        "size": 664501,
+        "type": "text/javascript;charset=utf-8"
+      },
+      {
+        "url": "/scene/manifest.json",
+        "status": 200,
+        "size": 17785,
+        "type": "application/json;charset=utf-8"
+      },
+      {
+        "url": "/scene/atlas-night-2048.6de992e2.webp",
+        "status": 200,
+        "size": 274098,
+        "type": "image/webp"
+      },
+      {
+        "url": "/_astro/text.DG3WZxKq.js",
+        "status": 200,
+        "size": 8126,
+        "type": "text/javascript;charset=utf-8"
+      }
+    ]
+  },
+  "errors": []
+}

@@ -1,10 +1,12 @@
 // Lazy 3D desk (spec §6). Loaded via dynamic import only when decide3D() allows.
 // Renders on demand; every surface is unlit (baked), so it stays cheap on phones.
 import {
-  Box3, Color, Frustum, LinearFilter, Matrix4, Mesh, type Object3D, PerspectiveCamera, Quaternion, Raycaster,
+  Box3, Color, DirectionalLight, Frustum, HemisphereLight, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial,
+  NeutralToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Raycaster,
   Scene, Sphere, SRGBColorSpace, type Texture, TextureLoader, Vector2, Vector3, type Vector4, WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { FanSpeed, Landmark, Theme, WorldState } from '../term/types';
 import { parseManifest, type Manifest } from './manifest';
@@ -185,6 +187,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const res = await fetch(base + 'manifest.json', { cache: 'no-cache', signal: o.signal });
   if (!res.ok) throw new Error(`manifest ${res.status}`);
   const manifest: Manifest = parseManifest(await res.json());
+  // Experiment: ?pbr swaps the baked day/night atlas for runtime PBR lights + maps.
+  const lit = new URLSearchParams(location.search).has('pbr') && !!manifest.files.pbr;
 
 
   // ---------- renderer ----------
@@ -214,6 +218,14 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   });
   undo.push(() => { renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); });
   renderer.outputColorSpace = SRGBColorSpace;
+  if (lit) {
+    renderer.toneMapping = NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+  }
   let dprScale = 1;
   // CPU WebGL: pixel budgets for moving and settled frames (the pinned screens are DOM text,
   // always sharp; only the 3D behind them uses these)
@@ -247,8 +259,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     texLoader.loadAsync(base + manifest.files.atlas[t][size]).then((tx) => {
       tx.flipY = false;
       tx.colorSpace = SRGBColorSpace;
-      tx.minFilter = LinearFilter;
-      tx.generateMipmaps = false;
+      tx.minFilter = LinearMipmapLinearFilter;
       tx.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       return tx;
     });
@@ -260,11 +271,31 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const gltfLoader = new GLTFLoader();
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
+  const loadTex = (url: string, srgb: boolean) =>
+    texLoader.loadAsync(base + url).then((tx) => {
+      tx.flipY = false;
+      if (srgb) tx.colorSpace = SRGBColorSpace;
+      tx.minFilter = LinearMipmapLinearFilter;
+      tx.anisotropy = srgb ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1;
+      return tx;
+    });
 
-  const [gltf, firstAtlas] = await Promise.all([
-    gltfLoader.loadAsync(base + manifest.files.glb),
-    atlas(themeKey(o.initial.theme)),
-  ]);
+  let firstAtlas: Texture | null = null, albedo: Texture | null = null, orm: Texture | null = null;
+  let gltf;
+  if (lit) {
+    const p = manifest.files.pbr!;
+    [gltf, albedo, orm] = await Promise.all([
+      gltfLoader.loadAsync(base + p.glb),
+      loadTex(p.albedo[size], true),
+      loadTex(p.orm, false),
+    ]);
+    undo.push(() => { albedo?.dispose(); orm?.dispose(); });
+  } else {
+    [gltf, firstAtlas] = await Promise.all([
+      gltfLoader.loadAsync(base + manifest.files.glb),
+      atlas(themeKey(o.initial.theme)),
+    ]);
+  }
   undo.push(() => gltf.scene.traverse((obj) => {
     const mesh = obj as Mesh;
     mesh.geometry?.dispose();
@@ -298,17 +329,46 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
 
   const opt = (n: string) => gltf.scene.getObjectByName(n) ?? null;
   let mix = o.initial.theme === 'light' ? 0 : 1;
-  const baked = bakedMaterial(firstAtlas, firstAtlas, mix);
-  for (const n of ['static', 'desk_baked', 'fan_blades']) meshesOf(node(n)).forEach((m) => (m.material = baked));
-  // the accent parts, baked neutral and tinted by `rgb` (R86)
   let rgbNow = rgbTargets(o.initial.rgb, o.initial.accent);
   setAnsiAccent(rgbNow.screen);
-  const keysMat = tintedMaterial(baked, rgbNow.keys.clone());
-  const catMat = tintedMaterial(baked, rgbNow.cat.clone());
-  const legendMat = tintedMaterial(baked, rgbNow.legend.clone());
+  /** Standard material sharing the albedo/ORM maps; optional `rgb` tint. */
+  const litMats: MeshStandardMaterial[] = [];
+  const pbrMat = (tint?: Color, transparent = false) => {
+    const m = new MeshStandardMaterial({ map: albedo, roughnessMap: orm, roughness: 1, metalness: 0, envMapIntensity: 1 });
+    litMats.push(m);
+    if (tint) m.color.copy(tint);
+    if (transparent) { m.transparent = true; m.depthWrite = false; m.opacity = 0; }
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+        vec2 dp = gl_FragCoord.xy;
+        float da = fract(52.9829189 * fract(dot(dp, vec2(0.06711056, 0.00583715))));
+        float db = fract(52.9829189 * fract(dot(dp + vec2(19.0, 47.0), vec2(0.00583715, 0.06711056))));
+        gl_FragColor.rgb = clamp(gl_FragColor.rgb + (da + db - 1.0) * 1.5 / 255.0, 0.0, 1.0);`);
+    };
+    return m;
+  };
+  let baked: ReturnType<typeof bakedMaterial> | null = null;
+  let keysMat: any, catMat: any, legendMat: any;
+  if (lit) {
+    const base = pbrMat();
+    for (const n of ['static', 'desk_baked', 'fan_blades']) {
+      meshesOf(node(n)).forEach((m) => { m.material = base; m.castShadow = true; m.receiveShadow = true; });
+    }
+    keysMat = pbrMat(rgbNow.keys.clone());
+    catMat = pbrMat(rgbNow.cat.clone());
+    legendMat = pbrMat(rgbNow.legend.clone());
+  } else {
+    baked = bakedMaterial(firstAtlas!, firstAtlas!, mix);
+    const b = baked;
+    for (const n of ['static', 'desk_baked', 'fan_blades']) meshesOf(node(n)).forEach((m) => (m.material = b));
+    // the accent parts, baked neutral and tinted by `rgb` (R86)
+    keysMat = tintedMaterial(baked, rgbNow.keys.clone());
+    catMat = tintedMaterial(baked, rgbNow.cat.clone());
+    legendMat = tintedMaterial(baked, rgbNow.legend.clone());
+  }
   for (const [n, mat] of [['kbd_accent', keysMat], ['paddle_glyphs', legendMat], ['cat_body', catMat], ['cat_head', catMat], ['cat_tail', catMat]] as const) {
     const g = opt(n);
-    if (g) meshesOf(g).forEach((m) => (m.material = mat));
+    if (g) meshesOf(g).forEach((m) => { m.material = mat; if (lit) { m.castShadow = true; m.receiveShadow = true; } });
   }
 
   const monitor = new MonitorScreen(o.mobile);
@@ -355,9 +415,14 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   // and the keyboard backlights. All follow the ring colour, like the real RGB does.
   // movable baked shadows (newer builds): the floor one softens/spreads as the desk rises,
   // the wall one rides up with the desk (it is parented to desk_rig)
-  const shadowMat = shadowMaterial(firstAtlas, firstAtlas, mix);
+  let shadowMat: ReturnType<typeof shadowMaterial> | null = null;
   const shadowFloor = opt('shadow_floor'), shadowWall = opt('shadow_wall');
-  for (const sh of [shadowFloor, shadowWall]) if (sh) meshesOf(sh).forEach((m) => { m.material = shadowMat; m.renderOrder = 1; });
+  if (lit) {
+    for (const sh of [shadowFloor, shadowWall]) if (sh) sh.visible = false;
+  } else {
+    shadowMat = shadowMaterial(firstAtlas!, firstAtlas!, mix);
+    for (const sh of [shadowFloor, shadowWall]) if (sh) meshesOf(sh).forEach((m) => { m.material = shadowMat!; m.renderOrder = 1; });
+  }
   const floorScale0 = shadowFloor?.scale.clone(), floorPos0 = shadowFloor?.position.clone();
   // day: the sun shadow of a raised top slides along the sun's horizontal direction; night:
   // the soft screen/lamp shadow spreads and fades. Blended by the theme mix (manifest note).
@@ -371,7 +436,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     if (sunShift) shadowFloor.position.add(new Vector3(sunShift[0], sunShift[1], sunShift[2]).multiplyScalar(up * day));
     // uFade is shared by both decals: with a sun-aware bake (sunShift) the night shadows only
     // widen as the desk rises (the screens rise with it), they do not get lighter
-    shadowMat.uniforms.uFade.value = sunShift ? 0 : Math.min(0.6, up * 1.4);
+    if (shadowMat) shadowMat.uniforms.uFade.value = sunShift ? 0 : Math.min(0.6, up * 1.4);
   };
   const fanRing = opt('fan_ring');
   if (fanRing) meshesOf(fanRing).forEach((m) => (m.material = ringMat));
@@ -413,16 +478,71 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const FAN_TRAILS = 3;
   const fanTrails = Array.from({ length: FAN_TRAILS }, (_, i) => {
     const g = fan.clone();
-    const mat = ghostMaterial(baked);
+    const mat = lit ? pbrMat(undefined, true) : ghostMaterial(baked!);
     meshesOf(g).forEach((m) => { m.material = mat; m.renderOrder = 2; });
     g.name = `${fan.name}__trail${i}`;
     g.visible = false;
     fan.parent!.add(g);
     return { g, mat };
   });
+  if (lit) undo.push(() => litMats.forEach((m) => m.dispose()));
   const fanAxis = new Vector3(...manifest.fanAxis).normalize();
   const head = node('cat_head'), tail = node('cat_tail');
   const headQ0 = head.quaternion.clone(), tailQ0 = tail.quaternion.clone();
+
+  const ghostAlpha = (mat: any, value: number) => {
+    if (lit) (mat as MeshStandardMaterial).opacity = value;
+    else mat.uniforms.uAlpha.value = value;
+  };
+
+  let litLights: { hemi: HemisphereLight; sun: DirectionalLight; fill: PointLight; ring: PointLight } | null = null;
+  let applyLitMix: (() => void) | null = null;
+  if (lit) {
+    const hemi = new HemisphereLight();
+    const sun = new DirectionalLight();
+    sun.castShadow = true;
+    const sm = o.mobile ? 1024 : 2048;
+    sun.shadow.mapSize.set(sm, sm);
+    sun.shadow.camera.left = -2.2; sun.shadow.camera.right = 2.2;
+    sun.shadow.camera.top = 2.2; sun.shadow.camera.bottom = -1.2;
+    sun.shadow.camera.near = 0.1; sun.shadow.camera.far = 8;
+    sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.015;
+    sun.position.set(-2.2, 2.8, 1.4);
+    sun.target.position.set(0, 0.7, -0.05);
+    const fill = new PointLight(0xbfd4ff, 0, 3.5, 2);
+    fill.position.set(0.15, 0.62, 0.35);
+    const ringLight = new PointLight(0x00ff82, 0, 2.5, 2);
+    const ringObj = opt('ring');
+    if (ringObj) { ringObj.updateWorldMatrix(true, false); ringLight.position.copy(ringObj.getWorldPosition(new Vector3())); }
+    scene.add(hemi, sun, sun.target, fill, ringLight);
+    const pmrem = new PMREMGenerator(renderer);
+    const envScene = new RoomEnvironment();
+    const envRT = pmrem.fromScene(envScene, 0.04);
+    envScene.traverse((ob) => {
+      const m = ob as Mesh;
+      if (!m.isMesh) return;
+      m.geometry?.dispose();
+      (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x?.dispose());
+    });
+    pmrem.dispose();
+    scene.environment = envRT.texture;
+    undo.push(() => envRT.dispose());
+    applyLitMix = () => {
+      const t = mix;
+      hemi.color.set('#e4ebf8').lerp(new Color('#31486e'), t);
+      hemi.groundColor.set('#b5a58c').lerp(new Color('#080a0e'), t);
+      hemi.intensity = 1.0 + (0.1 - 1.0) * t;
+      sun.color.set('#fff1dc').lerp(new Color('#9fb6ff'), t);
+      sun.intensity = 2.0 + (0.35 - 2.0) * t;
+      fill.intensity = 0.02 + (0.28 - 0.02) * t;
+      fill.color.set('#e6efff').lerp(new Color('#b9ccff'), t);
+      scene.environmentIntensity = 0.45 + (0.09 - 0.45) * t;
+      renderer.toneMappingExposure = 0.92 + (1.0 - 0.92) * t;
+      renderer.shadowMap.needsUpdate = true;
+    };
+    applyLitMix();
+    litLights = { hemi, sun, fill, ring: ringLight };
+  }
 
   await yieldToMain();
 
@@ -705,6 +825,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     rigDy = h - manifest.deskBase;
     rig.position.y = rigBaseY + rigDy;
     placeFloorShadow();
+    if (lit) renderer.shadowMap.needsUpdate = true;
     if (cable) cable.scale.y = Math.max(0.2, (cableLen0 + rigDy) / cableLen0);
   };
   setDeskHeight(clamp(o.initial.desk, manifest.range[0], manifest.range[1]));
@@ -851,9 +972,12 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     // theme mix
     if (mixTween) {
       mix = mixTween.value(now);
-      baked.uniforms.uMix.value = mix;
-      shadowMat.uniforms.uMix.value = mix;
-      placeFloorShadow();
+      if (lit) applyLitMix?.();
+      else {
+        baked!.uniforms.uMix.value = mix;
+        shadowMat!.uniforms.uMix.value = mix;
+        placeFloorShadow();
+      }
       sky.uniforms.uMix.value = mix;
       scene.background = (scene.background as Color).set('#e9e8e4').lerp(new Color('#0a0a0b'), mix);
       animating = true;
@@ -877,6 +1001,11 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     glow.uniforms.uIntensity.value = ringKind === 'off' && !ringTween ? 0 : (0.35 + 0.65 * mix) * breathe * (1 + pulse);
     (backlight.uniforms.uColor.value as Color).copy(ringCol);
     backlight.uniforms.uIntensity.value = ringKind === 'off' && !ringTween ? 0 : (0.3 + 0.45 * mix) * (1 + pulse * 0.5);
+    if (litLights) {
+      const rl = litLights.ring;
+      rl.color.copy(ringCol);
+      rl.intensity = ringKind === 'off' && !ringTween ? 0 : (0.001 + 0.012 * mix) * (1 + pulse * 0.5) * breathe;
+    }
 
     // fan
     fanSpeed = o.reducedMotion ? fanTarget : fanSpeed + (fanTarget - fanSpeed) * Math.min(1, dt * 1.5);
@@ -890,7 +1019,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       fanTrails.forEach(({ g, mat }, i) => {
         g.visible = blur > 0;
         if (!g.visible) return;
-        mat.uniforms.uAlpha.value = blur * 0.5;
+        ghostAlpha(mat, blur * 0.5);
         g.quaternion.copy(fanQ0).multiply(q.setFromAxisAngle(fanAxis, fanAngle - gap * (i + 1)));
       });
     } else if (!o.reducedMotion || fanTarget !== fanSpeed) {
@@ -905,7 +1034,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       fanTrails.forEach(({ g, mat }, i) => {
         g.visible = blur > 0.02;
         if (!g.visible) return;
-        mat.uniforms.uAlpha.value = blur * 0.45 * (1 - i / FAN_TRAILS);
+        ghostAlpha(mat, blur * 0.45 * (1 - i / FAN_TRAILS));
         g.quaternion.copy(fanQ0).multiply(q.setFromAxisAngle(fanAxis, fanAngle - (step * (i + 1)) / (FAN_TRAILS + 1)));
       });
     }
@@ -1127,10 +1256,15 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     async setTheme(t) {
       const want = t === 'light' ? 0 : 1;
       const req = ++themeReq;
+      if (lit) {
+        mixTween = new Tween(mix, want, performance.now(), !revealed || o.reducedMotion ? 0 : 600);
+        invalidate();
+        return;
+      }
       await atlas(themeKey(t)).then((tx) => {
         if (disposed) return;
-        if (t === 'light') baked.uniforms.uDay.value = shadowMat.uniforms.uDay.value = tx;
-        else baked.uniforms.uNight.value = shadowMat.uniforms.uNight.value = tx;
+        if (t === 'light') baked!.uniforms.uDay.value = shadowMat!.uniforms.uDay.value = tx;
+        else baked!.uniforms.uNight.value = shadowMat!.uniforms.uNight.value = tx;
         if (req !== themeReq) return; // a newer toggle owns the crossfade
         if (!revealed) renderer.initTexture(tx);
         // The zero-duration covered update uses the same frame path as live crossfades,
@@ -1150,8 +1284,11 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       rgbNow = to;
       const u = (m: { uniforms: Record<string, { value: unknown }> }, name: string) => m.uniforms[name].value as Color;
       const pairs: [Color, Color][] = [
-        [u(ringMat, 'uColor'), to.ring], [u(keysMat, 'uTint'), to.keys], [u(catMat, 'uTint'), to.cat],
-        [u(legendMat, 'uTint'), to.legend], [srvLeds[0], to.led],
+        [u(ringMat, 'uColor'), to.ring],
+        ...(lit
+          ? [[keysMat.color as Color, to.keys], [catMat.color as Color, to.cat], [legendMat.color as Color, to.legend]] as [Color, Color][]
+          : [[u(keysMat, 'uTint'), to.keys], [u(catMat, 'uTint'), to.cat], [u(legendMat, 'uTint'), to.legend]] as [Color, Color][]),
+        [srvLeds[0], to.led],
       ];
       if (!revealed) { pairs.forEach(([c, t]) => c.copy(t)); ringTween = null; }
       else ringTween = { pairs: pairs.map(([c, t]) => [c, c.clone(), t]), start: performance.now() };
@@ -1316,7 +1453,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   // program's link status and uniforms read in a task of its own. The invisible hit targets
   // are never drawn, so they must not cost a program: they borrow the desk's for the compile.
   const hitMeshes = hits.flatMap(meshesOf), hitMats = hitMeshes.map((m) => m.material);
-  hitMeshes.forEach((m) => (m.material = baked));
+  hitMeshes.forEach((m) => (m.material = lit ? keysMat : baked!));
   // (starts every link synchronously; without the extension there is nothing to poll)
   const compiled = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera);
   hitMeshes.forEach((m, i) => (m.material = hitMats[i]));
@@ -1336,8 +1473,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     await yieldToMain();
     o.signal?.throwIfAborted();
   }
-  // texture uploads, one per task (the atlas, then the 2048×858 monitor canvas)
-  const uploads = [firstAtlas, monitor.texture, fanReadout?.texture].filter((t): t is Texture => !!t);
+  // texture uploads, one per task (the atlas or lit maps, then the 2048×858 monitor canvas)
+  const uploads = [firstAtlas, albedo, orm, monitor.texture, fanReadout?.texture].filter((t): t is Texture => !!t);
   for (const t of uploads) {
     renderer.initTexture(t);
 
@@ -1381,19 +1518,21 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   tickClock();
 
   idleViews();
-  // warm the other theme's atlas in idle time so toggling is instant
+  // warm the other theme's atlas in idle time so toggling is instant (unlit only)
   const warm = () => {
     if (disposed) return;
     void atlas(o.initial.theme === 'light' ? 'night' : 'day').then((tx) => {
-      if (o.initial.theme === 'light') baked.uniforms.uNight.value = tx; else baked.uniforms.uDay.value = tx;
+      if (o.initial.theme === 'light') baked!.uniforms.uNight.value = tx; else baked!.uniforms.uDay.value = tx;
     }).catch(() => {});
   };
-  if ('requestIdleCallback' in window) {
-    const warmId = requestIdleCallback(warm, { timeout: 3000 });
-    undo.push(() => cancelIdleCallback(warmId));
-  } else {
-    const warmId = setTimeout(warm, 3000);
-    undo.push(() => clearTimeout(warmId));
+  if (!lit) {
+    if ('requestIdleCallback' in window) {
+      const warmId = requestIdleCallback(warm, { timeout: 3000 });
+      undo.push(() => cancelIdleCallback(warmId));
+    } else {
+      const warmId = setTimeout(warm, 3000);
+      undo.push(() => clearTimeout(warmId));
+    }
   }
 
   return {

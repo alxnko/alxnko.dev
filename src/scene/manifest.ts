@@ -9,6 +9,12 @@ export interface Manifest {
   files: {
     glb: string;
     atlas: Record<'day' | 'night', Record<'2048' | '1024', string>>;
+    /** Experimental runtime-PBR assets (`?pbr`); absent on the shipped unlit build. */
+    pbr?: {
+      glb: string;
+      albedo: Record<'2048' | '1024', string>;
+      orm: string;
+    };
   };
   /** Axis (glTF node-local) the fan blades spin around. */
   fanAxis: [number, number, number];
@@ -35,12 +41,17 @@ export function parseManifest(raw: unknown): Manifest {
   const sun = m.nodes?.shadow_floor?.runtime?.sunShiftPerMetre;
   const gaze = m.nodes?.cat_body?.headForward;
   const axis = Array.isArray(m.fanAxis) && m.fanAxis.length === 3 && m.fanAxis.every(isNum) ? m.fanAxis : [0, 0, 1];
+  const pbr = m?.files?.pbr;
+  const okPbr = pbr && isStr(pbr.glb) && isStr(pbr.orm) && ['2048', '1024'].every((s) => isStr(pbr.albedo?.[s]));
   return {
     version: String(m.version ?? ''),
     deskBase: m.deskBase,
     presets: m.presets,
     range: m.range,
-    files: { glb: m.files.glb, atlas },
+    files: {
+      glb: m.files.glb, atlas,
+      ...(okPbr ? { pbr: { glb: pbr.glb, albedo: pbr.albedo, orm: pbr.orm } } : {}),
+    },
     fanAxis: axis as [number, number, number],
     ...(isVec3(sun) ? { sunShift: sun } : {}),
     ...(isVec3(gaze) && Math.hypot(...gaze) > 0.5 ? { headForward: gaze } : {}),

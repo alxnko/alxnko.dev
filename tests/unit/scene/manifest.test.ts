@@ -26,4 +26,10 @@ describe('parseManifest', () => {
   it('rejects a manifest missing required fields', () => {
     expect(() => parseManifest({ ...base, deskBase: 'x' })).toThrow();
   });
+
+  it('reads optional runtime-PBR assets and ignores malformed ones', () => {
+    const pbr = { glb: 'desk-lit.glb', albedo: { 2048: 'a2.webp', 1024: 'a1.webp' }, orm: 'orm.webp' };
+    expect(parseManifest({ ...base, files: { ...base.files, pbr } }).files.pbr).toEqual(pbr);
+    expect(parseManifest({ ...base, files: { ...base.files, pbr: { glb: 'x.glb' } } }).files.pbr).toBeUndefined();
+  });
 });

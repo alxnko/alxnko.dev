@@ -54,6 +54,32 @@ export interface SceneAssets {
   atlas: Record<PosterTheme, [string, string]>;
 }
 
+export interface PbrAssets {
+  glb: string;
+  /** [2048 px, 1024 px] albedo in the order `big` picks. */
+  albedo: [string, string];
+  orm: string;
+}
+
+/** Experimental runtime-PBR asset URLs for the head preload (`?pbr`). */
+export function readPbrAssets(root = process.cwd()): PbrAssets | null {
+  const dir = join(root, 'public', 'scene');
+  try {
+    const f = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')).files.pbr;
+    const url = (v: unknown, ext: string): string => {
+      if (typeof v !== 'string' || !new RegExp(`^[\\w.-]+\\.${ext}$`).test(v) || !existsSync(join(dir, v))) throw new Error('bad pbr asset');
+      return `/scene/${v}`;
+    };
+    return {
+      glb: url(f.glb, 'glb'),
+      albedo: [url(f.albedo['2048'], 'webp'), url(f.albedo['1024'], 'webp')],
+      orm: url(f.orm, 'webp'),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Hashed desk glb + atlas URLs for the head preload (null when the manifest is missing or malformed). */
 export function readSceneAssets(root = process.cwd()): SceneAssets | null {
   const dir = join(root, 'public', 'scene');
