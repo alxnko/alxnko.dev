@@ -1,0 +1,181 @@
+{
+  "specVersion": 1,
+  "sculta": "proto-desk.glb",
+  "output": {
+    "glb": "desk.409c149b.glb",
+    "bytes": 51484,
+    "rawBytes": 313144,
+    "rawVerts": 8976,
+    "rawTris": 6204,
+    "hash": "409c149b",
+    "manifest": "manifest.json"
+  },
+  "stats": {
+    "tris": 6156,
+    "verts": 3652,
+    "meshes": 30
+  },
+  "contract": {
+    "nodes": 37,
+    "meshNodes": 34,
+    "cameras": [
+      "cam_wide",
+      "cam_desk"
+    ],
+    "materials": [
+      "baked",
+      "screen",
+      "ring",
+      "hit",
+      "glow",
+      "led",
+      "shadow",
+      "sky"
+    ]
+  },
+  "sourceParts": {
+    "mapped": [
+      "cat_body",
+      "cat_ear_0",
+      "cat_ear_1",
+      "cat_head",
+      "cat_tail",
+      "collar_1",
+      "collar_m1",
+      "crossbar",
+      "desk_top",
+      "fan_arm_1",
+      "fan_arm_m",
+      "fan_bezel",
+      "fan_blades",
+      "fan_cap",
+      "fan_disc",
+      "fan_grille",
+      "fan_housing",
+      "fan_motor",
+      "fan_plate",
+      "fan_rear",
+      "fan_ring",
+      "foot_1",
+      "foot_m1",
+      "hinge",
+      "kbd_accent",
+      "kbd_case",
+      "kbd_keys",
+      "lap_base",
+      "lap_keys",
+      "lap_well",
+      "lid",
+      "lower_1",
+      "lower_m1",
+      "mon_back",
+      "mon_panel",
+      "motor_1",
+      "motor_m1",
+      "mouse",
+      "pad",
+      "paddle",
+      "rail_1",
+      "rail_m1",
+      "ring",
+      "stand_base",
+      "stand_bracket",
+      "stand_neck",
+      "touchpad",
+      "tray_b",
+      "tray_f",
+      "tray_k",
+      "upper_1",
+      "upper_m1"
+    ],
+    "ignored": [
+      "ring_glow",
+      "screen_laptop",
+      "screen_monitor"
+    ],
+    "unmappedInInput": [],
+    "missingFromInput": []
+  },
+  "geometry": {
+    "mappedFromSculta": [
+      "cat_head",
+      "cat_tail",
+      "cat_body",
+      "desk_baked",
+      "fan_blades",
+      "fan_ring",
+      "kbd_accent",
+      "ring",
+      "static"
+    ],
+    "generated": [
+      "fan_display",
+      "hit_laptop",
+      "hit_monitor",
+      "hit_paddle_1",
+      "hit_paddle_2",
+      "hit_paddle_3",
+      "hit_paddle_down",
+      "hit_paddle_up",
+      "kbd_glow",
+      "laptop_kbd_glow",
+      "ring_glow",
+      "screen_laptop",
+      "screen_monitor",
+      "shadow_wall",
+      "shadow_floor",
+      "window_sky"
+    ],
+    "proxies": [
+      "led_kbd",
+      "led_paddle",
+      "paddle_glyphs",
+      "led_srv_0",
+      "led_srv_1",
+      "led_srv_2",
+      "led_srv_3",
+      "led_srv_4",
+      "led_srv_5"
+    ],
+    "missingMesh": [],
+    "runtimeUV": {
+      "fan_display": true,
+      "kbd_glow": true,
+      "laptop_kbd_glow": true,
+      "ring_glow": true,
+      "screen_laptop": true,
+      "screen_monitor": true,
+      "window_sky": true
+    },
+    "missingRuntimeUV": [],
+    "missingAtlasUV": [
+      "cat_head",
+      "cat_tail",
+      "cat_body",
+      "desk_baked",
+      "fan_blades",
+      "kbd_accent",
+      "paddle_glyphs",
+      "shadow_wall",
+      "shadow_floor",
+      "static"
+    ]
+  },
+  "coverageNotes": {
+    "static": "partial: prototype models lower legs/feet only; room, floor, window frame, radiator, server body missing",
+    "desk_baked": "partial: prototype models desk/laptop/monitor/stand/keyboard/mouse/pad/fan body; gamepad missing; atlas UVs missing",
+    "kbd_accent": "geometry from prototype; atlas UVs missing",
+    "cat_body": "geometry from prototype; atlas UVs missing",
+    "cat_head": "geometry from prototype incl. ears; atlas UVs missing",
+    "cat_tail": "geometry from prototype; atlas UVs missing",
+    "fan_blades": "geometry from prototype; atlas UVs missing",
+    "ring": "geometry from prototype; role ring needs no texture",
+    "fan_ring": "geometry from prototype; role ring needs no texture",
+    "shadows": "geometry quads from skeleton bounds only; atlas UV regions and baked decal content missing",
+    "paddle_glyphs": "extents-only box proxy; glyph geometry and atlas UVs missing"
+  },
+  "optimizeLog": [
+    "prune: Removed types... Accessor (35)",
+    "{\"glb\":\"/tmp/sculta-assembly-zNOzB8/assembled-opt.glb\",\"bytes\":51484,\"kb\":50.3,\"tris\":6156,\"verts\":3652,\"meshes\":30}"
+  ]
+}

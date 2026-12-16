@@ -1,0 +1,228 @@
+// Extract the versioned scene contract skeleton from the production scene assets.
+// bun scene/assembly/extract-spec.ts public/scene/manifest.json public/scene/desk.98d1b91b.glb scene/assembly/desk.spec.json
+// Reads the hashed production GLB only to measure contract-node local bounds and
+// TRS/hierarchy; it writes no production files.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dequantize } from '@gltf-transform/functions';
+import { MeshoptDecoder } from 'meshoptimizer';
+import { Matrix4, Vector3 } from 'three';
+import type { Spec, SpecNode, Vec3 } from './lib';
+
+const [manifestPath, glbPath, outPath] = process.argv.slice(2);
+if (!manifestPath || !glbPath || !outPath) throw new Error('usage: extract-spec.ts manifest.json desk.glb out.spec.json');
+
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+const buf = readFileSync(glbPath);
+const jsonLen = buf.readUInt32LE(12);
+const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
+
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const doc = await io.read(glbPath);
+await doc.transform(dequantize());
+const root = doc.getRoot();
+const docNodes = new Map(root.listNodes().map((n) => [n.getName(), n]));
+
+function boundsLocal(name: string) {
+  const geo = docNodes.get(`${name}__geo`);
+  const mesh = geo?.getMesh();
+  if (!geo || !mesh) return undefined;
+  const m = new Matrix4().fromArray(geo.getMatrix());
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  const p = new Vector3();
+  for (const prim of mesh.listPrimitives()) {
+    const attr = prim.getAttribute('POSITION');
+    if (!attr) continue;
+    const arr = attr.getArray()!;
+    const elem = attr.getElementSize();
+    for (let i = 0; i < arr.length; i += elem) {
+      p.set(arr[i], arr[i + 1], arr[i + 2]).applyMatrix4(m);
+      min[0] = Math.min(min[0], p.x); min[1] = Math.min(min[1], p.y); min[2] = Math.min(min[2], p.z);
+      max[0] = Math.max(max[0], p.x); max[1] = Math.max(max[1], p.y); max[2] = Math.max(max[2], p.z);
+    }
+  }
+  const r = (v: number) => +v.toFixed(5);
+  return { min: min.map(r) as Vec3, max: max.map(r) as Vec3 };
+}
+
+// Contract nodes are the named glTF nodes; geometry lives in `<name>__geo` after optimize.ts.
+const parent = new Map<number, number>();
+gltf.nodes.forEach((n: any, i: number) => (n.children ?? []).forEach((c: number) => parent.set(c, i)));
+const contractIdx = gltf.nodes.map((n: any, i: number) => ({ n, i })).filter(({ n }: any) => !n.name.endsWith('__geo'));
+
+const UV_KIND: Record<string, string> = {
+  screen_laptop: 'screen', screen_monitor: 'screen', fan_display: 'screen',
+  ring_glow: 'sky', window_sky: 'sky',
+  kbd_glow: 'flat', laptop_kbd_glow: 'flat',
+};
+const nodes: Record<string, SpecNode> = {};
+const cameras: Record<string, Record<string, unknown>> = {};
+
+for (const { n, i } of contractIdx as { n: any; i: number }[]) {
+  const name: string = n.name;
+  const parentNode = parent.has(i) ? gltf.nodes[parent.get(i)!] : null;
+  const parentName = parentNode && !parentNode.name.endsWith('__geo') ? parentNode.name : null;
+  const geo = gltf.nodes.find((x: any) => x.name === `${name}__geo` && x.mesh !== undefined);
+  const prim = geo ? gltf.meshes[geo.mesh].primitives[0] : undefined;
+  const role: string | undefined = prim ? gltf.materials[prim.material]?.name : undefined;
+  const attrs: string[] = prim ? Object.keys(prim.attributes) : [];
+  const kind: SpecNode['kind'] = n.camera !== undefined ? 'camera' : prim ? 'mesh' : 'group';
+  const uv = kind === 'mesh'
+    ? (UV_KIND[name] ?? (role === 'baked' || role === 'shadow' ? 'atlas' : 'none'))
+    : undefined;
+  const node: SpecNode = { parent: parentName, kind };
+  if (n.translation) node.translation = n.translation;
+  if (n.rotation) node.rotation = n.rotation;
+  if (n.scale) node.scale = n.scale;
+  if (kind === 'mesh') {
+    node.material = role;
+    node.attributes = attrs;
+    node.uv = uv as SpecNode['uv'];
+    const b = boundsLocal(name);
+    if (b) node.boundsLocal = b;
+  }
+  if (kind === 'camera') {
+    const cam = gltf.cameras[n.camera];
+    const cname: string = cam.name ?? name;
+    node.camera = cname;
+    cameras[cname] = {
+      node: name,
+      parent: parentName,
+      type: cam.type,
+      perspective: cam.perspective,
+      ...(n.translation ? { translation: n.translation } : {}),
+      ...(n.rotation ? { rotation: n.rotation } : {}),
+      ...(n.scale ? { scale: n.scale } : {}),
+    };
+  }
+  nodes[name] = node;
+}
+
+const TEXTURE_ROLE: Record<string, string> = {
+  baked: 'atlas', shadow: 'atlas', screen: 'runtime-canvas', ring: 'runtime-tint',
+  glow: 'runtime-tint', led: 'runtime-tint', hit: 'none (invisible raycast proxy)', sky: 'procedural-sky',
+};
+const materials: Spec['materials'] = {};
+for (const m of gltf.materials ?? []) {
+  materials[m.name] = {
+    unlit: !!m.extensions?.KHR_materials_unlit,
+    alphaMode: m.alphaMode ?? 'OPAQUE',
+    textureRole: TEXTURE_ROLE[m.name] ?? 'unknown',
+  };
+}
+
+const sourceMap = {
+  static: ['foot_m1', 'foot_1', 'lower_m1', 'lower_1'],
+  desk_baked: [
+    'desk_top', 'upper_m1', 'upper_1', 'collar_m1', 'collar_1', 'rail_m1', 'rail_1', 'crossbar',
+    'motor_m1', 'motor_1', 'tray_b', 'tray_f', 'tray_k', 'paddle',
+    'lap_base', 'lap_well', 'lap_keys', 'touchpad', 'hinge', 'lid',
+    'mon_panel', 'mon_back', 'stand_neck', 'stand_bracket', 'stand_base',
+    'kbd_case', 'kbd_keys', 'pad', 'mouse',
+    'fan_housing', 'fan_bezel', 'fan_rear', 'fan_motor', 'fan_cap', 'fan_disc', 'fan_grille',
+    'fan_arm_m', 'fan_arm_1', 'fan_plate',
+  ],
+  kbd_accent: ['kbd_accent'],
+  cat_body: ['cat_body'],
+  cat_head: ['cat_head', 'cat_ear_0', 'cat_ear_1'],
+  cat_tail: ['cat_tail'],
+  fan_blades: ['fan_blades'],
+  ring: ['ring'],
+  fan_ring: ['fan_ring'],
+};
+const ignoredSourceParts = ['screen_laptop', 'screen_monitor', 'ring_glow'];
+
+const runtimeGenerators: Record<string, Record<string, unknown>> = {
+  screen_laptop: { shape: 'quad', from: 'screenLaptop', uvMapping: 'screen' },
+  screen_monitor: { shape: 'curvedStrip', from: 'screenMonitor', segments: 48, uvMapping: 'screen' },
+  fan_display: { shape: 'quad', plane: 'XY', uvMapping: 'screen' },
+  ring_glow: { shape: 'quad', plane: 'XY', uvMapping: 'sky' },
+  window_sky: { shape: 'quad', plane: 'YZ', uvMapping: 'sky' },
+  kbd_glow: { shape: 'quad', plane: 'XZ', uvMapping: 'flat' },
+  laptop_kbd_glow: { shape: 'quad', plane: 'XZ', uvMapping: 'flat' },
+  shadow_floor: { shape: 'quad', plane: 'XZ', uvMapping: 'none', note: 'atlas UV rect comes from bake; omitted here' },
+  shadow_wall: { shape: 'quad', plane: 'XY', uvMapping: 'none', note: 'atlas UV rect comes from bake; omitted here' },
+  paddle_glyphs: { shape: 'box', proxy: true, note: 'glyph geometry absent from Sculta prototype; extents proxy' },
+};
+for (const name of Object.keys(nodes)) {
+  if (!nodes[name] || nodes[name].kind !== 'mesh') continue;
+  if (sourceMap[name as keyof typeof sourceMap] || runtimeGenerators[name]) continue;
+  if (name.startsWith('hit_')) runtimeGenerators[name] = { shape: 'box', proxy: false };
+  else if (name.startsWith('led_')) runtimeGenerators[name] = { shape: 'box', proxy: true, note: 'box proxy for LED extents' };
+  else throw new Error(`no source or generator for contract mesh node ${name}`);
+}
+
+const spec: Spec & Record<string, unknown> = {
+  specVersion: 1,
+  name: 'alxnko.dev desk scene contract skeleton',
+  generatedFrom: {
+    manifest: 'public/scene/manifest.json',
+    glb: `public/scene/${manifest.files.glb}`,
+    manifestVersion: manifest.version,
+  },
+  dimensions: {
+    units: 'm',
+    axes: manifest.axes,
+    deskBase: manifest.deskBase,
+    presets: manifest.presets,
+    range: manifest.range,
+    step: manifest.step,
+    fanAxis: manifest.fanAxis,
+  },
+  materials,
+  nodes,
+  cameras,
+  textures: {
+    atlas: {
+      uvSet: 'TEXCOORD_0',
+      encoding: manifest.axes.uvAtlas,
+      files: manifest.files.atlas,
+    },
+    screens: manifest.screens,
+    runtime: {
+      screen: 'CanvasTexture per manifest.screens; flipY=false; standard glTF UVs (v=0 top)',
+      sky: 'procedural window shader; UV v=0 bottom-left in room view',
+      skyNode: 'window_sky / ring_glow: stored (0,0)=bottom-left; vUv.y=up',
+      ring: 'emissive runtime tint (no texture)',
+      glow: 'additive runtime tint; ring_glow uses UV radial glow; keyboard glows flat UV',
+      led: 'emissive runtime tint',
+      hit: 'invisible raycast proxy',
+      shadow: 'multiply decal sampled from day/night atlas',
+    },
+  },
+  runtimeGenerators,
+  assembly: {
+    sourceMap,
+    ignoredSourceParts,
+    coverageNotes: {
+      static: 'partial: prototype models lower legs/feet only; room, floor, window frame, radiator, server body missing',
+      desk_baked: 'partial: prototype models desk/laptop/monitor/stand/keyboard/mouse/pad/fan body; gamepad missing; atlas UVs missing',
+      kbd_accent: 'geometry from prototype; atlas UVs missing',
+      cat_body: 'geometry from prototype; atlas UVs missing',
+      cat_head: 'geometry from prototype incl. ears; atlas UVs missing',
+      cat_tail: 'geometry from prototype; atlas UVs missing',
+      fan_blades: 'geometry from prototype; atlas UVs missing',
+      ring: 'geometry from prototype; role ring needs no texture',
+      fan_ring: 'geometry from prototype; role ring needs no texture',
+      shadows: 'geometry quads from skeleton bounds only; atlas UV regions and baked decal content missing',
+      paddle_glyphs: 'extents-only box proxy; glyph geometry and atlas UVs missing',
+    },
+  },
+  manifest,
+};
+
+writeFileSync(outPath, JSON.stringify(spec, null, 2) + '\n');
+console.log(JSON.stringify({
+  out: outPath,
+  specVersion: spec.specVersion,
+  nodes: Object.keys(nodes).length,
+  meshNodes: Object.values(nodes).filter((n) => n.kind === 'mesh').length,
+  cameras: Object.keys(cameras),
+  materials: Object.keys(materials),
+  sourceTargets: Object.keys(sourceMap).length,
+  sourceParts: Object.values(sourceMap).flat().length,
+  generators: Object.keys(runtimeGenerators).length,
+}, null, 1));
