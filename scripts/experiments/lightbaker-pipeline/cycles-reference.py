@@ -50,6 +50,7 @@ RIG = job["rig"]
 VARIANT = job.get("variant", "full")
 RES = int(job.get("resolution", 512))
 SAMPLES = int(job.get("samples", 64))
+AO_SAMPLES = int(job.get("aoSamples", SAMPLES))
 PASSES = list(job.get("passes", ["diffuse"]))
 DENOISE = str(job.get("denoise", "on")).lower() in ("on", "true", "1", "yes")
 DENOISER = str(job.get("denoiser", "RTLightmap"))
@@ -286,13 +287,16 @@ mat_albedo = job["materialAlbedo"]
 mat_emission = job["materialEmission"]
 receiver_objs = []
 all_objs = []
+receiver_target_names = []
 for node in NEUTRAL["nodes"]:
     is_decal = node["kind"] == "decal" or "decal" in node
     # hide_rig_from_rays hides every non-screen rig object from rays; decals already do not cast.
-    hidden_from_rays = VARIANT == "room" and node["underRig"] and not node["name"].startswith("screen_")
-    # bake.py passes["room"] = room_objs + decals (static receivers plus shadow_floor/shadow_wall).
-    # shadow_wall is parented under desk_rig, so decal targets must stay bake targets in room.
-    is_receiver_target = node["receiver"] and (VARIANT != "room" or not node["underRig"] or is_decal)
+    hidden_from_rays = VARIANT != "full" and node["underRig"] and not node["name"].startswith("screen_")
+    # bake.py passes["room"/"wall"] = room_objs + decals (static receivers plus shadow_floor/shadow_wall).
+    # shadow_wall is parented under desk_rig, so decal targets must stay bake targets in room/wall.
+    is_receiver_target = node["receiver"] and (VARIANT == "full" or not node["underRig"] or is_decal)
+    if is_receiver_target:
+        receiver_target_names.append(node["name"])
     verts = []
     faces = []
     face_mat_names = []
@@ -310,7 +314,10 @@ for node in NEUTRAL["nodes"]:
         # non-indexed triangles
         pos = prim["positions"]
         n_tris = prim["triangleCount"]
+        legcol = prim.get("legcol") if VARIANT == "wall" else None
         for t in range(n_tris):
+            if legcol and legcol[t] > 0.5:
+                continue
             base = t * 9
             v0 = to_bl(pos[base:base + 3])
             v1 = to_bl(pos[base + 3:base + 6])
@@ -432,13 +439,14 @@ def denoise_file(raw_path, out_path, timing):
     raise RuntimeError(f"oidnDenoise failed: {last_err}")
 
 
-results = {"passes": {}, "device": device, "samples": SAMPLES, "aoSamples": SAMPLES, "bounces": BOUNCES,
+results = {"passes": {}, "device": device, "samples": SAMPLES, "aoSamples": AO_SAMPLES, "bounces": BOUNCES,
            "resolution": RES, "denoise": DENOISE, "denoiser": DENOISER, "variant": VARIANT,
-           "rig": RIG, "job": str(JOB_PATH)}
+           "rig": RIG, "job": str(JOB_PATH), "receiverTargets": receiver_target_names}
 times = []
 
 for token in PASSES:
     if token in ("diffuse", "direct", "indirect"):
+        sc.cycles.samples = SAMPLES
         pass_filter = {"diffuse": {"DIRECT", "INDIRECT"}, "direct": {"DIRECT"}, "indirect": {"INDIRECT"}}[token]
         secs = bake_into("DIFFUSE", pass_filter)
         raw = read_pixels(img)
@@ -454,14 +462,16 @@ for token in PASSES:
             results["passes"][token] = {"file": str(final_path), "raw": str(raw_path), "seconds": round(secs, 4), "denoise": "off"}
         times.append(secs)
     elif token == "ao":
+        sc.cycles.samples = AO_SAMPLES
         world.light_settings.distance = float(job.get("ao", {}).get("reach", 0.1))
         secs = bake_into("AO", set())
         raw = read_pixels(img)
         path = OUT / f"cycles-{RIG}-{VARIANT}-ao.pfm"
         save_pfm(path, raw)
-        results["passes"][token] = {"file": str(path), "seconds": round(secs, 4), "samples": SAMPLES}
+        results["passes"][token] = {"file": str(path), "seconds": round(secs, 4), "samples": AO_SAMPLES}
         times.append(secs)
     elif token == "color":
+        sc.cycles.samples = SAMPLES
         secs = bake_into("DIFFUSE", {"COLOR"})
         raw = read_pixels(img)
         path = OUT / f"cycles-{RIG}-{VARIANT}-color.pfm"
@@ -469,6 +479,7 @@ for token in PASSES:
         results["passes"][token] = {"file": str(path), "seconds": round(secs, 4), "samples": SAMPLES}
         times.append(secs)
     elif token in ("pos", "flag", "nrm"):
+        sc.cycles.samples = SAMPLES
         em_mat = make_emit_material(token)
         saved = {}
         for ob, _ in receiver_objs:

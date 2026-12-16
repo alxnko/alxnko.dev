@@ -8,10 +8,11 @@
 //   bun analyze-passes.ts --neutral <json> --rig day|night --manifest <lb-manifest.json>
 //     --bake <path.lbake> --out-dir <dir> [--passes sun-sdf,ao,indirect,validity,color,pos,nrm,flag]
 //     [--room-manifest <json> --room-bake <path.lbake> --decal]
+//     [--wall-manifest <json> --wall-bake <path.lbake>]  (production wall pass, legcol-stripped)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  clamp01, decodeBake, faceNormal, lbRawOcclusion, lbTexelRadiance, neutralTriAttributes, rasterCharts,
+  clamp01, decodeBake, extendDownRatios, faceNormal, lbRawOcclusion, lbTexelRadiance, neutralTriAttributes, rasterCharts,
   readLbscene, sampleArray, writePfm, writePpm, type Rgb, type Vec3,
 } from './lib.ts';
 
@@ -169,6 +170,9 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
   const roomManifest = JSON.parse(readFileSync(resolve(flags['room-manifest']), 'utf8'));
   const roomDec = await decodeBake(resolve(flags['room-bake']));
   const roomScene = readLbscene(roomManifest.scene);
+  const wallDec = flags['wall-manifest'] && flags['wall-bake']
+    ? await decodeBake(resolve(flags['wall-bake'])) : roomDec;
+  const wallScene = flags['wall-manifest'] ? readLbscene(JSON.parse(readFileSync(resolve(flags['wall-manifest']), 'utf8')).scene) : roomScene;
   const chartsSame = dec.charts.length === roomDec.charts.length &&
     dec.charts.every((v, i) => Math.abs(v - roomDec.charts[i]!) < 1e-6) &&
     dec.triangleCharts.length === roomDec.triangleCharts.length &&
@@ -179,91 +183,123 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
   const decalMeshes = new Set<number>();
   for (let i = 0; i < manifest.meshes.length; i++) if (manifest.meshes[i].kind === 'decal') decalMeshes.add(i);
   const hits = rasterCharts(dec, scene, manifest).filter((h) => decalMeshes.has(h.mesh));
-  const rooms: number[] = [];
-  for (const h of hits) {
-    const uv = chartUv(dec, scene, h.mesh, h.tri, h.bary);
-    const uvR = chartUv(roomDec, roomScene, h.mesh, h.tri, h.bary);
-    if (!uv || !uvR) continue;
-    const info = manifest.meshes[h.mesh];
-    const mat = manifest.materials[info.materialIndex];
-    const albedo: Rgb = mat?.albedo ?? [1, 1, 1];
-    const lw = lbTexelRadiance(dec, uv[0], uv[1], albedo, h.normal, sunDir, sunIrr, sr);
-    const lr = lbTexelRadiance(roomDec, uvR[0], uvR[1], albedo, h.normal, sunDir, sunIrr, sr);
-    const mw = (lw[0] + lw[1] + lw[2]) / 3, mr = (lr[0] + lr[1] + lr[2]) / 3;
-    rooms.push(mr);
-  }
-  const sortedRooms = rooms.slice().sort((a, b) => a - b);
-  const medianRoom = sortedRooms[Math.floor(sortedRooms.length / 2)] ?? 0;
-  const eps = 0.03 * medianRoom;
-  // raw ratio map at atlas resolution
-  const ratioAtlas = new Float32Array(N).fill(NaN);
-  const maskAtlas = new Uint8Array(N);
-  const rawVals: { x: number; y: number; ratio: number; world: Vec3 }[] = [];
-  for (let k = 0; k < hits.length; k++) {
-    const h = hits[k]!;
-    const uv = chartUv(dec, scene, h.mesh, h.tri, h.bary);
-    const uvR = chartUv(roomDec, roomScene, h.mesh, h.tri, h.bary);
-    if (!uv || !uvR) continue;
-    const info = manifest.meshes[h.mesh];
-    const mat = manifest.materials[info.materialIndex];
-    const albedo: Rgb = mat?.albedo ?? [1, 1, 1];
-    const lw = lbTexelRadiance(dec, uv[0], uv[1], albedo, h.normal, sunDir, sunIrr, sr);
-    const lr = lbTexelRadiance(roomDec, uvR[0], uvR[1], albedo, h.normal, sunDir, sunIrr, sr);
-    const mw = (lw[0] + lw[1] + lw[2]) / 3, mr = (lr[0] + lr[1] + lr[2]) / 3;
-    const r = clamp01((mw + eps) / (mr + eps));
-    ratioAtlas[h.y * W + h.x] = r;
-    maskAtlas[h.y * W + h.x] = 1;
-    rawVals.push({ x: h.x, y: h.y, ratio: r, world: h.world });
-  }
-  // box blur radius 3 over the decal mask (production box_blur(sel))
-  const blurred = boxBlurMasked(ratioAtlas, maskAtlas, W, H, 3);
   const decalCfg = neutral.passes.decal;
   const fadeCfg = neutral.passes.fade;
   if (fadeCfg.coordinateSystem !== 'gltf-y-up') {
-    throw new Error(`neutral passes.fade.coordinateSystem must be gltf-y-up, got ${fadeCfg.coordinateSystem}`);
+    throw new Error(`neutral passes.fade must use gltf-y-up, got ${fadeCfg.coordinateSystem}`);
   }
   const decalOut = new Float32Array(N * 3);
   const srgb = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
   const smoothstep = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-  let maxDark = 0, sumDark = 0, nDec = 0;
+  const median = (vals: number[]) => {
+    if (!vals.length) return 0;
+    const s = vals.slice().sort((a, b) => a - b);
+    return s[Math.floor(s.length / 2)]!;
+  };
   const decalNodes = new Map<string, any>();
   for (const node of neutral.nodes) if (node.kind === 'decal') decalNodes.set(node.name, node);
-  // blend ratio by decal node (prototype has one decal; production floor+wall two)
-  for (const h of hits) {
-    const info = manifest.meshes[h.mesh];
-    const node = decalNodes.get(info.node);
-    if (!node) continue;
-    const idx = (h.y * W + h.x) * 3;
-    const blurredR = blurred[h.y * W + h.x];
-    if (Number.isNaN(blurredR)) continue;
+  const decalSummaries: Record<string, any> = {};
+  const allRaw: number[] = [];
+  let maxDark = 0, sumDark = 0, nDec = 0;
+  // Production decals are per node/group: floor uses the room denominator, wall uses the
+  // legcol-stripped wall denominator + extend_down; eps and box blur are per decal selection.
+  for (const node of neutral.nodes) {
+    if (node.kind !== 'decal') continue;
     const d = node.decal;
     const rect = d.rectGltf ?? d.rect;
     const axes = d.axesGltf ?? (d.axes === 'xy' ? 'xz' : 'xy');
-    const pa = h.world[0];
-    const pb = axes === 'xz' ? h.world[2] : h.world[1];
-    const bounds = [pa - rect[0], rect[1] - pa, pb - rect[2], rect[3] - pb];
-    let dist = Infinity;
-    for (let k = 0; k < 4; k++) if (d.ramp[k]) dist = Math.min(dist, bounds[k]!);
-    const ramp = smoothstep(0, decalCfg.ramp, dist);
-    // production fade_mask(pos, ones, rig) = smoothstep(f0,f1, ellipse)
-    const c = fadeCfg.center, ax = fadeCfg.axes;
-    const el = Math.hypot((h.world[0] - c[0]) / ax[0], (h.world[1] - c[1]) / ax[1], (h.world[2] - c[2]) / ax[2]);
-    const fade = 1 - smoothstep(fadeCfg.f0[rigName], fadeCfg.f1[rigName], el);
-    const dark = (1 - blurredR) * decalCfg.strength * ramp * fade;
-    const out = Math.pow(clamp01(1 - dark), 1 / 2.2);
-    const enc = srgb(out);
-    decalOut[idx] = enc; decalOut[idx + 1] = enc; decalOut[idx + 2] = enc;
-    maxDark = Math.max(maxDark, dark); sumDark += dark; nDec++;
+    // rectGltf flips the Blender y axis for floor decals (xy -> gltf xz), so the original
+    // ramp flags (a0,a1,b0,b1) swap their last two entries to stay on the same borders.
+    const rampFlags = d.axes === 'xy' && axes === 'xz'
+      ? [d.ramp[0], d.ramp[1], d.ramp[3], d.ramp[2]] : d.ramp;
+    const nodeHits = hits.filter((h) => manifest.meshes[h.mesh]?.node === node.name);
+    const entries: { h: any; ratio: number; world: Vec3; den: number; mw: number }[] = [];
+    for (const h of nodeHits) {
+      const uv = chartUv(dec, scene, h.mesh, h.tri, h.bary);
+      const uvR = chartUv(roomDec, roomScene, h.mesh, h.tri, h.bary);
+      const uvW = chartUv(wallDec, wallScene, h.mesh, h.tri, h.bary);
+      if (!uv || !uvR || !uvW) continue;
+      const info = manifest.meshes[h.mesh];
+      const mat = manifest.materials[info.materialIndex];
+      const albedo: Rgb = mat?.albedo ?? [1, 1, 1];
+      const lw = lbTexelRadiance(dec, uv[0], uv[1], albedo, h.normal, sunDir, sunIrr, sr);
+      const lwo = lbTexelRadiance(roomDec, uvR[0], uvR[1], albedo, h.normal, sunDir, sunIrr, sr);
+      const lwall = lbTexelRadiance(wallDec, uvW[0], uvW[1], albedo, h.normal, sunDir, sunIrr, sr);
+      const mw = (lw[0] + lw[1] + lw[2]) / 3;
+      const mwo = (lwo[0] + lwo[1] + lwo[2]) / 3;
+      const mwall = (lwall[0] + lwall[1] + lwall[2]) / 3;
+      const den = axes === 'xy' ? mwall : mwo;
+      entries.push({ h, ratio: 0, world: h.world, den, mw });
+    }
+    if (!entries.length) continue;
+    const eps = 0.03 * median(entries.filter((e) => e.world[1] > 0).map((e) => Math.max(0, e.den)));
+    const rawSamples: { world: Vec3; ratio: number }[] = [];
+    for (const e of entries) {
+      e.ratio = clamp01((e.mw + eps) / (e.den + eps));
+      rawSamples.push({ world: e.world, ratio: e.ratio });
+    }
+    if (axes === 'xy') {
+      extendDownRatios(rawSamples, decalCfg.extZ ?? 0.004, [0.006, 0.03]);
+      for (let i = 0; i < entries.length; i++) entries[i]!.ratio = rawSamples[i]!.ratio;
+    }
+    const ratioAtlas = new Float32Array(N).fill(NaN);
+    const maskAtlas = new Uint8Array(N);
+    for (const e of entries) {
+      const idx = e.h.y * W + e.h.x;
+      ratioAtlas[idx] = e.ratio;
+      maskAtlas[idx] = 1;
+      allRaw.push(e.ratio);
+    }
+    const blurred = boxBlurMasked(ratioAtlas, maskAtlas, W, H, 3);
+    let nodeMaxDark = 0, nodeSumDark = 0, nodeLost = 0;
+    for (const e of entries) {
+      const h = e.h;
+      const idx = (h.y * W + h.x) * 3;
+      const rr = blurred[h.y * W + h.x];
+      if (rr === undefined || Number.isNaN(rr)) continue;
+      const pa = h.world[0];
+      const pb = axes === 'xz' ? h.world[2] : h.world[1];
+      const bounds = [pa - rect[0], rect[1] - pa, pb - rect[2], rect[3] - pb];
+      let dist = Infinity;
+      for (let k = 0; k < 4; k++) if (rampFlags[k]) dist = Math.min(dist, bounds[k]!);
+      const ramp = smoothstep(0, decalCfg.ramp, dist);
+      // production fade_mask(pos, ones, rig) = smoothstep(f0,f1, ellipse)
+      const c = fadeCfg.center, ax = fadeCfg.axes;
+      const el = Math.hypot((h.world[0] - c[0]) / ax[0], (h.world[1] - c[1]) / ax[1], (h.world[2] - c[2]) / ax[2]);
+      const fade = 1 - smoothstep(fadeCfg.f0[rigName], fadeCfg.f1[rigName], el);
+      const dark = (1 - rr) * decalCfg.strength * ramp * fade;
+      const lost = (1 - rr) * fade * (1 - ramp);
+      nodeLost = Math.max(nodeLost, lost);
+      const out = Math.pow(clamp01(1 - dark), 1 / 2.2);
+      const enc = srgb(out);
+      decalOut[idx] = enc; decalOut[idx + 1] = enc; decalOut[idx + 2] = enc;
+      nodeMaxDark = Math.max(nodeMaxDark, dark); nodeSumDark += dark;
+      maxDark = Math.max(maxDark, dark); sumDark += dark; nDec++;
+    }
+    decalSummaries[node.name] = {
+      axesGltf: axes, texels: entries.length,
+      den: axes === 'xy' ? 'wall' : 'room',
+      eps: Number(eps.toFixed(6)),
+      medianRoom: Number(median(entries.map((e) => e.den)).toFixed(6)),
+      rawRatio: statsOf(rawSamples.map((v) => v.ratio)),
+      extendDown: axes === 'xy' && neutral.passes.decal.extZ !== undefined,
+      maxDarkening: Number(nodeMaxDark.toFixed(5)),
+      meanDarkening: entries.length ? Number((nodeSumDark / entries.length).toFixed(5)) : 0,
+      lostBorderMax: Number(nodeLost.toFixed(5)),
+    };
   }
   const p = join(outDir, 'decal-srgb.pfm');
   writePfm(p, decalOut, W, H);
   decalSummary = {
     file: p, native: false, chartsIdentical: chartsSame, decalTexels: nDec,
     fadeCoordinateSystem: fadeCfg.coordinateSystem,
-    eps: Number(eps.toFixed(6)), medianRoom: Number(medianRoom.toFixed(6)),
-    rawRatio: statsOf(rawVals.map((v) => v.ratio)),
+    eps: Object.values(decalSummaries)[0]?.eps ?? 0,
+    medianRoom: Object.values(decalSummaries)[0]?.medianRoom ?? 0,
+    rawRatio: statsOf(allRaw),
     maxDarkening: Number(maxDark.toFixed(5)), meanDarkening: nDec ? Number((sumDark / nDec).toFixed(5)) : 0,
-    note: 'Lightbaker has no decal output: companion dual-bake ratio with production box blur/ramp/fade. Simplified single-decal contribution, no runtime decal texture packing.',
+    decals: decalSummaries,
+    wallBakeUsed: flags['wall-manifest'] !== undefined,
+    note: 'Lightbaker has no decal output: companion dual-bake ratio with production box blur/ramp/fade; floor uses room den, wall uses legcol-stripped wall den + extend_down when provided. Simplified single-decal contribution per mesh, no runtime decal texture packing.',
   };
 }
 

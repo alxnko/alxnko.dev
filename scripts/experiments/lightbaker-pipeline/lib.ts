@@ -393,3 +393,47 @@ export function errorStats(a: Rgb[], b: Rgb[]): ErrorStats {
 }
 
 export function clamp01(v: number) { return Math.max(0, Math.min(1, v)); }
+
+export interface DecalTexelSample { world: Vec3; ratio: number }
+
+/**
+ * scene/bake.py::extend_down: wall-decal texels below the floor (glTF y < extZ) repeat the
+ * per-x profile of the ratio just above the floor (glTF y in [zSrc0, zSrc1)).
+ */
+export function extendDownRatios(samples: DecalTexelSample[], extZ: number, zSrc: [number, number], step = 0.004) {
+  if (!samples.length) return;
+  const src = samples.filter((s) => s.world[1] >= zSrc[0] && s.world[1] < zSrc[1]);
+  const dst = samples.filter((s) => s.world[1] < extZ);
+  if (!src.length || !dst.length) return;
+  let x0 = Infinity, x1 = -Infinity;
+  for (const s of samples) { x0 = Math.min(x0, s.world[0]); x1 = Math.max(x1, s.world[0]); }
+  const nb = Math.floor((x1 - x0) / step) + 2;
+  const sums = new Array<number>(nb).fill(0), cnts = new Array<number>(nb).fill(0);
+  for (const s of src) {
+    const b = Math.max(0, Math.min(nb - 1, Math.floor((s.world[0] - x0) / step)));
+    sums[b]! += s.ratio; cnts[b]! += 1;
+  }
+  const have: number[] = [];
+  for (let i = 0; i < nb; i++) if (cnts[i]! > 0) have.push(i);
+  const prof = new Array<number>(nb).fill(0);
+  if (have.length === 1) {
+    const v = sums[have[0]!]! / cnts[have[0]!]!;
+    prof.fill(v);
+  } else {
+    for (let i = 0; i < nb; i++) {
+      if (cnts[i]! > 0) { prof[i] = sums[i]! / cnts[i]!; continue; }
+      let lo = -1, hi = -1;
+      for (const h of have) { if (h <= i) lo = h; else { hi = h; break; } }
+      if (lo < 0) prof[i] = sums[hi]! / cnts[hi]!;
+      else if (hi < 0) prof[i] = sums[lo]! / cnts[lo]!;
+      else {
+        const t = (i - lo) / (hi - lo);
+        prof[i] = (sums[lo]! / cnts[lo]!) * (1 - t) + (sums[hi]! / cnts[hi]!) * t;
+      }
+    }
+  }
+  for (const s of dst) {
+    const b = Math.max(0, Math.min(nb - 1, Math.floor((s.world[0] - x0) / step)));
+    s.ratio = prof[b]!;
+  }
+}

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { lbRawOcclusion, pointCubeFaces, readPfm, sampleCyclesPfm, writePfm } from '../../scripts/experiments/lightbaker-pipeline/lib.ts';
+import { extendDownRatios, lbRawOcclusion, pointCubeFaces, readPfm, sampleCyclesPfm, writePfm } from '../../scripts/experiments/lightbaker-pipeline/lib.ts';
 
 describe('Lightbaker pipeline helpers', () => {
   it('generates outward-wound point-cube faces', () => {
@@ -80,6 +80,23 @@ describe('Lightbaker pipeline helpers', () => {
     }
     // lbAo 0.9617 at aoStrength 0.6 -> 1 - (1 - 0.9617)/0.6 = 0.93617
     expect(lbRawOcclusion(0.9617, { aoStrength: 0.6 })).toBeCloseTo(0.93617, 5);
+  });
+
+  it('extends wall decal ratios below the floor from the profile above it', () => {
+    const samples = [
+      { world: [0.0, 0.01, -0.33] as [number, number, number], ratio: 0.4 },
+      { world: [0.2, 0.02, -0.33] as [number, number, number], ratio: 0.8 },
+      { world: [0.0, -0.2, -0.33] as [number, number, number], ratio: 1.0 },
+      { world: [0.2, -0.2, -0.33] as [number, number, number], ratio: 1.0 },
+    ];
+    extendDownRatios(samples, 0.004, [0.006, 0.03]);
+    expect(samples[0]!.ratio).toBeCloseTo(0.4, 6);
+    expect(samples[2]!.ratio).toBeCloseTo(0.4, 6);
+    expect(samples[3]!.ratio).toBeCloseTo(0.8, 6);
+    // No source/destination bands leaves values untouched.
+    const untouched = [{ world: [0, 0.5, -0.33] as [number, number, number], ratio: 0.3 }];
+    extendDownRatios(untouched, 0.004, [0.006, 0.03]);
+    expect(untouched[0]!.ratio).toBe(0.3);
   });
 
   it('keeps prototype fade in glTF Y-up coordinates', () => {
