@@ -1,6 +1,6 @@
 # Night gradients experiment — `exp/night-gradients`
 
-Branch: `exp/night-gradients` from `origin/main` at `f7d62fa`. Scope: dark-mode lighting banding, uneven glow and corner/shadow quantisation on the 3D desk.
+Branch: `exp/night-gradients` (historically based on `f7d62fa`; merged current `origin/main` at `a8adc73` before PR #31). Scope: dark-mode lighting banding, uneven glow and corner/shadow quantisation on the 3D desk.
 
 ## Result
 
@@ -153,9 +153,9 @@ Baseline decoded night 1600 wall: eq 0.905, run_max 100, lapStd 1.68 at 36,409 B
 
 ## Risks / limits
 
-- Full Playwright e2e suite not run; targeted Playwright screenshot runs (desktop/mobile, day/night, desk/wide) reported no console/page/CSP errors.
-- Verification: `bun run lint` pass (0 errors, 0 warnings, 1 pre-existing hint); `bun run test` passed 436/436 on the final run (an earlier run had the known timing flake in `tests/unit/term/edge.test.ts`; its isolated rerun passed 21/21); `bun run build` pass; `bun run budget` pass (initial JS 30.2/30.3 KiB, CSS 7.2/10 KiB, fonts 55.7/60 KiB, lazy 3D JS 168.5/170 KiB, lazy text 3.7/6 KiB, GLB 243.2/250 KiB, atlas-1024 113.1/120 KiB, atlas-2048 348.5/450 KiB, poster-800 40.9/45 KiB, poster-1600 82.3/90 KiB).
-- Dither is static screen-space noise, so on hardware GPUs with different precision the exact noise pattern may differ (visual distribution unchanged); no timing/frame dependence.
+- Full Playwright e2e suite: 260 passed, 24 skipped (run with E2E_PORT=4337 because a stale external serve-dist process held the default port); CSP/console checks clean. Targeted screenshot runs (desktop/mobile, day/night, desk/wide) reported no console/page/CSP errors.
+- Verification: `bun run lint` pass (0 errors, 0 warnings, 1 pre-existing hint); `bun run test:scene-cache` pass (25 entries) after merging #28; `bun run test` 436/436 pass (earlier known `edge.test` timing flake passed on isolated rerun); `bun run build` pass; `bun run budget` pass (initial JS 30.2/30.3 KiB, CSS 7.2/10 KiB, fonts 55.7/60 KiB, lazy 3D JS 168.5/170 KiB, lazy text 3.7/6 KiB, GLB 243.2/250 KiB, atlas-1024 113.1/120 KiB, atlas-2048 348.5/450 KiB, poster-800 40.9/45 KiB, poster-1600 82.3/90 KiB, og.png 665.2/700 KiB).
+- Dither is static screen-space noise; its hash uses `sin` and relies on highp fragment precision (WebGL2 normally provides it). On mediump-only hardware the exact noise pattern may differ, so visual distribution is not guaranteed identical there; no timing/frame dependence.
 - Poster AVIF quality trade-off is tuned to current masters; adaptive loop steps down by 2 if a future bake exceeds budgets, so day 800 already sits at q78 (41.9/45 KiB).
 - `og.png` grew to 681 KB and is capped at 700 KB in `scripts/budget.ts`; if OG bandwidth matters, generating OG from an independently dithered/resized master or adding a PNG palette/optimizer would be a small follow-up.
-- Blender 5.3.1 regeneration changed UV packing/content hashes versus the old committed 5.2 assets (visual layout equivalent; baseline/final screenshots above are both from the regenerated 5.3.1 assets, so comparisons are apples-to-apples). `scene/run.sh` still documents Blender 5.2; this environment's PATH workaround is required only where uv python precedes `/usr/bin` in `PATH`.
+- Blender 5.3.1 regeneration changed UV packing/content hashes versus the old committed 5.2 assets (visual layout equivalent; baseline/final screenshots above are both from the regenerated 5.3.1 assets, so comparisons are apples-to-apples). README requirements now state Blender 5.3.1; where uv Python precedes `/usr/bin` in `PATH`, prefix scene commands with `PATH=/usr/bin:/bin:$PATH`. Evidence under `/tmp/opencode/night-gradients-evidence/` is local scratch, not committed; the tables/method in this report are the durable record.
