@@ -22,11 +22,15 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "@gltf-transform/cli": "^4.5.0",
-    "@playwright/test": "^1.63.0",
+    "@gltf-transform/core": "^4.5.0",
+    "@gltf-transform/extensions": "^4.5.0",
+    "@gltf-transform/functions": "^4.5.0",
+    "@playwright/test": "1.65.1",
     "@types/three": "^0.186.0",
-    "happy-dom": "^20.14.5",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "meshoptimizer": "^1.2.0",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.1"
+    "vitest": "^5.1.2"
   }
 }
