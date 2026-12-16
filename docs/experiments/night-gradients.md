@@ -132,7 +132,7 @@ Baseline decoded night 1600 wall: eq 0.905, run_max 100, lapStd 1.68 at 36,409 B
 - day 1600 AVIF q80: 84,273 B, eq 0.755, run_max 37, p95 11 (baseline eq 0.869/run_max 66).
 - day 800 AVIF q78 (adaptive from 80): 41,911 B, eq 0.832, run_max 43 (baseline 0.894/60).
 - WebP fallback is weaker: ±3 LSB at q92 gives night wall eq 0.848 / run 76; ±4 LSB at q92 gives eq 0.636 / run 37 but sizes grow to 109–135 KB. AVIF q88+ with ±3 LSB jumps to 175–233 KB, over the 90/45 KB budgets; AVIF q80/q78 with WebP q84 is the safe winner.
-- OG wall region: eq 0.483 → 0.205, run_max 28 → 10, lapStd 1.41 → 3.22; `/og.png` grows 526,104 → 681,114 B (unbudgeted; accepted, crawler-facing lossless PNG).
+- OG wall region: eq 0.483 → 0.205, run_max 28 → 10, lapStd 1.41 → 3.22; `/og.png` grows 526,104 → 681,114 B (crawler-facing lossless PNG, never loaded by the page; `scripts/budget.ts` now caps it at 700 KB).
 
 ## Chosen source changes
 
@@ -157,5 +157,5 @@ Baseline decoded night 1600 wall: eq 0.905, run_max 100, lapStd 1.68 at 36,409 B
 - Verification: `bun run lint` pass (0 errors, 0 warnings, 1 pre-existing hint); `bun run test` passed 436/436 on the final run (an earlier run had the known timing flake in `tests/unit/term/edge.test.ts`; its isolated rerun passed 21/21); `bun run build` pass; `bun run budget` pass (initial JS 30.2/30.3 KiB, CSS 7.2/10 KiB, fonts 55.7/60 KiB, lazy 3D JS 168.5/170 KiB, lazy text 3.7/6 KiB, GLB 243.2/250 KiB, atlas-1024 113.1/120 KiB, atlas-2048 348.5/450 KiB, poster-800 40.9/45 KiB, poster-1600 82.3/90 KiB).
 - Dither is static screen-space noise, so on hardware GPUs with different precision the exact noise pattern may differ (visual distribution unchanged); no timing/frame dependence.
 - Poster AVIF quality trade-off is tuned to current masters; adaptive loop steps down by 2 if a future bake exceeds budgets, so day 800 already sits at q78 (41.9/45 KiB).
-- `og.png` grew to 681 KB (not in budget gate); if OG bandwidth matters, generating OG from an independently dithered/resized master or adding a PNG palette/optimizer would be a small follow-up.
+- `og.png` grew to 681 KB and is capped at 700 KB in `scripts/budget.ts`; if OG bandwidth matters, generating OG from an independently dithered/resized master or adding a PNG palette/optimizer would be a small follow-up.
 - Blender 5.3.1 regeneration changed UV packing/content hashes versus the old committed 5.2 assets (visual layout equivalent; baseline/final screenshots above are both from the regenerated 5.3.1 assets, so comparisons are apples-to-apples). `scene/run.sh` still documents Blender 5.2; this environment's PATH workaround is required only where uv python precedes `/usr/bin` in `PATH`.
