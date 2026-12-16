@@ -47,14 +47,23 @@ startup, so restart it after every build.
 ## The 3D desk
 
 ```bash
-bun run scene        # scene/run.sh: build → bake → export → optimize → posters → finalize → check
+bun run scene                    # full release pipeline (4096 px atlas, 512 samples)
+SCENE_PROFILE=preview bun run scene   # fast incremental preview (1024 px, 64 samples)
+bun run test:scene-cache         # fast stub-command cache tests (no Blender)
 ```
 
-- **Requirements:** Blender 5.2 (OptiX/CUDA when available), ImageMagick 7, avifenc and
-  oidnDenoise.
+- **Requirements:** Linux/macOS, Blender 5.2 (OptiX/CUDA when available), ImageMagick 7,
+  avifenc and oidnDenoise.
 - **Outputs:** the pipeline writes `public/scene/*` (glb, atlases, manifest) plus the
-  posters and `public/og.png`. Work files go to `/var/tmp/alxnko-scene`.
+  posters and `public/og.png`. Work files and the content-addressed stage cache live under
+  `/var/tmp/alxnko-scene` (`ALXNKO_SCENE_WORK`); unchanged stages are skipped with
+  `[cache] <stage> hit|miss` log lines.
+- **Profiles and flags:** `SCENE_PROFILE=preview|review|release` (default `release`),
+  `SCENE_FORCE=1` to rerun every stage, `SCENE_NO_CACHE=1` to bypass the cache. Final
+  `public/scene` files are published only after the check stage passes.
 - **Docs:** the design spec, the plan, and a log of every decision are in `docs/superpowers/`.
+  Cache layout, invalidation, profiles and cleanup are documented in
+  [`docs/scene-cache.md`](docs/scene-cache.md).
 
 ## Deploy
 
