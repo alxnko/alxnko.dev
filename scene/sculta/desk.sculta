@@ -1,0 +1,119 @@
+# alxnko.dev desk scene — Sculta-Pipe prototype (experiment; not production)
+#
+# Dimensions come from scene/dims.py (metres, Z-up, origin on the floor under the
+# desk centre). Parts deliberately mirror the contract node names where the
+# contract has a separate node (desk_top, screen_laptop, screen_monitor, ring,
+# fan_blades, cat_body, cat_head, cat_tail, kbd_accent, ...); the production
+# Blender build merges most static pieces into `static` and `desk_baked`.
+#
+# Evaluate with:
+#   sculta eval --strict --scene --out desk.glb --render preview.png --draw preview.svg scene/sculta/desk.sculta
+
+units("m")
+
+# --- palette (sRGB, tokens.json primitive.scene) ----------------------------
+# laminate #dcd8cc, steel #1c1c1e, pad #141415, keyGrey #8e8e8b,
+# keyDark #1d1d1f, keyLime #a4d60e, monitorStand #8a8a88, cat #14995a
+
+# ------------------------------------------------------------------ desk + frame
+_h = 0.74
+_t = 0.025
+desk_top = box(1.20, 0.60, 0.025, at=(0, 0, 0.7275)) | mat("laminate", color=(0.863, 0.847, 0.800), roughness=0.55)
+foot_m1 = box(0.065, 0.60, 0.032, at=(-0.52, 0, 0.016)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+foot_1 = box(0.065, 0.60, 0.032, at=(0.52, 0, 0.016)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+lower_m1 = box(0.060, 0.045, 0.648, at=(-0.52, 0, 0.356)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+lower_1 = box(0.060, 0.045, 0.648, at=(0.52, 0, 0.356)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+upper_m1 = box(0.072, 0.056, 0.505, at=(-0.52, 0, 0.4325)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+upper_1 = box(0.072, 0.056, 0.505, at=(0.52, 0, 0.4325)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+collar_m1 = box(0.078, 0.062, 0.020, at=(-0.52, 0, 0.190)) | mat("plastic", color=(0.082, 0.082, 0.090), roughness=0.55)
+collar_1 = box(0.078, 0.062, 0.020, at=(0.52, 0, 0.190)) | mat("plastic", color=(0.082, 0.082, 0.090), roughness=0.55)
+rail_m1 = box(0.050, 0.300, 0.030, at=(-0.52, 0, 0.700)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+rail_1 = box(0.050, 0.300, 0.030, at=(0.52, 0, 0.700)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+crossbar = box(1.040, 0.050, 0.030, at=(0, 0.030, 0.695)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+motor_m1 = box(0.090, 0.070, 0.050, at=(-0.450, 0.030, 0.685)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+motor_1 = box(0.090, 0.070, 0.050, at=(0.450, 0.030, 0.685)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+tray_b = box(0.800, 0.120, 0.002, at=(0, 0.220, 0.640)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+tray_f = box(0.800, 0.002, 0.075, at=(0, 0.160, 0.6775)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+tray_k = box(0.800, 0.002, 0.0525, at=(0, 0.280, 0.66625)) | mat("steel", color=(0.110, 0.110, 0.118), roughness=0.35, metallic=0.6)
+paddle = box(0.130, 0.045, 0.022) | rot(-18, 0, 0) | move(0.42, -0.2895, 0.700) | mat("plastic", color=(0.082, 0.082, 0.090), roughness=0.55)
+
+# ------------------------------------------------------------------ laptop
+# base frame: T(-0.35,0.022,0.74) * Rz(27) * Tz(0.05328) * Rx(11)
+# lid frame adds:   T(0,0.1255,0.0265) * Rx(-20)
+lap_base = box(0.360, 0.265, 0.025, at=(0, 0, 0.0125)) | rot(11, 0, 0) | move(0, 0, 0.05328) | rot(0, 0, 27) | move(-0.35, 0.022, 0.74) | mat("laptop", color=(0.071, 0.071, 0.078), roughness=0.5)
+lap_well = box(0.335, 0.095, 0.0006, at=(0, 0.0308, 0.0252)) | rot(11, 0, 0) | move(0, 0, 0.05328) | rot(0, 0, 27) | move(-0.35, 0.022, 0.74) | mat("laptop_well", color=(0.024, 0.024, 0.027), roughness=0.8)
+_k0 = [(-0.1274 + c * 0.0182, -0.0065, 0.0260) for c in range(15)]
+_k1 = [(-0.1274 + c * 0.0182, 0.0117, 0.0260) for c in range(15)]
+_k2 = [(-0.1274 + c * 0.0182, 0.0299, 0.0260) for c in range(15)]
+_k3 = [(-0.1274 + c * 0.0182, 0.0481, 0.0260) for c in range(15)]
+_k4 = [(-0.1274 + c * 0.0182, 0.0663, 0.0260) for c in range(15)]
+_lapk = _k0 + _k1 + _k2 + _k3 + _k4
+lap_keys = box(0.0145, 0.0145, 0.0016, at=_lapk) | rot(11, 0, 0) | move(0, 0, 0.05328) | rot(0, 0, 27) | move(-0.35, 0.022, 0.74) | mat("laptop_key", color=(0.078, 0.078, 0.086), roughness=0.55)
+touchpad = box(0.130, 0.084, 0.0005, at=(0, -0.067, 0.02535)) | rot(11, 0, 0) | move(0, 0, 0.05328) | rot(0, 0, 27) | move(-0.35, 0.022, 0.74) | mat("touchpad", color=(0.098, 0.098, 0.110), roughness=0.45)
+hinge = cyl(0.0058, 0.300, segs=12) | rot(0, 90, 0) | move(0, 0.1255, 0.0265) | rot(11, 0, 0) | move(0, 0, 0.05328) | rot(0, 0, 27) | move(-0.35, 0.022, 0.74) | mat("laptop", color=(0.071, 0.071, 0.078), roughness=0.5)
+lid = box(0.360, 0.008, 0.245, at=(0, 0, 0.1225)) | rot(-20, 0, 0) | move(0, 0.1255, 0.0265) | rot(11, 0, 0) | move(0, 0, 0.05328) | rot(0, 0, 27) | move(-0.35, 0.022, 0.74) | mat("bezel", color=(0.047, 0.047, 0.055), roughness=0.5)
+screen_laptop = box(0.345, 0.001, 0.216, at=(0, -0.0045, 0.128)) | rot(-20, 0, 0) | move(0, 0.1255, 0.0265) | rot(11, 0, 0) | move(0, 0, 0.05328) | rot(0, 0, 27) | move(-0.35, 0.022, 0.74) | mat("screen", color=(0.02, 0.04, 0.04), emissive=(0.15, 0.75, 0.45), emissive_strength=1.2, roughness=0.25)
+
+# ------------------------------------------------------------------ monitor (1500R curved panel)
+# plan crescents: front arc radius r_in, back arc radius r_out, centred at (0.20, -1.33)
+# panel 0.812 wide x 0.357 tall, 0.013 thick
+_pa = [(-0.270667 + 0.541333 * i / 20) for i in range(21)]
+_pf = [(0.20 + 1.5 * sin(u / 1.5), -1.33 + 1.5 * cos(u / 1.5)) for u in _pa]
+_pb = [(0.20 + 1.513 * sin((-0.270667 + 0.541333 * (20 - i) / 20) / 1.5), -1.33 + 1.513 * cos((-0.270667 + 0.541333 * (20 - i) / 20) / 1.5)) for i in range(21)]
+mon_panel = extrude2d(_pf + _pb, 0.834, 1.191) | move(-0.20, -0.246, 0) | rot(0, 0, -12) | move(0.20, 0.246, 0) | mat("bezel", color=(0.047, 0.047, 0.055), roughness=0.5)
+# back housing 0.540 wide, curved slab r=1.511..1.549, z 0.8705..1.1405
+_ba = [(-0.180 + 0.360 * i / 16) for i in range(17)]
+_bf = [(0.20 + 1.511 * sin(u / 1.5), -1.33 + 1.511 * cos(u / 1.5)) for u in _ba]
+_bb = [(0.20 + 1.549 * sin((-0.180 + 0.360 * (16 - i) / 16) / 1.5), -1.33 + 1.549 * cos((-0.180 + 0.360 * (16 - i) / 16) / 1.5)) for i in range(17)]
+mon_back = extrude2d(_bf + _bb, 0.8705, 1.1405) | move(-0.20, -0.246, 0) | rot(0, 0, -12) | move(0.20, 0.246, 0) | mat("mon_back", color=(0.086, 0.086, 0.094), roughness=0.55)
+# screen strip 0.800 wide x 0.335 tall, curved r=1.4986..1.4994, z 0.85..1.185
+_sa = [(-0.266667 + 0.533333 * i / 24) for i in range(25)]
+_sf = [(0.20 + 1.4986 * sin(u / 1.5), -1.33 + 1.4986 * cos(u / 1.5)) for u in _sa]
+_sb = [(0.20 + 1.4994 * sin((-0.266667 + 0.533333 * (24 - i) / 24) / 1.5), -1.33 + 1.4994 * cos((-0.266667 + 0.533333 * (24 - i) / 24) / 1.5)) for i in range(25)]
+screen_monitor = extrude2d(_sf + _sb, 0.850, 1.185) | move(-0.20, -0.246, 0) | rot(0, 0, -12) | move(0.20, 0.246, 0) | mat("screen", color=(0.02, 0.04, 0.04), emissive=(0.15, 0.75, 0.45), emissive_strength=1.2, roughness=0.25)
+stand_neck = box(0.075, 0.030, 0.3155, at=(0.20, 0.246, 0.89775)) | move(-0.20, -0.246, 0) | rot(0, 0, -12) | move(0.20, 0.246, 0) | mat("stand", color=(0.541, 0.541, 0.533), roughness=0.45, metallic=0.3)
+stand_bracket = box(0.085, 0.030, 0.100, at=(0.20, 0.224, 1.0055)) | move(-0.20, -0.246, 0) | rot(0, 0, -12) | move(0.20, 0.246, 0) | mat("stand", color=(0.541, 0.541, 0.533), roughness=0.45, metallic=0.3)
+stand_base = box(0.260, 0.180, 0.006, at=(0.20, 0.170, 0.743)) | move(-0.20, -0.246, 0) | rot(0, 0, -12) | move(0.20, 0.246, 0) | mat("stand_base", color=(0.075, 0.075, 0.082), roughness=0.55)
+ring = torus(0.090, 0.004, segs=36, rings=8) | rot(90, 0, 0) | move(0.20, 0.2225, 1.0055) | move(-0.20, -0.246, 0) | rot(0, 0, -12) | move(0.20, 0.246, 0) | mat("ring", color=(0.105, 0.105, 0.114), emissive=(0.05, 0.65, 0.25), emissive_strength=0.6, roughness=0.4)
+ring_glow = box(0.900, 0.002, 0.900, at=(0.194, 0.345, 1.0055)) | mat("glow", color=(0.05, 0.45, 0.2), emissive=(0.0, 0.9, 0.45), emissive_strength=0.4, alpha=0.0)
+
+# ------------------------------------------------------------------ keyboard (96% 1800 compact)
+# local frame -> T(0.12,-0.17625,0.7441) * T(0.2,0,0) * Ry(-0.5013) * T(-0.2,0,0) * Rx(3)
+_krp0 = [(-0.17145 + c * 0.01905, -0.0455, 0.0320) for c in range(19)]
+_krp1 = [(-0.17145 + c * 0.01905, -0.02645, 0.0320) for c in range(19)]
+_krp2 = [(-0.17145 + c * 0.01905, -0.0074, 0.0320) for c in range(19)]
+_krp3 = [(-0.17145 + c * 0.01905, 0.01165, 0.0320) for c in range(19)]
+_krp4 = [(-0.17145 + c * 0.01905, 0.0307, 0.0320) for c in range(19)]
+_krp5 = [(-0.17145 + c * 0.01905, 0.04975, 0.0320) for c in range(19)]
+_krall = _krp0 + _krp1 + _krp2 + _krp3 + _krp4 + _krp5
+kbd_case = box(0.400, 0.1375, 0.022, at=(0, 0, 0.011)) | rot(3, 0, 0) | move(-0.2, 0, 0) | rot(0, -0.5013, 0) | move(0.2, 0, 0) | move(0.12, -0.17625, 0.7441) | mat("kbd_case", color=(0.078, 0.078, 0.086), roughness=0.55)
+kbd_keys = box(0.0172, 0.0172, 0.002, at=_krall) | rot(3, 0, 0) | move(-0.2, 0, 0) | rot(0, -0.5013, 0) | move(0.2, 0, 0) | move(0.12, -0.17625, 0.7441) | mat("key_dark", color=(0.114, 0.114, 0.122), roughness=0.5)
+kbd_accent = box(0.0172, 0.0172, 0.0024, at=[(-0.17145, 0.0497, 0.0321), (-0.01935, 0.0497, 0.0321), (0.03825, 0.0497, 0.0321), (-0.13335, -0.0455, 0.0321), (0.1524, -0.0455, 0.0321)]) | rot(3, 0, 0) | move(-0.2, 0, 0) | rot(0, -0.5013, 0) | move(0.2, 0, 0) | move(0.12, -0.17625, 0.7441) | mat("key_tint", color=(0.643, 0.839, 0.055), roughness=0.45)
+
+# ------------------------------------------------------------------ pad + mouse
+pad = box(0.320, 0.300, 0.003) | rot(0, 0, -4) | move(0.395, -0.120, 0.7415) | mat("pad", color=(0.078, 0.078, 0.082), roughness=0.8)
+mouse = sphere(1, segs=12, rings=6) | scale(0.052, 0.036, 0.030) | rot(0, 0, -8) | move(0.46, -0.13, 0.772) | mat("plastic_mid", color=(0.137, 0.137, 0.150), roughness=0.5)
+
+# ------------------------------------------------------------------ fan + cat
+# fan-local frame: XZ disc plane, +Z = front; rotated Rx(90) -> +Z maps to -Y (viewer)
+fan_housing = pipe(0.090, 0.084, 0.100, segs=36) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan", color=(0.227, 0.227, 0.243), roughness=0.4)
+fan_bezel = pipe(0.0906, 0.0795, 0.004, segs=36, at=(0, 0, 0.0515)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan_rim", color=(0.157, 0.157, 0.173), roughness=0.4)
+fan_rear = cyl(0.084, 0.004, segs=24, at=(0, 0, -0.046)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan_back", color=(0.110, 0.110, 0.122), roughness=0.55)
+fan_motor = cyl(0.026, 0.030, segs=16, at=(0, 0, -0.035)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan_back", color=(0.110, 0.110, 0.122), roughness=0.55)
+fan_cap = cyl(0.030, 0.011, segs=24, at=(0, 0, 0.0455)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan", color=(0.227, 0.227, 0.243), roughness=0.4)
+fan_disc = cyl(0.0245, 0.0016, segs=24, at=(0, 0, 0.0516)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan_dark", color=(0.043, 0.043, 0.047), roughness=0.45)
+fan_blades = cyl(0.072, 0.006, segs=5, at=(0, 0, 0.036)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("blade", color=(0.220, 0.220, 0.239), roughness=0.45)
+fan_grille = torus(0.060, 0.0009, segs=24, rings=6, at=(0, 0, 0.049)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan_grille", color=(0.235, 0.235, 0.255), roughness=0.45)
+fan_ring = torus(0.0848, 0.0026, segs=36, rings=8, at=(0, 0, 0.0538)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan_ring", color=(0.02, 0.05, 0.03), emissive=(0.0, 0.85, 0.4), emissive_strength=0.8, roughness=0.4)
+fan_arm_m = box(0.007, 0.120, 0.028, at=(-0.102, -0.046, 0)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan", color=(0.227, 0.227, 0.243), roughness=0.4)
+fan_arm_1 = box(0.007, 0.120, 0.028, at=(0.102, -0.046, 0)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan", color=(0.227, 0.227, 0.243), roughness=0.4)
+fan_plate = box(0.240, 0.005, 0.078, at=(0, -0.1035, 0)) | rot(90, 0, 0) | rot(0, 0, 6) | move(-0.487, -0.25, 0.846) | mat("fan_rim", color=(0.157, 0.157, 0.173), roughness=0.4)
+
+cat_body = sphere(1, segs=14, rings=7) | scale(0.075, 0.042, 0.034) | move(-0.512, -0.278, 0.955) | mat("cat", color=(0.078, 0.600, 0.353), roughness=0.45)
+cat_head = sphere(0.031, segs=8, rings=5) | scale(1.0, 0.90, 0.95) | move(-0.450, -0.2745, 0.997) | mat("cat", color=(0.078, 0.600, 0.353), roughness=0.45)
+cat_ear_0 = cone(0.010, 0.0, 0.020, segs=4) | move(-0.454, -0.286, 1.022) | mat("cat", color=(0.078, 0.600, 0.353), roughness=0.45)
+cat_ear_1 = cone(0.010, 0.0, 0.020, segs=4) | move(-0.444, -0.262, 1.022) | mat("cat", color=(0.078, 0.600, 0.353), roughness=0.45)
+cat_tail = tube([(-0.575, -0.268, 0.958), (-0.590, -0.292, 0.938), (-0.565, -0.318, 0.924), (-0.515, -0.324, 0.920), (-0.472, -0.312, 0.928), (-0.448, -0.300, 0.938)], r=0.007) | mat("cat", color=(0.078, 0.600, 0.353), roughness=0.45)
+
+# ------------------------------------------------------------------ scene hierarchy
+group("desk_rig", ["desk_top", "foot_m1", "foot_1", "lower_m1", "lower_1", "upper_m1", "upper_1", "collar_m1", "collar_1", "rail_m1", "rail_1", "crossbar", "motor_m1", "motor_1", "tray_b", "tray_f", "tray_k", "paddle", "lap_base", "lap_well", "lap_keys", "touchpad", "hinge", "lid", "screen_laptop", "mon_panel", "mon_back", "screen_monitor", "stand_neck", "stand_bracket", "stand_base", "ring", "kbd_case", "kbd_keys", "kbd_accent", "pad", "mouse", "fan_housing", "fan_bezel", "fan_rear", "fan_motor", "fan_cap", "fan_disc", "fan_blades", "fan_grille", "fan_ring", "fan_arm_m", "fan_arm_1", "fan_plate", "cat_body", "cat_head", "cat_ear_0", "cat_ear_1", "cat_tail"])
