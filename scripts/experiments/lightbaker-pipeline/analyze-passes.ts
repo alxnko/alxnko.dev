@@ -11,8 +11,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  clamp01, decodeBake, faceNormal, lbTexelRadiance, neutralTriAttributes, rasterCharts, readLbscene,
-  sampleArray, writePfm, writePpm, type Rgb, type Vec3,
+  clamp01, decodeBake, faceNormal, lbRawOcclusion, lbTexelRadiance, neutralTriAttributes, rasterCharts,
+  readLbscene, sampleArray, writePfm, writePpm, type Rgb, type Vec3,
 } from './lib.ts';
 
 const args = process.argv.slice(2);
@@ -93,9 +93,15 @@ if (requested.includes('sun-sdf')) writeMaskPass('sun-sdf', (i) => {
   return [r, r, r];
 });
 if (requested.includes('ao')) writeMaskPass('ao', (i) => {
-  const g = dec.validity[i] ? dec.bc[i * 2 + 1]! / 255 : 0;
+  // BC5 green already includes Lightbaker's aoStrength (0.6); compare raw occlusion.
+  const bake = manifest.settings?.bake ?? {};
+  const g = dec.validity[i] ? lbRawOcclusion(dec.bc[i * 2 + 1]! / 255, bake) : 0;
   return [g, g, g];
 });
+if (passInfo.ao) {
+  passInfo.ao.lightbakerChannel = 'BC5 green includes aoStrength/aoContrast/aoFloor; pass stores Cycles-compatible raw AO factor 1 - (1 - lbAo^(1/aoContrast)) / aoStrength';
+  passInfo.ao.lightbakerBake = manifest.settings?.bake ?? null;
+}
 if (requested.includes('indirect')) writeMaskPass('indirect', (i, x, y) => {
   const u = (x + 0.5) / W, v = (y + 0.5) / H;
   if (!dec.validity[i]) return [0, 0, 0];
@@ -173,7 +179,6 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
   const decalMeshes = new Set<number>();
   for (let i = 0; i < manifest.meshes.length; i++) if (manifest.meshes[i].kind === 'decal') decalMeshes.add(i);
   const hits = rasterCharts(dec, scene, manifest).filter((h) => decalMeshes.has(h.mesh));
-  const fullVals: { x: number; y: number; ratio: number; world: Vec3 }[] = [];
   const rooms: number[] = [];
   for (const h of hits) {
     const uv = chartUv(dec, scene, h.mesh, h.tri, h.bary);
@@ -186,7 +191,6 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
     const lr = lbTexelRadiance(roomDec, uvR[0], uvR[1], albedo, h.normal, sunDir, sunIrr, sr);
     const mw = (lw[0] + lw[1] + lw[2]) / 3, mr = (lr[0] + lr[1] + lr[2]) / 3;
     rooms.push(mr);
-    fullVals.push({ x: h.x, y: h.y, ratio: mr + mw, world: h.world });
   }
   const sortedRooms = rooms.slice().sort((a, b) => a - b);
   const medianRoom = sortedRooms[Math.floor(sortedRooms.length / 2)] ?? 0;
@@ -215,6 +219,9 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
   const blurred = boxBlurMasked(ratioAtlas, maskAtlas, W, H, 3);
   const decalCfg = neutral.passes.decal;
   const fadeCfg = neutral.passes.fade;
+  if (fadeCfg.coordinateSystem !== 'gltf-y-up') {
+    throw new Error(`neutral passes.fade.coordinateSystem must be gltf-y-up, got ${fadeCfg.coordinateSystem}`);
+  }
   const decalOut = new Float32Array(N * 3);
   const srgb = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
   const smoothstep = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -252,6 +259,7 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
   writePfm(p, decalOut, W, H);
   decalSummary = {
     file: p, native: false, chartsIdentical: chartsSame, decalTexels: nDec,
+    fadeCoordinateSystem: fadeCfg.coordinateSystem,
     eps: Number(eps.toFixed(6)), medianRoom: Number(medianRoom.toFixed(6)),
     rawRatio: statsOf(rawVals.map((v) => v.ratio)),
     maxDarkening: Number(maxDark.toFixed(5)), meanDarkening: nDec ? Number((sumDark / nDec).toFixed(5)) : 0,

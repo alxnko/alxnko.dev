@@ -9,11 +9,22 @@ import { zstdDecompressSync } from 'node:zlib';
 export type Vec3 = [number, number, number];
 export type Rgb = [number, number, number];
 
-export const LB_SRC = process.env.LIGHTBAKER_SRC ?? '/tmp/opencode/bakers-src/lightbaker';
-export const LB_BIN = process.env.LIGHTBAKER_BIN ?? join(LB_SRC, 'target/release/lightbaker');
+export const LB_SRC = process.env.LIGHTBAKER_SRC ?? '';
+export const LB_BIN = process.env.LIGHTBAKER_BIN ?? (LB_SRC ? join(LB_SRC, 'target/release/lightbaker') : '');
+
+export function requireLightbakerSrc() {
+  if (!LB_SRC) throw new Error('LIGHTBAKER_SRC is required (path to the pinned Lightbaker checkout)');
+  return LB_SRC;
+}
+
+export function requireLightbakerBin() {
+  if (!LB_BIN) throw new Error('LIGHTBAKER_BIN or LIGHTBAKER_SRC is required (path to the Lightbaker binary)');
+  return LB_BIN;
+}
 
 export async function loadLightbaker() {
-  const mod = await import(pathToFileURL(join(LB_SRC, 'js/src/index.ts')).href);
+  const src = requireLightbakerSrc();
+  const mod = await import(pathToFileURL(join(src, 'js/src/index.ts')).href);
   return mod as any;
 }
 
@@ -91,10 +102,24 @@ export async function decodeBake(path: string): Promise<DecodedBake> {
 
 // ------------------------------------------------------------------ PFM
 
+// PFM files are standard bottom-up (row 0 = bottom) with -1.0 meaning little-endian.
+// In-memory buffers in this experiment are top-down (row 0 = top, matching Lightbaker charts);
+// writePfm flips rows into the file and readPfm flips them back so callers stay top-down.
 export function writePfm(path: string, data: Float32Array, w: number, h: number, channels = 3) {
+  if (channels !== 3) throw new Error(`PFM writer only supports RGB, got ${channels} channels`);
   mkdirSync(dirname(path), { recursive: true });
   const header = Buffer.from(`PF\n${w} ${h}\n-1.0\n`, 'ascii');
-  const body = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  const n = w * h * 3;
+  const row = w * 3;
+  const flipped = new Float32Array(n);
+  for (let y = 0; y < h; y++) {
+    flipped.set(data.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+  }
+  if (new Uint8Array(new Uint16Array([1]).buffer)[0] !== 1) {
+    const u32 = new Uint32Array(flipped.buffer);
+    for (let i = 0; i < u32.length; i++) u32[i] = ((u32[i]! & 0xff) << 24) | ((u32[i]! & 0xff00) << 8) | ((u32[i]! >>> 8) & 0xff00) | (u32[i]! >>> 24);
+  }
+  const body = Buffer.from(flipped.buffer, flipped.byteOffset, flipped.byteLength);
   writeFileSync(path, Buffer.concat([header, body]));
 }
 
@@ -103,17 +128,29 @@ export function readPfm(path: string) {
   let start = 0;
   const readLine = () => {
     const nl = b.indexOf(0x0a, start);
+    if (nl < 0) throw new Error(`truncated PFM header: ${path}`);
     const s = b.toString('ascii', start, nl);
     start = nl + 1;
     return s.trim();
   };
-  if (readLine() !== 'PF') throw new Error(`not PFM: ${path}`);
+  if (readLine() !== 'PF') throw new Error(`not PF: ${path}`);
   const [w, h] = readLine().split(/\s+/).map(Number);
   const scale = Number(readLine());
-  const src = new Float32Array(b.buffer, b.byteOffset + start, w! * h! * 3);
-  const data = new Float32Array(src.length);
-  if (scale < 0) data.set(src); else { for (let i = 0; i < src.length; i++) data[i] = src[i]!; }
-  return { w: w!, h: h!, data };
+  if (!w || !h || !Number.isFinite(scale)) throw new Error(`bad PFM header: ${path}`);
+  const n = w * h * 3;
+  if (b.byteLength - start < n * 4) throw new Error(`truncated PFM body: ${path}`);
+  const dv = new DataView(b.buffer, b.byteOffset + start, n * 4);
+  const little = scale < 0;
+  const factor = Math.abs(scale);
+  const data = new Float32Array(n);
+  const row = w * 3;
+  // File rows are bottom-up; map file row fy to top-down row h - 1 - fy.
+  for (let fy = 0; fy < h; fy++) {
+    const dst = (h - 1 - fy) * row;
+    const src = fy * row;
+    for (let i = 0; i < row; i++) data[dst + i] = dv.getFloat32((src + i) * 4, little) * factor;
+  }
+  return { w, h, data };
 }
 
 export function writePpm(path: string, rgb: Uint8Array, w: number, h: number) {
@@ -135,13 +172,40 @@ export function sampleArray(data: ArrayLike<number>, w: number, h: number, strid
   return a * (1 - fy) + b * fy;
 }
 
-/** Sample a Cycles PFM at glTF UV (u right, v down). PFM rows are Blender bottom-up (row0=v_blender 0). */
+/** Sample a Cycles PFM at glTF UV (u right, v down). readPfm normalises rows to top-down. */
 export function sampleCyclesPfm(pfm: { w: number; h: number; data: Float32Array }, u: number, vGltf: number, out: Vec3 = [0, 0, 0]): Vec3 {
-  const vBl = 1 - vGltf;
-  out[0] = sampleArray(pfm.data, pfm.w, pfm.h, 3, 0, u, vBl);
-  out[1] = sampleArray(pfm.data, pfm.w, pfm.h, 3, 1, u, vBl);
-  out[2] = sampleArray(pfm.data, pfm.w, pfm.h, 3, 2, u, vBl);
+  out[0] = sampleArray(pfm.data, pfm.w, pfm.h, 3, 0, u, vGltf);
+  out[1] = sampleArray(pfm.data, pfm.w, pfm.h, 3, 1, u, vGltf);
+  out[2] = sampleArray(pfm.data, pfm.w, pfm.h, 3, 2, u, vGltf);
   return out;
+}
+
+/**
+ * Lightbaker stores (1 - aoStrength * occ)^aoContrast clamped to aoFloor (bake.rs), where occ is
+ * cosine-weighted occlusion. Cycles AO bakes the unoccluded factor (1 - occ); invert Lightbaker
+ * to that raw visibility: 1 - (1 - lbAo^(1/contrast)) / aoStrength.
+ */
+export function lbRawOcclusion(lbAo: number, bake: { aoStrength?: number; aoContrast?: number; aoFloor?: number }): number {
+  const strength = bake.aoStrength ?? 1;
+  const contrast = bake.aoContrast ?? 1;
+  if (!(strength > 0) || !(contrast > 0)) throw new Error('aoStrength/aoContrast must be positive');
+  const lit = Math.pow(clamp01(lbAo), 1 / contrast);
+  return clamp01(1 - (1 - lit) / strength);
+}
+
+/** Outward-wound cube faces as 4-corner quads, matching build-prototype.ts box(). */
+export function pointCubeFaces(center: Vec3, half: number): [Vec3, Vec3, Vec3, Vec3][] {
+  const p = (v: Vec3): Vec3 => [center[0] + v[0] * half, center[1] + v[1] * half, center[2] + v[2] * half];
+  // Corner order verified by cross product: each face normal points away from center.
+  const faces: [Vec3, Vec3, Vec3, Vec3][] = [
+    [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]], // +Y
+    [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], // -Y
+    [[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]], // +X
+    [[-1, 1, -1], [-1, -1, -1], [-1, -1, 1], [-1, 1, 1]], // -X
+    [[-1, 1, 1], [-1, -1, 1], [1, -1, 1], [1, 1, 1]], // +Z
+    [[-1, -1, -1], [-1, 1, -1], [1, 1, -1], [1, -1, -1]], // -Z
+  ];
+  return faces.map((f) => f.map(p) as [Vec3, Vec3, Vec3, Vec3]);
 }
 
 export function lbTexelRadiance(
@@ -259,7 +323,6 @@ export function rasterCharts(dec: DecodedBake, scene: { header: any; positions: 
           hits.push({ x, y, mesh: mi, tri: t, bary, world: baryPoint(scene, mi, t, bary), normal: n });
         }
       }
-      first = first; // keep
     }
     first += tris;
   }

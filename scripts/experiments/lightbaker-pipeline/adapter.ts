@@ -16,6 +16,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve as resolvePath } from 'node:path';
+import { pointCubeFaces } from './lib.ts';
 
 type Vec3 = [number, number, number];
 type Rgb = [number, number, number];
@@ -93,6 +94,7 @@ const rigName = flags.rig!;
 const rig = neutral.rigs[rigName];
 if (!rig) throw new Error(`neutral scene has no rig ${rigName}`);
 const variant = argStr('variant', 'full');
+if (variant !== 'full' && variant !== 'room') throw new Error(`unknown variant ${variant}`);
 const outDir = resolvePath(flags['out-dir']!);
 const neutralSha = createHash('sha256').update(readFileSync(neutralPath)).digest('hex');
 const round = (v: number, n = 6) => Number(v.toFixed(n));
@@ -139,13 +141,7 @@ function resolveScene() {
     // Room variant mirrors bake.py hide_rig_from_rays: rig meshes stop casting/bouncing; screens
     // keep emitting; non-rig screens/LEDs and the room stay visible.
     const hiddenInRoom = variant === 'room' && node.underRig && !node.name.startsWith('screen_');
-    let casts = node.casts;
-    if (hiddenInRoom) casts = false;
-    if (variant === 'full') {
-      // keep as authored
-    } else if (variant !== 'room') {
-      throw new Error(`unknown variant ${variant}`);
-    }
+    const casts = hiddenInRoom ? false : node.casts;
     const receives = node.receiver;
     for (const prim of node.primitives) {
       const baseMat = neutral.materials[prim.material] ?? { name: prim.material, albedo: [0.5, 0.5, 0.5] as Rgb, baseHex: null, emission: [0, 0, 0] as Rgb };
@@ -211,14 +207,8 @@ function resolveScene() {
       const half = arg('point-half-size', 'LB_POINT_HALF_SIZE', 0.03);
       const s = half;
       const p = l.position!;
-      const faces: [Vec3, Vec3, Vec3, Vec3][] = [
-        [[-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]].map((v) => add3(p, mul3(v as Vec3, s))) as any, // +Y
-        [[-1, -1, 1], [1, -1, 1], [1, -1, -1], [-1, -1, -1]].map((v) => add3(p, mul3(v as Vec3, s))) as any, // -Y
-        [[1, -1, 1], [1, 1, 1], [1, 1, -1], [1, -1, -1]].map((v) => add3(p, mul3(v as Vec3, s))) as any, // +X
-        [[-1, 1, -1], [-1, -1, -1], [-1, -1, 1], [-1, 1, 1]].map((v) => add3(p, mul3(v as Vec3, s))) as any, // -X
-        [[1, -1, 1], [-1, -1, 1], [-1, 1, 1], [1, 1, 1]].map((v) => add3(p, mul3(v as Vec3, s))) as any, // +Z
-        [[-1, 1, -1], [1, 1, -1], [1, -1, -1], [-1, -1, -1]].map((v) => add3(p, mul3(v as Vec3, s))) as any, // -Z
-      ];
+      // Outward-facing winding (cross-product verified; same face order as build-prototype.ts box).
+      const faces = pointCubeFaces(p, s);
       const pos: number[] = [];
       for (const f of faces) {
         pos.push(...f[0]!, ...f[1]!, ...f[2]!, ...f[0]!, ...f[2]!, ...f[3]!);
@@ -360,12 +350,6 @@ if (cmd === 'lb') {
     movingNoCast: neutral.passes.moving ?? [],
     materialEmission: rig.materialEmission,
     materialAlbedo: Object.fromEntries(Object.entries(neutral.materials).map(([k, v]) => [k, v.albedo])),
-    includedNodes: neutral.nodes.filter((n) => !(variant === 'room' && n.underRig && !n.name.startsWith('screen_') && false)).map((n) => ({
-      name: n.name, kind: n.kind, receiver: n.receiver,
-      casts: variant === 'room' && n.underRig && !n.name.startsWith('screen_') ? false : n.casts,
-      underRig: n.underRig, movingNoCast: n.movingNoCast,
-      hidesInRoom: variant === 'room' && n.underRig && !n.name.startsWith('screen_') && n.movingNoCast ? false : false,
-    })),
     // room hide_rig_from_rays hides non-screen rig geometry from rays and stops casting; it stays
     // present only for receiver baking (desk surface itself is a receiver in rig space).
     hideRigFromRays: variant === 'room',

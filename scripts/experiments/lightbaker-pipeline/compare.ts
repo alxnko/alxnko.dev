@@ -12,8 +12,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  LB_BIN, LB_SRC, clamp01, decodeBake, errorStats, faceNormal, lbTexelRadiance, lbUvAtBary, neutralTriAttributes,
-  rasterCharts, readLbscene, readPfm, sampleArray, sampleCyclesPfm, sha256File, writePfm, writePpm,
+  LB_BIN, LB_SRC, clamp01, decodeBake, errorStats, faceNormal, lbRawOcclusion, lbTexelRadiance, lbUvAtBary,
+  neutralTriAttributes, rasterCharts, readLbscene, readPfm, requireLightbakerBin, requireLightbakerSrc,
+  sampleArray, sampleCyclesPfm, sha256File, writePfm, writePpm,
   type Rgb, type Vec3,
 } from './lib.ts';
 
@@ -29,6 +30,9 @@ for (let i = 0; i < argList.length; i++) {
 const scriptDir = resolve(new URL('.', import.meta.url).pathname);
 const workDir = resolve(flags['work-dir'] ?? 'experiments/artifacts/lightbaker-pipeline/proto');
 mkdirSync(workDir, { recursive: true });
+const lbBin = requireLightbakerBin();
+requireLightbakerSrc();
+const blenderEnv = process.env.BLENDER_SYSTEM_PYTHON ? { BLENDER_SYSTEM_PYTHON: process.env.BLENDER_SYSTEM_PYTHON } : undefined;
 const rigName = flags.rig ?? 'day';
 const cyclesMode = flags.cycles ?? 'auto';
 const decalsOn = (flags.decals ?? 'on') !== 'off';
@@ -104,7 +108,7 @@ const config = {
   neutralPath, neutralSha256: sha256File(neutralPath), neutralBytes: readFileSync(neutralPath).byteLength,
   prototype: isProto, rig: rigName, variants, cyclesMode: runCycles ? 'on' : 'skipped',
   lightbaker: {
-    binary: LB_BIN, src: LB_SRC, ...lbOpts,
+    binary: lbBin, src: LB_SRC, ...lbOpts,
   },
   cycles: runCycles ? {
     samples: Number(flags['cycles-samples'] ?? (isProto ? 64 : 32)),
@@ -139,7 +143,7 @@ for (const variant of variants) {
     const outDir = join(lbDir, `baked-${variant}-run${runIdx}`);
     mkdirSync(outDir, { recursive: true });
     const logPath = join(lbDir, 'logs', `lb-${variant}-run${runIdx}.log`);
-    const m = measure([LB_BIN, scenePath, '--out', outDir], logPath);
+    const m = measure([lbBin, scenePath, '--out', outDir], logPath);
     const bakePath = join(outDir, `${scenePath.split('/').pop()!.replace(/\.lbscene$/, '')}.lbake`);
     const log = readFileSync(logPath, 'utf8');
     const gpuLine = log.split('\n').find((l) => l.startsWith('GPU:')) ?? '';
@@ -163,9 +167,9 @@ for (const variant of variants) {
     const warmOut = join(lbDir, `baked-${variant}-warm`);
     mkdirSync(coldOut, { recursive: true }); mkdirSync(warmOut, { recursive: true });
     const coldLog = join(lbDir, 'logs', `lb-${variant}-cachecold.log`);
-    const cold = measure([LB_BIN, scenePath, '--out', coldOut, '--cache', cacheDir], coldLog);
+    const cold = measure([lbBin, scenePath, '--out', coldOut, '--cache', cacheDir], coldLog);
     const warmLog = join(lbDir, 'logs', `lb-${variant}-warm.log`);
-    const warm = measure([LB_BIN, scenePath, '--out', warmOut, '--cache', cacheDir], warmLog);
+    const warm = measure([lbBin, scenePath, '--out', warmOut, '--cache', cacheDir], warmLog);
     const warmBake = join(warmOut, `${scenePath.split('/').pop()!.replace(/\.lbscene$/, '')}.lbake`);
     entry.warmCache = {
       coldSeconds: cold.seconds, coldRssMiB: cold.peakRssMiB,
@@ -191,7 +195,7 @@ if (runCycles) {
     const jobPath = join(cyDir, `cycles-${rigName}${variant === 'full' ? '' : '-' + variant}.json`);
     const blender = ['blender', '-b', '--factory-startup', '-P', join(scriptDir, 'cycles-reference.py'), '--', '--job', jobPath];
     const logPath = join(cyDir, 'logs', `cycles-${variant}-run1.log`);
-    const m = measure(blender, logPath, { BLENDER_SYSTEM_PYTHON: '/usr' });
+    const m = measure(blender, logPath, blenderEnv);
     const resultPath = join(cyDir, `cycles-result-${rigName}-${variant}.json`);
     const result = JSON.parse(readFileSync(resultPath, 'utf8'));
     // second run for same-GPU determinism (same job into cycles-run2)
@@ -211,7 +215,7 @@ if (runCycles) {
     const job2Path = join(cyDir, `cycles-${rigName}${variant === 'full' ? '' : '-' + variant}-run2.json`);
     writeFileSync(job2Path, JSON.stringify(job2, null, 2) + '\n');
     const m2 = measure(['blender', '-b', '--factory-startup', '-P', join(scriptDir, 'cycles-reference.py'), '--', '--job', job2Path],
-      join(cyDir, 'logs', `cycles-${variant}-run2.log`), { BLENDER_SYSTEM_PYTHON: '/usr' });
+      join(cyDir, 'logs', `cycles-${variant}-run2.log`), blenderEnv);
     const res2 = JSON.parse(readFileSync(join(out2, `cycles-result-${rigName}-${variant}.json`), 'utf8'));
     const diffPath1 = result.passes.diffuse?.file;
     const diffPath2 = res2.passes.diffuse?.file;
@@ -395,11 +399,12 @@ if (runCycles && isProto && neutral.nodes.some((n: any) => n.name === 'floor') &
     const cyPath = cyFull.passes[pass]?.file;
     if (lbPath && cyPath && existsSync(lbPath) && existsSync(cyPath)) passErrors[pass] = comparePass(lbPath, cyPath, 'comp');
   }
-  // LB AO comes from BC5 channel, not a separate companion pass; sample it via a temporary pfm if absent
+  // LB AO comes from BC5 green (which includes aoStrength); convert to raw occlusion if analyze-passes output is absent.
   if (!passErrors.ao) {
     const aoData = new Float32Array(lbDec.width * lbDec.height * 3);
+    const aoBake = freshManifest.settings?.bake ?? {};
     for (let i = 0; i < lbDec.width * lbDec.height; i++) {
-      const g = lbDec.validity[i] ? lbDec.bc[i * 2 + 1]! / 255 : 0;
+      const g = lbDec.validity[i] ? lbRawOcclusion(lbDec.bc[i * 2 + 1]! / 255, aoBake) : 0;
       aoData[i * 3] = g; aoData[i * 3 + 1] = g; aoData[i * 3 + 2] = g;
     }
     writePfm(join(workDir, 'passes', 'ao-sampled.pfm'), aoData, lbDec.width, lbDec.height);
@@ -460,6 +465,8 @@ if (runCycles && isProto && neutral.nodes.some((n: any) => n.name === 'floor') &
         cyRatios.push([clamp01(mean(cf) / Math.max(1e-6, mean(cr))), 0, 0]);
       }
       decalRatio = {
+        kind: 'raw-dual-bake-ratio',
+        method: 'raw mean(LB full radiance)/mean(LB room radiance) vs mean(Cycles full light)/mean(Cycles room light) on the decal grid; no eps, 3-texel blur, border ramp or elliptic fade; not the companion decal texture (Cycles has no post-processed decal reference)',
         pixels: lbRatios.length,
         error: errorStats(lbRatios, cyRatios),
         lightbakerRatioStats: errorStats(lbRatios, lbRatios),
@@ -482,6 +489,8 @@ if (runCycles && isProto && neutral.nodes.some((n: any) => n.name === 'floor') &
       'Area/point lights are emissive panel/cube approximations in Lightbaker vs native Cycles lights.',
       'Cycles PFM values include OIDN RTLightmap; Lightbaker uses giFilter spatial smoothing on indirect only.',
       'Production semantic caveats: flat per-material albedo, no procedural wear/noise/edge textures, no AGX/post; raw linear radiance compared before tone mapping.',
+      'Cycles AO uses the job sample count (64 in the prototype comparison) vs production AO_SAMPLES=128; Lightbaker AO was converted from BC5 green (1 - aoStrength*(1-raw)) to raw occlusion for comparison.',
+      'decalRatio compares raw full/room dual-bake ratios before eps/blur/ramp/fade; it is not the post-processed companion decal output and Cycles has no decal reference.',
     ],
   };
 }
@@ -496,6 +505,10 @@ const checks = {
     ? ['mae', 'rmse', 'lumMae', 'lumRmse', 'p95', 'lumP95'].every((k) => Number.isFinite(errors.aggregate[k]))
     : null,
   decalChartsIdentical: passesJson.decal ? passesJson.decal.chartsIdentical === true : null,
+  decalFadeGltfCoordinates: neutral.passes?.fade?.coordinateSystem === 'gltf-y-up',
+  emissionOnlyMaterialsBlack: Object.values(neutral.materials as Record<string, any>)
+    .filter((m: any) => m.shaderType === 'emission' || m.name === 'screen')
+    .every((m: any) => Array.isArray(m.albedo) && m.albedo.every((v: number) => v === 0)),
   companionPassesExact: errors?.passErrors
     ? ['color', 'pos', 'nrm', 'flag'].every((k) => !errors.passErrors[k] || (errors.passErrors[k].mae < 1e-4 && errors.passErrors[k].rmse < 1e-3))
     : null,
@@ -532,5 +545,5 @@ for (const v of variants) {
 if (errors) {
   console.log(`[compare] matched aggregate error: MAE ${errors.aggregate.mae}, RMSE ${errors.aggregate.rmse}, lumMAE ${errors.aggregate.lumMae}, lumP95 ${errors.aggregate.lumP95}, corr ${errors.aggregate.corr}`);
   console.log(`[compare] floor MAE ${errors.surfaces.floor.error.mae}, wall MAE ${errors.surfaces.wall.error.mae}`);
-  if (errors.decalRatio) console.log(`[compare] decal ratio MAE ${errors.decalRatio.error.mae}, LB mean ${errors.decalRatio.meanLbRatio}, Cycles mean ${errors.decalRatio.meanCyclesRatio}`);
+  if (errors.decalRatio) console.log(`[compare] raw decal dual-bake ratio MAE ${errors.decalRatio.error.mae}, LB mean ${errors.decalRatio.meanLbRatio}, Cycles mean ${errors.decalRatio.meanCyclesRatio}`);
 }

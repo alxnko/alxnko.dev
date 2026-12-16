@@ -2,9 +2,10 @@
 
 Run inside Blender (with system Python so Blender finds its stdlib):
 
-  BLENDER_SYSTEM_PYTHON=/usr blender -b --factory-startup \\
-    -P scripts/experiments/lightbaker-pipeline/cycles-reference.py -- \\
-    --job /tmp/opencode/lb-pipeline/proto/cycles-day.json
+  BLENDER_SYSTEM_PYTHON="${BLENDER_SYSTEM_PYTHON:?set to system Python prefix}" \
+    blender -b --factory-startup \
+    -P scripts/experiments/lightbaker-pipeline/cycles-reference.py -- \
+    --job "$WORK/cycles-day.json"
 
 It rebuilds geometry, materials, sun/world, native Cycles AREA/POINT lights, bakes the requested
 passes (DIFFUSE direct+indirect, AO, COLOR, EMIT pos/flag/nrm) into a shared UV0 atlas, optionally
@@ -286,11 +287,12 @@ mat_emission = job["materialEmission"]
 receiver_objs = []
 all_objs = []
 for node in NEUTRAL["nodes"]:
-    hidden_in_room = VARIANT == "room" and node["underRig"] and not node["name"].startswith("screen_")
-    if VARIANT == "room" and node["underRig"] and not node["name"].startswith("screen_") and node["kind"] == "receiver":
-        # room pass bakes only room receivers + decals, matching bake.py passes["room"]
-        pass
-    is_receiver_target = node["receiver"] and not (VARIANT == "room" and node["underRig"])
+    is_decal = node["kind"] == "decal" or "decal" in node
+    # hide_rig_from_rays hides every non-screen rig object from rays; decals already do not cast.
+    hidden_from_rays = VARIANT == "room" and node["underRig"] and not node["name"].startswith("screen_")
+    # bake.py passes["room"] = room_objs + decals (static receivers plus shadow_floor/shadow_wall).
+    # shadow_wall is parented under desk_rig, so decal targets must stay bake targets in room.
+    is_receiver_target = node["receiver"] and (VARIANT != "room" or not node["underRig"] or is_decal)
     verts = []
     faces = []
     face_mat_names = []
@@ -301,7 +303,7 @@ for node in NEUTRAL["nodes"]:
     for prim in node["primitives"]:
         mat_name = prim["material"]
         base_albedo = mat_albedo.get(mat_name, [0.5, 0.5, 0.5])
-        emission = [0.0, 0.0, 0.0] if node["receiver"] or hidden_in_room else mat_emission.get(mat_name, [0.0, 0.0, 0.0])
+        emission = [0.0, 0.0, 0.0] if node["receiver"] or hidden_from_rays else mat_emission.get(mat_name, [0.0, 0.0, 0.0])
         key = (mat_name, tuple(base_albedo), tuple(emission), node["receiver"])
         if key not in mat_cache:
             mat_cache[key] = new_material(f"{mat_name}_{len(mat_cache)}", base_albedo, emission)
@@ -351,21 +353,16 @@ for node in NEUTRAL["nodes"]:
         a.data.foreach_set("value", vals)
     ob = bpy.data.objects.new(node["name"], me)
     sc.collection.objects.link(ob)
-    if hidden_in_room:
-        for attr in ("visible_diffuse", "visible_glossy", "visible_transmission", "visible_volume_scatter", "visible_shadow", "visible_camera"):
-            try:
-                setattr(ob, attr, False)
-            except Exception:  # noqa: BLE001
-                pass
-        ob.hide_render = True
-    elif (not node.get("casts", True)) or node.get("movingNoCast"):
-        # shadow decals and moving no-cast parts are invisible to all ray types in bake.py
-        # (visible_* = False) while still being baked as receivers themselves.
+    if hidden_from_rays or (not node.get("casts", True)) or node.get("movingNoCast"):
+        # Shadow decals, moving no-cast parts and room-hidden rig objects stop affecting rays,
+        # while receiver targets (including shadow_wall) still bake themselves.
         for attr in ("visible_diffuse", "visible_glossy", "visible_transmission", "visible_volume_scatter", "visible_shadow"):
             try:
                 setattr(ob, attr, False)
             except Exception:  # noqa: BLE001
                 pass
+    if hidden_from_rays and not is_receiver_target:
+        ob.hide_render = True
     all_objs.append(ob)
     if is_receiver_target:
         receiver_objs.append((ob, node))
@@ -435,7 +432,7 @@ def denoise_file(raw_path, out_path, timing):
     raise RuntimeError(f"oidnDenoise failed: {last_err}")
 
 
-results = {"passes": {}, "device": device, "samples": SAMPLES, "bounces": BOUNCES,
+results = {"passes": {}, "device": device, "samples": SAMPLES, "aoSamples": SAMPLES, "bounces": BOUNCES,
            "resolution": RES, "denoise": DENOISE, "denoiser": DENOISER, "variant": VARIANT,
            "rig": RIG, "job": str(JOB_PATH)}
 times = []
@@ -462,14 +459,14 @@ for token in PASSES:
         raw = read_pixels(img)
         path = OUT / f"cycles-{RIG}-{VARIANT}-ao.pfm"
         save_pfm(path, raw)
-        results["passes"][token] = {"file": str(path), "seconds": round(secs, 4)}
+        results["passes"][token] = {"file": str(path), "seconds": round(secs, 4), "samples": SAMPLES}
         times.append(secs)
     elif token == "color":
         secs = bake_into("DIFFUSE", {"COLOR"})
         raw = read_pixels(img)
         path = OUT / f"cycles-{RIG}-{VARIANT}-color.pfm"
         save_pfm(path, raw)
-        results["passes"][token] = {"file": str(path), "seconds": round(secs, 4)}
+        results["passes"][token] = {"file": str(path), "seconds": round(secs, 4), "samples": SAMPLES}
         times.append(secs)
     elif token in ("pos", "flag", "nrm"):
         em_mat = make_emit_material(token)
@@ -483,7 +480,7 @@ for token in PASSES:
         raw = read_pixels(img)
         path = OUT / f"cycles-{RIG}-{VARIANT}-{token}.pfm"
         save_pfm(path, raw)
-        results["passes"][token] = {"file": str(path), "seconds": round(secs, 4)}
+        results["passes"][token] = {"file": str(path), "seconds": round(secs, 4), "samples": SAMPLES}
         times.append(secs)
         for ob, _ in receiver_objs:
             for s, m in zip(ob.material_slots, saved[ob.name]):

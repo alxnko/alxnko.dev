@@ -2,12 +2,12 @@
 
 Run inside Blender after `scene/build.py` has produced desk.blend:
 
-  ALXNKO_SCENE_WORK=/tmp/opencode/lb-pipeline/blend BLENDER_SYSTEM_PYTHON=/usr \\
-    blender -b --factory-startup -P scene/build.py -- --out /tmp/opencode/lb-pipeline/blend/desk.blend
-  BLENDER_SYSTEM_PYTHON=/usr blender -b --factory-startup \\
-    -P scripts/experiments/lightbaker-pipeline/export-neutral.py -- \\
-    --in /tmp/opencode/lb-pipeline/blend/desk.blend \\
-    --out /tmp/opencode/lb-pipeline/neutral.json
+  WORK="${WORK:-$(mktemp -d)}"
+  ALXNKO_SCENE_WORK="$WORK/blend" BLENDER_SYSTEM_PYTHON="${BLENDER_SYSTEM_PYTHON:?set to system Python prefix}" \
+    blender -b --factory-startup -P scene/build.py -- --out "$WORK/blend/desk.blend"
+  BLENDER_SYSTEM_PYTHON="${BLENDER_SYSTEM_PYTHON:?}" blender -b --factory-startup \
+    -P scripts/experiments/lightbaker-pipeline/export-neutral.py -- \
+    --in "$WORK/blend/desk.blend" --out "$WORK/neutral.json"
 
 The JSON keeps production geometry (world-space triangles in glTF Y-up coordinates), per-face
 material / room / group / uvw metadata, existing UV0 where present, material albedo, and both
@@ -51,32 +51,49 @@ def g(v) -> list[float]:
 
 
 def material_entry(m) -> dict:
+    # Parse the active output shader explicitly: emission-only materials have no diffuse albedo.
     base = None
     emitted = None
-    if m.get("base_hex"):
-        base = lin_hex(str(m["base_hex"]))
-        base_hex = str(m["base_hex"])
-    else:
+    shader_type = None
+    base_hex = str(m["base_hex"]) if m.get("base_hex") else None
+    nt = m.node_tree if m.use_nodes and m.node_tree else None
+    src = None
+    if nt is not None:
+        out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)
+        if out is not None and out.inputs["Surface"].links:
+            src = out.inputs["Surface"].links[0].from_node
+    if src is not None and src.type == "EMISSION":
+        shader_type = "emission"
+        c = [float(v) for v in src.inputs["Color"].default_value[:3]]
+        s = float(src.inputs["Strength"].default_value)
+        emitted = [round(v * s, 6) for v in c]
+        base = [0.0, 0.0, 0.0]
         base_hex = None
-        if m.use_nodes and m.node_tree:
-            bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if bsdf is not None:
-                link = bsdf.inputs["Base Color"].links
-                if link:
-                    base = [float(v) for v in link[0].from_socket.default_value[:3]] if hasattr(link[0].from_socket, "default_value") else None
-                else:
-                    base = [float(v) for v in bsdf.inputs["Base Color"].default_value[:3]]
-                em_col = bsdf.inputs.get("Emission Color")
-                em_str = bsdf.inputs.get("Emission Strength")
-                if em_col is not None and em_str is not None:
-                    c = [float(v) for v in em_col.default_value[:3]]
-                    s = float(em_str.default_value)
-                    if s > 0 and max(c) > 0:
-                        emitted = [round(v * s, 6) for v in c]
+    elif src is not None and src.type == "BSDF_PRINCIPLED":
+        shader_type = "principled"
+        bsdf = src
+        link = bsdf.inputs["Base Color"].links
+        if base_hex:
+            base = lin_hex(base_hex)
+        elif link:
+            base = [float(v) for v in link[0].from_socket.default_value[:3]] if hasattr(link[0].from_socket, "default_value") else None
+        else:
+            base = [float(v) for v in bsdf.inputs["Base Color"].default_value[:3]]
+        em_col = bsdf.inputs.get("Emission Color")
+        em_str = bsdf.inputs.get("Emission Strength")
+        if em_col is not None and em_str is not None:
+            c = [float(v) for v in em_col.default_value[:3]]
+            s = float(em_str.default_value)
+            if s > 0 and max(c) > 0:
+                emitted = [round(v * s, 6) for v in c]
+    elif base_hex:
+        shader_type = "principled"
+        base = lin_hex(base_hex)
     if base is None:
         base = lin_hex(NOISE_COLOR)
     return {
         "name": m.name,
+        "shaderType": shader_type or "fallback",
         "albedo": [round(v, 6) for v in base],
         "baseHex": base_hex,
         "emission": emitted or [0.0, 0.0, 0.0],
@@ -315,7 +332,7 @@ def main() -> None:
             }
         # weighted UV / fixed-island metadata (when present)
         if attrs["uvw"]:
-            vals = [round(float(x), 4) for x in attrs["uvw"].data.values()] if False else []
+            vals = []
             for p in prim_list:
                 vals.extend(p["uvw"])
             node["uvwWeights"] = {
@@ -342,7 +359,10 @@ def main() -> None:
             "bg": dict(B.BG),
             "ao": {"samples": B.AO_SAMPLES, "reach": B.AO_DIST, "strength": B.AO_K},
             "fade": {
-                "center": list(B.FADE["center"]), "axes": list(B.FADE["axes"]),
+                # FADE lives in Blender Z-up; neutral world positions are glTF Y-up.
+                "center": [round(v, 6) for v in g(B.FADE["center"])],
+                "axes": [float(B.FADE["axes"][0]), float(B.FADE["axes"][2]), float(B.FADE["axes"][1])],
+                "coordinateSystem": "gltf-y-up",
                 "f0": dict(B.FADE["f0"]), "f1": dict(B.FADE["f1"]),
             },
             "decal": {"strength": B.DECAL_STRENGTH, "ramp": B.DECAL_RAMP, "extZ": B.EXT_Z},

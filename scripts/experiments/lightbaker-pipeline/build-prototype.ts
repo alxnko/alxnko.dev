@@ -176,7 +176,7 @@ const neutral = {
     exposure: { day: 1.1, night: 3.0 },
     bg: { day: '#e9e8e4', night: '#0a0a0b' },
     ao: { samples: 128, reach: 0.1, strength: 0.6 },
-    fade: { center: [-0.25, -0.15, 0.95], axes: [2, 1.6, 1.3], f0: { day: 0.62, night: 0.42 }, f1: { day: 1.05, night: 0.98 } },
+    fade: { center: [-0.25, 0.95, 0.15], axes: [2, 1.3, 1.6], coordinateSystem: 'gltf-y-up', f0: { day: 0.62, night: 0.42 }, f1: { day: 1.05, night: 0.98 } },
     decal: { strength: 1.0, ramp: 0.15, extZ: 0.004 },
     denoise: { production: 'oidnDenoise -f RTLightmap', device: 'cuda' },
     groups: { static: 0, floor: 0.5, wall: 0.75, rig: 1.0 },
