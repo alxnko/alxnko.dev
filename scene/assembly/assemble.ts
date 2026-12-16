@@ -385,7 +385,6 @@ const report = {
     missingAtlasUV,
   },
   coverageNotes: spec.assembly.coverageNotes ?? {},
-  optimizeLog: opt.stdout.trim().split('\n').filter(Boolean).slice(-2),
 };
 writeFileSync(join(outAbs, 'assembly-report.json'), JSON.stringify(report, null, 2) + '\n');
 

@@ -8,8 +8,12 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 OUT=${1:-docs/experiments/sculta-parity}
-WORK=${SCULTA_WORK:-/tmp/opencode/sculta-parity}
-SCULTA=${SCULTA_BIN:-/home/alxnko/.local/bin/sculta}
+WORK=${SCULTA_WORK:-${TMPDIR:-/tmp}/sculta-parity}
+SCULTA=${SCULTA_BIN:-sculta}
+if ! command -v "$SCULTA" >/dev/null 2>&1; then
+  echo "sculta executable not found: $SCULTA (add sculta to PATH or set SCULTA_BIN)" >&2
+  exit 1
+fi
 mkdir -p "$OUT" "$WORK"
 
 # 1. canonical scene spec -> deterministic Sculta-Pipe program + part map
@@ -21,6 +25,7 @@ bun scene/sculta/generate.ts
   --render "$OUT/sculta-preview.png" \
   --draw "$WORK/desk-blueprint.svg" \
   scene/sculta/desk.sculta > "$WORK/sculta-eval.json"
+bun scene/sculta/eval-summary.ts "$WORK/sculta-eval.json" "$OUT/sculta-eval-summary.json"
 
 # 3. refresh the versioned contract skeleton from the current production manifest/GLB
 PROD_GLB=$(bun -e "console.log(JSON.parse(await Bun.file('public/scene/manifest.json').text()).files.glb)")

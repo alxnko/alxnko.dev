@@ -1,0 +1,21 @@
+{
+  "command": "sculta eval --strict --scene --json --size 900 scene/sculta/desk.sculta",
+  "ok": true,
+  "booleanApproximate": false,
+  "parts": 265,
+  "watertight": 265,
+  "consistentWinding": 265,
+  "nonManifoldEdges": 0,
+  "nonManifoldVerts": 0,
+  "boundaryEdges": 0,
+  "degenerateFaces": 0,
+  "nanVerts": 0,
+  "verts": 10644,
+  "tris": 19320,
+  "warnings": [
+    "line 86 ('lid_panel'): bevel: width=0.0006 clamped to 0.0004 to fit edge geometry",
+    "line 134 ('gp_body'): bevel: width=0.006 clamped to 0.0050 to fit edge geometry",
+    "line 212 ('slide0_sole'): bevel: width=0.008 clamped to 0.0064 to fit edge geometry",
+    "line 222 ('slide1_sole'): bevel: width=0.008 clamped to 0.0064 to fit edge geometry"
+  ]
+}

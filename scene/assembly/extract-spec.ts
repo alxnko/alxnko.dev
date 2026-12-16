@@ -2,7 +2,8 @@
 // bun scene/assembly/extract-spec.ts public/scene/manifest.json public/scene/desk.98d1b91b.glb scene/assembly/desk.spec.json
 // Reads the hashed production GLB only to measure contract-node local bounds and
 // TRS/hierarchy; it writes no production files.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize } from '@gltf-transform/functions';
@@ -14,7 +15,10 @@ const [manifestPath, glbPath, outPath] = process.argv.slice(2);
 if (!manifestPath || !glbPath || !outPath) throw new Error('usage: extract-spec.ts manifest.json desk.glb out.spec.json');
 
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-const partsMap = JSON.parse(readFileSync('scene/sculta/desk.parts.json', 'utf8')) as {
+const repoRoot = resolve(import.meta.dir, '..', '..');
+const partsPath = resolve(repoRoot, 'scene/sculta/desk.parts.json');
+if (!existsSync(partsPath)) throw new Error(`missing parts map: ${partsPath}`);
+const partsMap = JSON.parse(readFileSync(partsPath, 'utf8')) as {
   sourceMap: Record<string, string[]>;
   ignored: string[];
   runtimeTiles?: Record<string, number[][]>;

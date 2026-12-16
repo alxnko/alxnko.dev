@@ -22,13 +22,14 @@ Run the reproducible experiment pipeline from the repository root:
 ```bash
 bash scene/sculta/run.sh
 # or a custom output dir:
-bash scene/sculta/run.sh /tmp/opencode/sculta-parity-out
+bash scene/sculta/run.sh "${TMPDIR:-/tmp}/sculta-parity-out"
 ```
 
 The pipeline writes `docs/experiments/sculta-parity/` (hashed `desk.<hash>.glb`,
-`manifest.json`, `assembly-report.json`, `parity-report.json`, `sculta-preview.png`).
+`manifest.json`, `assembly-report.json`, `parity-report.json`,
+`sculta-eval-summary.json`, `sculta-preview.png`).
 It never edits production `public/scene/*`; production GLB/manifest are read-only
-references. `SCULTA_BIN` overrides `/home/alxnko/.local/bin/sculta`.
+references. `sculta` comes from `PATH`; `SCULTA_BIN` overrides it.
 
 Known gaps are tracked in [docs/experiments/sculta-parity.md](../../docs/experiments/sculta-parity.md):
 no atlas UVs/baked day/night atlas, flat placeholder PBR source materials, simplified

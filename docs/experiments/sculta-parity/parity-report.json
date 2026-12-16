@@ -73,10 +73,13 @@
   },
   "contract": {
     "hierarchyMatches": true,
+    "camerasMatch": true,
+    "materialBindingsMatch": true,
     "cameras": {
       "production": [
         {
           "name": "cam_wide",
+          "node": "cam_wide",
           "type": "perspective",
           "yfov": 0.6291048192983646,
           "znear": 0.019999999552965164,
@@ -85,6 +88,7 @@
         },
         {
           "name": "cam_desk",
+          "node": "cam_desk",
           "type": "perspective",
           "yfov": 0.5671746187683135,
           "znear": 0.019999999552965164,
@@ -95,6 +99,7 @@
       "sculta": [
         {
           "name": "cam_wide",
+          "node": "cam_wide",
           "type": "perspective",
           "yfov": 0.6291048192983646,
           "znear": 0.019999999552965164,
@@ -103,6 +108,7 @@
         },
         {
           "name": "cam_desk",
+          "node": "cam_desk",
           "type": "perspective",
           "yfov": 0.5671746187683135,
           "znear": 0.019999999552965164,
@@ -204,6 +210,8 @@
     "extrasPreserved": 26,
     "extrasTotal": 26,
     "extrasMissing": [],
+    "extrasExtra": [],
+    "extrasMismatch": [],
     "issues": []
   },
   "maxBoundsDelta": 0.00515,
@@ -604,6 +612,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "baked"
+        ],
         "bounds": {
           "min": [
             -0.59517,
@@ -622,6 +633,9 @@
         "verts": 330,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -664,7 +678,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "cat_body",
@@ -682,6 +696,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -701,6 +718,9 @@
         "verts": 62,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -743,7 +763,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "cat_head",
@@ -759,6 +779,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -778,6 +801,9 @@
         "verts": 84,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -820,7 +846,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "cat_tail"
@@ -834,6 +860,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -853,6 +882,9 @@
         "verts": 7240,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -895,7 +927,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "desk_top",
@@ -1077,6 +1109,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "baked"
+        ],
         "bounds": {
           "min": [
             -0.55953,
@@ -1095,6 +1130,9 @@
         "verts": 100,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -1137,7 +1175,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "fan_blade_0",
@@ -1157,6 +1195,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "screen"
+        ],
         "bounds": {
           "min": [
             -0.49342,
@@ -1178,6 +1219,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "screen"
+        ],
         "bounds": {
           "min": [
             -0.49342,
@@ -1211,7 +1255,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1222,6 +1266,9 @@
         "verts": 224,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "ring"
         ],
         "bounds": {
           "min": [
@@ -1241,6 +1288,9 @@
         "verts": 224,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "ring"
         ],
         "bounds": {
           "min": [
@@ -1275,7 +1325,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "fan_ring"
@@ -1289,6 +1339,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "hit"
+        ],
         "bounds": {
           "min": [
             -0.59295,
@@ -1307,6 +1360,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "hit"
         ],
         "bounds": {
           "min": [
@@ -1341,7 +1397,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1353,6 +1409,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "hit"
+        ],
         "bounds": {
           "min": [
             -0.24142,
@@ -1371,6 +1430,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "hit"
         ],
         "bounds": {
           "min": [
@@ -1405,7 +1467,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1417,6 +1479,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "hit"
+        ],
         "bounds": {
           "min": [
             0.39,
@@ -1435,6 +1500,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "hit"
         ],
         "bounds": {
           "min": [
@@ -1469,7 +1537,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1481,6 +1549,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "hit"
+        ],
         "bounds": {
           "min": [
             0.408,
@@ -1499,6 +1570,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "hit"
         ],
         "bounds": {
           "min": [
@@ -1533,7 +1607,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1545,6 +1619,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "hit"
+        ],
         "bounds": {
           "min": [
             0.426,
@@ -1563,6 +1640,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "hit"
         ],
         "bounds": {
           "min": [
@@ -1597,7 +1677,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1609,6 +1689,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "hit"
+        ],
         "bounds": {
           "min": [
             0.462,
@@ -1627,6 +1710,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "hit"
         ],
         "bounds": {
           "min": [
@@ -1661,7 +1747,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1673,6 +1759,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "hit"
+        ],
         "bounds": {
           "min": [
             0.444,
@@ -1691,6 +1780,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "hit"
         ],
         "bounds": {
           "min": [
@@ -1725,7 +1817,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1737,6 +1829,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -1756,6 +1851,9 @@
         "verts": 96,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -1798,7 +1896,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "kbd_keys_0",
@@ -1818,6 +1916,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "glow"
+        ],
         "bounds": {
           "min": [
             -0.07073,
@@ -1838,6 +1939,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "glow"
+        ],
         "bounds": {
           "min": [
             -0.07073,
@@ -1871,7 +1975,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1883,6 +1987,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "glow"
         ],
         "bounds": {
           "min": [
@@ -1903,6 +2010,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "glow"
         ],
         "bounds": {
           "min": [
@@ -1937,7 +2047,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -1948,6 +2058,9 @@
         "verts": 24,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -1967,6 +2080,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -2001,7 +2117,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2012,6 +2128,9 @@
         "verts": 24,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -2031,6 +2150,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -2065,7 +2187,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2077,6 +2199,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "led"
+        ],
         "bounds": {
           "min": [
             0.868,
@@ -2095,6 +2220,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -2129,7 +2257,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2141,6 +2269,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "led"
+        ],
         "bounds": {
           "min": [
             0.88,
@@ -2159,6 +2290,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -2193,7 +2327,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2205,6 +2339,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "led"
+        ],
         "bounds": {
           "min": [
             0.892,
@@ -2223,6 +2360,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -2257,7 +2397,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2269,6 +2409,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "led"
+        ],
         "bounds": {
           "min": [
             0.904,
@@ -2287,6 +2430,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -2321,7 +2467,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2333,6 +2479,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "led"
+        ],
         "bounds": {
           "min": [
             0.916,
@@ -2351,6 +2500,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -2385,7 +2537,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2397,6 +2549,9 @@
         "attrs": [
           "POSITION"
         ],
+        "materials": [
+          "led"
+        ],
         "bounds": {
           "min": [
             0.928,
@@ -2415,6 +2570,9 @@
         "verts": 8,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "led"
         ],
         "bounds": {
           "min": [
@@ -2449,7 +2607,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2461,6 +2619,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -2480,6 +2641,9 @@
         "verts": 188,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -2522,7 +2686,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "plab_1",
@@ -2539,6 +2703,9 @@
         "verts": 336,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "ring"
         ],
         "bounds": {
           "min": [
@@ -2558,6 +2725,9 @@
         "verts": 336,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "ring"
         ],
         "bounds": {
           "min": [
@@ -2592,7 +2762,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "ring"
@@ -2607,6 +2777,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "glow"
+        ],
         "bounds": {
           "min": [
             -0.25489,
@@ -2626,6 +2799,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "glow"
         ],
         "bounds": {
           "min": [
@@ -2660,7 +2836,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2674,6 +2850,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "screen"
+        ],
         "bounds": {
           "min": [
             -0.57207,
@@ -2694,6 +2873,9 @@
           "NORMAL",
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "screen"
         ],
         "bounds": {
           "min": [
@@ -2728,7 +2910,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2742,6 +2924,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "screen"
+        ],
         "bounds": {
           "min": [
             -0.21342,
@@ -2762,6 +2947,9 @@
           "NORMAL",
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "screen"
         ],
         "bounds": {
           "min": [
@@ -2796,7 +2984,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2809,6 +2997,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "shadow"
+        ],
         "bounds": {
           "min": [
             -1.384,
@@ -2827,6 +3018,9 @@
         "verts": 4,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "shadow"
         ],
         "bounds": {
           "min": [
@@ -2869,7 +3063,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2882,6 +3076,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "shadow"
+        ],
         "bounds": {
           "min": [
             -1.3995,
@@ -2900,6 +3097,9 @@
         "verts": 4,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "shadow"
         ],
         "bounds": {
           "min": [
@@ -2942,7 +3142,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     },
@@ -2954,6 +3154,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -2973,6 +3176,9 @@
         "verts": 1826,
         "attrs": [
           "POSITION"
+        ],
+        "materials": [
+          "baked"
         ],
         "bounds": {
           "min": [
@@ -3015,7 +3221,7 @@
             "POSITION"
           ]
         },
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": [
         "foot_m1",
@@ -3095,6 +3301,9 @@
           "POSITION",
           "TEXCOORD_0"
         ],
+        "materials": [
+          "sky"
+        ],
         "bounds": {
           "min": [
             -1.572,
@@ -3114,6 +3323,9 @@
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
+        ],
+        "materials": [
+          "sky"
         ],
         "bounds": {
           "min": [
@@ -3148,7 +3360,7 @@
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,
-        "extrasNew": []
+        "material": null
       },
       "sourceParts": []
     }

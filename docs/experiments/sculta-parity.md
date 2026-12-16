@@ -21,13 +21,15 @@ reference inputs. No Blender-free cutover is claimed.
   11,504 verts, 71 nodes / 37 contract nodes / 34 mesh nodes / 30 meshes,
   8 unlit role materials, 2 cameras, 26/26 node extras preserved**.
   Versus production: **40.3% GLB bytes, 73.7% triangles, 41.7% node-sum verts**.
-- **Validation passes:** strict Sculta eval `ok=true`, 265/265 parts watertight,
-  `NM=0`, `B=0`; parity report has **0 contract issues**, **max world AABB delta
-  5.15 mm** (fan-blade twist approximation; `desk_baked` 0.4 mm, `static` 1.0 mm,
-  generated runtime nodes exact); all 7 runtime UV nodes have `TEXCOORD_0`,
-  including exact 99/103 keyboard-backlight tile quads (`kbd_glow` 198 tris,
-  `laptop_kbd_glow` 206 tris) with 0 mm bounds delta; 3 lit nodes keep `NORMAL`;
-  444 unit tests pass including 8 new assembly/parity guards.
+- **Validation passes:** strict Sculta eval `ok=true` (committed
+  `sculta-eval-summary.json`), 265/265 parts watertight, `NM=0`, `B=0`;
+  parity report has **0 contract issues**, matching per-node material bindings
+  and cameras, **max world AABB delta 5.15 mm** (fan-blade twist approximation;
+  `desk_baked` 0.4 mm, `static` 1.0 mm, generated runtime nodes exact); all 7
+  runtime UV nodes have `TEXCOORD_0`, including exact 99/103 keyboard-backlight
+  tile quads (`kbd_glow` 198 tris, `laptop_kbd_glow` 206 tris) with 0 mm bounds
+  delta; 3 lit nodes keep `NORMAL`; 447 unit tests pass including 11 new
+  assembly/parity guards.
 - **Headless visual comparison committed:** `compare-cam-desk.png` and
   `compare-cam-wide.png` (production vs assembled, neutral clay, identical glTF
   cameras, hidden hit/shadow proxies). Geometry silhouettes and placement read
@@ -47,26 +49,31 @@ bash scene/sculta/run.sh
 bun run scene:sculta-parity
 
 # tests
-bun run test                                            # 31 files / 444 tests
-bunx vitest run tests/unit/scene/assembly.test.ts       # 8 parity guards
+bun run test                                            # 31 files / 447 tests
+bunx vitest run tests/unit/scene/assembly.test.ts       # 11 parity guards
 
 # single steps if needed
+SCULTA=${SCULTA_BIN:-sculta}
+WORK=${SCULTA_WORK:-${TMPDIR:-/tmp}/sculta-parity}
+mkdir -p "$WORK"
 bun scene/sculta/generate.ts
-/home/alxnko/.local/bin/sculta eval --strict --scene --json --size 900 \
-  --out /tmp/opencode/sculta-parity/desk-raw.glb \
+"$SCULTA" eval --strict --scene --json --size 900 \
+  --out "$WORK/desk-raw.glb" \
   --render docs/experiments/sculta-parity/sculta-preview.png \
-  --draw /tmp/opencode/sculta-parity/desk-blueprint.svg scene/sculta/desk.sculta
+  --draw "$WORK/desk-blueprint.svg" scene/sculta/desk.sculta > "$WORK/sculta-eval.json"
+bun scene/sculta/eval-summary.ts "$WORK/sculta-eval.json" \
+  docs/experiments/sculta-parity/sculta-eval-summary.json
 bun scene/assembly/extract-spec.ts public/scene/manifest.json \
   public/scene/desk.c58033e8.glb scene/assembly/desk.spec.json
-bun scene/assembly/assemble.ts --sculta /tmp/opencode/sculta-parity/desk-raw.glb \
+bun scene/assembly/assemble.ts --sculta "$WORK/desk-raw.glb" \
   --spec scene/assembly/desk.spec.json --out-dir docs/experiments/sculta-parity
 bun scene/assembly/parity.ts public/scene/desk.c58033e8.glb \
   public/scene/manifest.json docs/experiments/sculta-parity \
   docs/experiments/sculta-parity/parity-report.json
 ```
 
-`SCULTA_WORK` overrides scratch output (`/tmp/opencode/sculta-parity`),
-`SCULTA_BIN` overrides `/home/alxnko/.local/bin/sculta` (0.4.8-dev), and
+`SCULTA_WORK` overrides scratch output (`${TMPDIR:-/tmp}/sculta-parity`),
+`SCULTA_BIN` overrides `sculta` from `PATH` (tested with 0.4.8-dev), and
 `SCULTA_SKIP_RENDER=1` skips the Playwright Chromium clay comparison.
 
 ### Committed experiment artifacts (`docs/experiments/sculta-parity/`)
@@ -75,8 +82,9 @@ bun scene/assembly/parity.ts public/scene/desk.c58033e8.glb \
 | --- | ---: | --- |
 | `desk.66a53a5d.glb` | 100,396 | assembled + existing `scene/optimize.ts` output (meshopt + quantised) |
 | `manifest.json` | 17,727 | cloned production manifest with experiment GLB hash/stats/atlas refs |
-| `assembly-report.json` | 8,574 | source-part accounting, generated/proxy breakdown, UV coverage |
-| `parity-report.json` | 59,029 | production-vs-sculta per-node tris/verts/AABB/TRS/attrs/extras report |
+| `assembly-report.json` | 8,367 | source-part accounting, generated/proxy breakdown, UV coverage |
+| `parity-report.json` | 62,765 | production-vs-sculta per-node tris/verts/AABB/TRS/attrs/materials/extras + camera report |
+| `sculta-eval-summary.json` | 727 | committed deterministic summary of strict Sculta eval (265/265 watertight, 0 NM/boundary) |
 | `sculta-preview.png` | 75,647 | Sculta software preview of the source geometry |
 | `compare-cam-desk.png` | 203,130 | headless clay production-vs-Sculta from `cam_desk` |
 | `compare-cam-wide.png` | 182,452 | headless clay production-vs-Sculta from `cam_wide` |
@@ -144,7 +152,7 @@ vs production; tris/verts per contract node; last column source part count).
 | Artifact | Bytes | Tris | Verts | Nodes (total / mesh) | Materials / cameras |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Production `public/scene/desk.c58033e8.glb` | 249,032 | 26,776 unique | 27,654 | 71 / 34 | 8 unlit / 2 |
-| Sculta raw source GLB (`/tmp/opencode/sculta-parity/desk-raw.glb`) | 910,364 | 19,780 assembled raw (19,320 source-eval parts) | 27,146 raw | 266 / 265 | 27 PBR preview / 0 |
+| Sculta raw source GLB (`$SCULTA_WORK/desk-raw.glb`) | 910,364 | 19,780 assembled raw (19,320 source-eval parts) | 27,146 raw | 266 / 265 | 27 PBR preview / 0 |
 | **Assembled optimized `desk.66a53a5d.glb`** | **100,396** | **19,732 unique** (19,780 node-sum) | **11,504** unique (11,536 node-sum) | **71 / 34** (30 meshes) | **8 unlit / 2** |
 | Ratios vs production | 0.403× | 0.737× | 0.417× node-sum | exact | exact |
 

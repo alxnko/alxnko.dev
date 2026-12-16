@@ -383,9 +383,5 @@
     "fan_ring": "annular emitter ring on bezel; role ring needs no texture",
     "shadows": "quads generated from production spec local bounds; atlas UV regions and baked decal content missing",
     "paddle_glyphs": "extruded text/triangle glyphs modelled from paddle layout; atlas UVs missing"
-  },
-  "optimizeLog": [
-    "prune: Removed types... Accessor (37)",
-    "{\"glb\":\"/tmp/sculta-assembly-JUChwc/assembled-opt.glb\",\"bytes\":100396,\"kb\":98,\"tris\":19732,\"verts\":11504,\"meshes\":30}"
-  ]
+  }
 }

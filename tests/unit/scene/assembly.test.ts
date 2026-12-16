@@ -13,6 +13,7 @@ import { Matrix4, Vector3 } from 'three';
 import { parseManifest } from '../../../src/scene/manifest';
 import { SUPPORTED_EXTENSIONS } from '../../../scripts/slim-gltf.mjs';
 import type { Spec } from '../../../scene/assembly/lib';
+import { compareCameras, compareMaterialBindings } from '../../../scene/assembly/parity';
 
 const expDir = fileURLToPath(new URL('../../../docs/experiments/sculta-parity/', import.meta.url));
 const spec = JSON.parse(readFileSync(fileURLToPath(new URL('../../../scene/assembly/desk.spec.json', import.meta.url)), 'utf8')) as Spec;
@@ -21,6 +22,7 @@ const partsMap = JSON.parse(
 ) as { sourceMap: Record<string, string[]>; ignored: string[]; runtimeTiles: Record<string, number[][]> };
 const report = JSON.parse(readFileSync(expDir + 'assembly-report.json', 'utf8'));
 const parity = JSON.parse(readFileSync(expDir + 'parity-report.json', 'utf8'));
+const evalSummary = JSON.parse(readFileSync(expDir + 'sculta-eval-summary.json', 'utf8'));
 const manifest = JSON.parse(readFileSync(expDir + 'manifest.json', 'utf8'));
 const prodManifest = JSON.parse(readFileSync(fileURLToPath(new URL('../../../public/scene/manifest.json', import.meta.url)), 'utf8'));
 const glbPath = expDir + manifest.files.glb;
@@ -91,6 +93,23 @@ describe('Sculta desk+room contract spec', () => {
     expect(report.sourceParts.missingFromInput).toEqual([]);
     expect(report.sourceParts.mapped).toHaveLength(261);
     expect(report.sourceParts.ignored).toHaveLength(4);
+    expect(evalSummary.ok).toBe(true);
+    expect(evalSummary.booleanApproximate).toBe(false);
+    expect(evalSummary.parts).toBe(265);
+    expect(evalSummary.watertight).toBe(265);
+    expect(evalSummary.consistentWinding).toBe(265);
+    expect(evalSummary.nonManifoldEdges).toBe(0);
+    expect(evalSummary.nonManifoldVerts).toBe(0);
+    expect(evalSummary.boundaryEdges).toBe(0);
+    expect(evalSummary.degenerateFaces).toBe(0);
+    expect(evalSummary.nanVerts).toBe(0);
+  });
+
+  it('keeps committed reports deterministic and free of scratch paths', () => {
+    expect(report.optimizeLog).toBeUndefined();
+    for (const text of [JSON.stringify(report), JSON.stringify(parity)]) {
+      expect(text).not.toMatch(/\/tmp|sculta-assembly-|\/home\/alxnko/);
+    }
   });
 });
 
@@ -279,12 +298,36 @@ describe('assembled Sculta runtime GLB/manifest', () => {
   it('matches the production contract closely in the parity report', () => {
     expect(parity.contract.issues).toEqual([]);
     expect(parity.contract.hierarchyMatches).toBe(true);
+    expect(parity.contract.camerasMatch).toBe(true);
+    expect(parity.contract.materialBindingsMatch).toBe(true);
     expect(parity.contract.cameras.sculta.map((c: any) => c.name).sort()).toEqual(['cam_desk', 'cam_wide']);
+    expect(parity.contract.cameras.sculta).toEqual(parity.contract.cameras.production);
+    for (const [name, cd] of Object.entries(spec.cameras) as [string, any][]) {
+      const pc = parity.contract.cameras.production.find((c: any) => c.name === name);
+      expect(pc, name).toBeTruthy();
+      expect(pc.node).toBe(cd.node);
+      expect(pc.type).toBe('perspective');
+      expect(pc.yfov).toBeCloseTo(cd.perspective.yfov, 5);
+      expect(pc.znear).toBeCloseTo(cd.perspective.znear, 5);
+      expect(pc.zfar).toBeCloseTo(cd.perspective.zfar, 5);
+      expect(pc.aspect).toBeCloseTo(cd.perspective.aspectRatio, 5);
+    }
     expect(parity.contract.materials.sculta.map((m: any) => m.name).sort()).toEqual(
       ['baked', 'glow', 'hit', 'led', 'ring', 'screen', 'shadow', 'sky'].sort(),
     );
+    for (const [name, ns] of Object.entries(spec.nodes)) {
+      if (ns.kind !== 'mesh') continue;
+      const pn = parity.perNode[name];
+      expect(ns.material, name).toBeTruthy();
+      expect(pn, name).toBeTruthy();
+      expect(pn.production.materials, `${name} production materials`).toEqual([ns.material]);
+      expect(pn.sculta.materials, `${name} sculta materials`).toEqual([ns.material]);
+      expect(pn.delta.material, `${name} material delta`).toBeNull();
+    }
     expect(parity.contract.extrasPreserved).toBe(parity.contract.extrasTotal);
     expect(parity.contract.extrasMissing).toEqual([]);
+    expect(parity.contract.extrasExtra).toEqual([]);
+    expect(parity.contract.extrasMismatch).toEqual([]);
     expect(parity.maxBoundsDelta).toBeLessThan(0.01);
     expect(parity.totals.sculta.bytes).toBe(glb.byteLength);
     expect(parity.totals.sculta.manifestStats).toBe(manifest.stats.tris);
@@ -305,5 +348,44 @@ describe('assembled Sculta runtime GLB/manifest', () => {
     expect(parity.perNode.static.delta.maxBoundsDelta).toBeLessThan(0.002);
     expect(parity.perNode.ring.delta.maxBoundsDelta).toBeLessThan(0.001);
     expect(parity.perNode.fan_ring.delta.maxBoundsDelta).toBeLessThan(0.001);
+  });
+});
+
+describe('Sculta parity drift detection', () => {
+  const camera = {
+    name: 'cam_desk',
+    node: 'cam_desk',
+    type: 'perspective',
+    yfov: 0.5671746187683135,
+    znear: 0.019999999552965164,
+    zfar: 30,
+    aspect: 1.6,
+  };
+
+  it('flags camera parameter, binding and presence drift', () => {
+    expect(compareCameras([camera], [camera])).toEqual([]);
+    for (const [field, value] of [['yfov', 0.6], ['znear', 0.03], ['zfar', 40], ['aspect', 1.5]] as const) {
+      const issues = compareCameras([camera], [{ ...camera, [field]: value }]);
+      expect(issues).toHaveLength(1);
+      expect(issues[0]).toContain('camera cam_desk');
+      expect(issues[0]).toContain(field);
+    }
+    expect(compareCameras([camera], [{ ...camera, type: 'orthographic' }])[0]).toContain('type');
+    expect(compareCameras([camera], [{ ...camera, node: 'other' }])[0]).toContain('node');
+    expect(compareCameras([camera], [])[0]).toContain('missing camera cam_desk');
+    expect(compareCameras([], [camera])[0]).toContain('extra camera cam_desk');
+  });
+
+  it('flags per-node material binding drift', () => {
+    const prod = { desk_baked: ['baked'], screen_laptop: ['screen'] };
+    const same = { desk_baked: ['baked'], screen_laptop: ['screen'] };
+    expect(compareMaterialBindings(prod, same)).toEqual([]);
+    const swapped = compareMaterialBindings(prod, { desk_baked: ['hit'], screen_laptop: ['screen'] });
+    expect(swapped).toHaveLength(1);
+    expect(swapped[0]).toContain('desk_baked');
+    expect(swapped[0]).toContain('materials');
+    const extraMaterial = compareMaterialBindings(prod, { desk_baked: ['baked', 'hit'], screen_laptop: ['screen'] });
+    expect(extraMaterial).toHaveLength(1);
+    expect(extraMaterial[0]).toContain('desk_baked');
   });
 });
