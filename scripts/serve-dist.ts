@@ -56,6 +56,7 @@ function resolve(pathname: string): { file: string; status: number } {
 
 Bun.serve({
   port,
+  hostname: "127.0.0.1",
   fetch(req) {
     const { pathname } = new URL(req.url);
     const hop = redirects.get(pathname.replace(/\/$/, '') || '/');
@@ -70,4 +71,4 @@ Bun.serve({
     return new Response(body, { status, headers });
   },
 });
-console.log(`serving dist/ with _headers on http://localhost:${port}`);
+console.log(`serving dist/ with _headers on http://127.0.0.1:${port}`);

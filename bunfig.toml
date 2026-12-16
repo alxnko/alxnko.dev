@@ -1,0 +1,5 @@
+[install]
+# Supply-chain cooldown: only install package versions published at least 72 hours ago.
+minimumReleaseAge = 259200
+# Write exact versions when adding packages.
+exact = true

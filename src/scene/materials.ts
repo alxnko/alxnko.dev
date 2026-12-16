@@ -5,6 +5,16 @@ const vsUv = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
+// Static display-space triangular dither: at most one 8-bit code value. It breaks
+// quantisation plateaus in smooth lighting gradients without frame-dependent grain.
+const fsDither = /* glsl */ `
+vec3 ditherRgb(vec3 c) {
+  vec2 p = gl_FragCoord.xy;
+  float a = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+  float b = fract(52.9829189 * fract(dot(p + vec2(19.0, 47.0), vec2(0.00583715, 0.06711056))));
+  return clamp(c + (a + b - 1.0) / 255.0, 0.0, 1.0);
+}`;
+
 /** Baked day/night atlas cross-fade. uMix: 0 = day, 1 = night. */
 export function bakedMaterial(day: Texture, night: Texture, mix: number): ShaderMaterial {
   return new ShaderMaterial({
@@ -13,18 +23,12 @@ export function bakedMaterial(day: Texture, night: Texture, mix: number): Shader
     fragmentShader: /* glsl */ `
       uniform sampler2D uDay; uniform sampler2D uNight; uniform float uMix;
       varying vec2 vUv;
+      ${fsDither}
       void main() {
         vec3 c = mix(texture2D(uDay, vUv).rgb, texture2D(uNight, vUv).rgb, uMix);
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
-        // Static display-space triangular dither: at most one 8-bit code
-        // value, monochrome and night-only. No frame-dependent grain.
-        if (uMix > 0.0) {
-          vec2 p = gl_FragCoord.xy;
-          float a = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
-          float b = fract(52.9829189 * fract(dot(p + vec2(19.0, 47.0), vec2(0.00583715, 0.06711056))));
-          gl_FragColor.rgb = clamp(gl_FragColor.rgb + (a + b - 1.0) * uMix / 255.0, 0.0, 1.0);
-        }
+        gl_FragColor.rgb = ditherRgb(gl_FragColor.rgb);
       }`,
   });
 }
@@ -81,6 +85,7 @@ export function screenMaterial(map: Texture): ShaderMaterial {
     fragmentShader: /* glsl */ `
       uniform sampler2D map; uniform float uBright; uniform vec3 uRefl; uniform float uReflAmt;
       varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      ${fsDither}
       void main() {
         vec3 base = texture2D(map, vUv).rgb * uBright;
         float fr = pow(1.0 - clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 4.0);
@@ -90,6 +95,7 @@ export function screenMaterial(map: Texture): ShaderMaterial {
         vec3 c = base + uRefl * uReflAmt * (fr * 1.6 + sheen * fr);
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
+        gl_FragColor.rgb = ditherRgb(gl_FragColor.rgb);
       }`,
   });
 }
@@ -146,6 +152,7 @@ export function skyMaterial(mix: number): ShaderMaterial {
     fragmentShader: /* glsl */ `
       uniform float uMix; uniform vec3 uDayTop, uDayBot, uNightTop, uNightBot, uLit;
       varying vec2 vUv;
+      ${fsDither}
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main() {
         vec3 day = mix(uDayBot, uDayTop, vUv.y);
@@ -159,6 +166,7 @@ export function skyMaterial(mix: number): ShaderMaterial {
         day = mix(day, vec3(0.72, 0.74, 0.76), bldg * 0.5);
         gl_FragColor = vec4(mix(day, night, uMix), 1.0);
         #include <colorspace_fragment>
+        gl_FragColor.rgb = ditherRgb(gl_FragColor.rgb);
       }`,
   });
 }
