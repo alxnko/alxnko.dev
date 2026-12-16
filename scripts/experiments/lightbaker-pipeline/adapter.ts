@@ -11,7 +11,7 @@
 //     [--point-mode emissive-cube|omit] [--area-radiance-scale 1]
 //   bun scripts/experiments/lightbaker-pipeline/adapter.ts cycles \
 //     --neutral <neutral.json> --rig day|night --out-dir <dir> [--variant full|room]
-//     [--samples 64] [--device GPU|CPU] [--denoise on|off] [--passes diffuse,ao,color,pos,flag,nrm]
+//     [--samples 64] [--ao-samples 64] [--device GPU|CPU] [--denoise on|off] [--passes diffuse,ao,color,pos,flag,nrm]
 //   options can also come from LB_* env vars (e.g. LB_BOUNCES=1).
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -29,6 +29,7 @@ interface Prim {
   uvw: number[];
   room: number[];
   group: number[];
+  legcol?: number[];
   triangleCount: number;
 }
 interface NeutralNode {
@@ -94,7 +95,7 @@ const rigName = flags.rig!;
 const rig = neutral.rigs[rigName];
 if (!rig) throw new Error(`neutral scene has no rig ${rigName}`);
 const variant = argStr('variant', 'full');
-if (variant !== 'full' && variant !== 'room') throw new Error(`unknown variant ${variant}`);
+if (variant !== 'full' && variant !== 'room' && variant !== 'wall') throw new Error(`unknown variant ${variant}`);
 const outDir = resolvePath(flags['out-dir']!);
 const neutralSha = createHash('sha256').update(readFileSync(neutralPath)).digest('hex');
 const round = (v: number, n = 6) => Number(v.toFixed(n));
@@ -117,7 +118,7 @@ interface ResolvedMaterial { name: string; albedo: Rgb; emission: Rgb; receives:
 interface ResolvedMesh {
   name: string; node: string; material: string; kind: NeutralNode['kind'];
   positions: Float32Array; triangles: number;
-  uvw: number[]; room: number[]; group: number[];
+  uvw: number[]; room: number[]; group: number[]; legcol?: number[];
 }
 interface ResolvedLightPanel { name: string; sourceLight: string; kind: 'area' | 'point-cube'; emission: Rgb; center: Vec3; triangles: number }
 
@@ -138,9 +139,10 @@ function resolveScene() {
   };
 
   for (const node of neutral.nodes) {
-    // Room variant mirrors bake.py hide_rig_from_rays: rig meshes stop casting/bouncing; screens
-    // keep emitting; non-rig screens/LEDs and the room stay visible.
-    const hiddenInRoom = variant === 'room' && node.underRig && !node.name.startsWith('screen_');
+    // Room/wall variants mirror bake.py hide_rig_from_rays: rig meshes stop casting/bouncing;
+    // screens keep emitting; non-rig screens/LEDs and the room stay visible. The wall pass
+    // additionally strips `legcol` faces (scene/bake.py::strip_faces(me, "legcol")).
+    const hiddenInRoom = variant !== 'full' && node.underRig && !node.name.startsWith('screen_');
     const casts = hiddenInRoom ? false : node.casts;
     const receives = node.receiver;
     for (const prim of node.primitives) {
@@ -157,13 +159,30 @@ function resolveScene() {
         opacity: 1,
       });
       const name = node.primitives.length > 1 ? `${node.name}::${prim.material}` : node.name;
-      meshes.push({
-        name, node: node.name, material: prim.material, kind: node.kind,
-        positions: new Float32Array(prim.positions),
-        triangles: prim.triangleCount,
-        uvw: prim.uvw, room: prim.room, group: prim.group,
-      });
-      (meshes[meshes.length - 1] as any).materialIndex = mat;
+      let positions = prim.positions;
+      let uvw = prim.uvw, room = prim.room, group = prim.group;
+      let triangles = prim.triangleCount;
+      if (variant === 'wall' && prim.legcol) {
+        const kept = prim.legcol.map((v, t) => (v > 0.5 ? -1 : t)).filter((t) => t >= 0);
+        if (kept.length !== prim.triangleCount) {
+          const p9: number[] = [];
+          for (const t of kept) p9.push(...prim.positions.slice(t * 9, t * 9 + 9));
+          positions = p9;
+          uvw = kept.map((t) => prim.uvw[t]!);
+          room = kept.map((t) => prim.room[t]!);
+          group = kept.map((t) => prim.group[t]!);
+          triangles = kept.length;
+        }
+      }
+      if (triangles > 0) {
+        meshes.push({
+          name, node: node.name, material: prim.material, kind: node.kind,
+          positions: new Float32Array(positions),
+          triangles,
+          uvw, room, group,
+        });
+        (meshes[meshes.length - 1] as any).materialIndex = mat;
+      }
     }
   }
 
@@ -294,6 +313,7 @@ if (cmd === 'lb') {
   }
   mkdirSync(outDir, { recursive: true });
   const scenePath = join(outDir, `desk-${rigName}${variant === 'full' ? '' : '-' + variant}.lbscene`);
+
   writeFileSync(scenePath, out);
 
   // Manifest consumed by analyze-passes.ts / decals.ts: per-mesh triangle attributes in scene order.
@@ -340,6 +360,7 @@ if (cmd === 'lb') {
     rig: rigName,
     variant,
     samples: Math.round(arg('samples', 'CYCLES_SAMPLES', 64)),
+    aoSamples: Math.round(arg('ao-samples', 'CYCLES_AO_SAMPLES', arg('samples', 'CYCLES_SAMPLES', 64))),
     device: argStr('device', process.env.CYCLES_DEVICE ?? 'GPU'),
     denoise: argStr('denoise', 'on'),
     denoiser: argStr('denoiser', 'RTLightmap'),
@@ -350,9 +371,10 @@ if (cmd === 'lb') {
     movingNoCast: neutral.passes.moving ?? [],
     materialEmission: rig.materialEmission,
     materialAlbedo: Object.fromEntries(Object.entries(neutral.materials).map(([k, v]) => [k, v.albedo])),
-    // room hide_rig_from_rays hides non-screen rig geometry from rays and stops casting; it stays
+    // room/wall hide_rig_from_rays hides non-screen rig geometry from rays and stops casting; it stays
     // present only for receiver baking (desk surface itself is a receiver in rig space).
-    hideRigFromRays: variant === 'room',
+    hideRigFromRays: variant !== 'full',
+    stripLegcol: variant === 'wall',
     lightPanels: resolved.panels,
     skippedLights: resolved.skipped,
   };

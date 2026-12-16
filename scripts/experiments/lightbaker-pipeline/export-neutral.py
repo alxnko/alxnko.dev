@@ -197,6 +197,11 @@ def main() -> None:
     out = Path(A.get("out", str(C.WORK / "neutral.json")))
     bpy.ops.wm.open_mainfile(filepath=str(inp))
     bpy.context.view_layer.update()
+    if "unwrap" in A:
+        # Regenerate the production UV0 atlas unwrap in memory (scene/bake.py::unwrap) so the
+        # Cycles reference can bake into matched non-overlapping UVs without writing a .blend.
+        B.unwrap(B.bake_objects())
+        bpy.context.view_layer.update()
 
     # collect material definitions before apply_rig mutates emission strengths
     material_names = set()
@@ -232,7 +237,7 @@ def main() -> None:
         mat3 = mw.to_3x3()
         uv_layer = me.uv_layers.active
         attrs = {}
-        for nm in ("room", "grp", "uvw"):
+        for nm in ("room", "grp", "uvw", "legcol"):
             a = me.attributes.get(nm)
             attrs[nm] = a
         prims: dict[str, dict] = {}
@@ -247,6 +252,7 @@ def main() -> None:
                 "uvw": [],
                 "room": [],
                 "group": [],
+                "legcol": [] if attrs.get("legcol") else None,
                 "triangleCount": 0,
             })
             loops = list(poly.loop_indices)
@@ -286,6 +292,8 @@ def main() -> None:
                         par = par.parent
                     grp = 1.0 if under_rig else 0.0
                 p["group"].append(grp)
+                if attrs.get("legcol"):
+                    p["legcol"].append(round(float(attrs["legcol"].data[poly.index].value), 5))
                 p["triangleCount"] += 1
         under_rig = False
         par = ob
@@ -300,7 +308,7 @@ def main() -> None:
             if p["triangleCount"] == 0:
                 continue
             # strip null uv0 before serialising
-            entry = {k: v for k, v in p.items() if not (k == "uv0" and v is None)}
+            entry = {k: v for k, v in p.items() if not (k in ("uv0", "legcol") and v is None)}
             prim_list.append(entry)
         node = {
             "name": ob.name,
