@@ -25,8 +25,8 @@ vendored/committed.
 - **The neutral-scene path works end to end on production-derived data.** `export-neutral.py` extracts
   geometry, per-face material/room/group/uvw metadata, explicit shader albedo/emission and both rigs from
   `scene/build.py`'s `desk.blend`. The adapter converts the same contract to Lightbaker `.lbscene` and to
-  a Cycles reference job. Production Lightbaker bakes (re-run after the fixes below): **day 52.4 s /
-  2406 MiB**, **night 50.8 s / 2348 MiB**, atlas `4096×3580`, 2,484 charts, 50.0% valid coverage, raw
+  a Cycles reference job. Production Lightbaker bakes (re-run after the fixes below): **day 36.4 s /
+  2355 MiB**, **night 36.7 s / 2397 MiB**, atlas `4096×3580`, 2,484 charts, 50.0% valid coverage, raw
   `.lbake` 4.81 MB / 7.42 MB.
 - **Matched prototype parity is close but not equal.** Day prototype at matched inputs/settings (32,768
   world-space grid pixels on floor+wall): linear RGB **MAE 0.0525, RMSE 0.1095, bias −0.0398, relative
@@ -248,14 +248,15 @@ area 0.81×1.08 m / 15 W, `practical` point 0.5 W, screens `1.107,1.187,1.500`, 
 Emission-only materials now export `albedo [0,0,0]` with shader emission (e.g. `sky`, `screen`, LEDs).
 
 This production evidence was **regenerated after the fixes**: emission-only black albedo, outward-wound
-point cube (night), and glTF fade coordinates. It demonstrates export/adapter/bake execution and asset
-stats on production-derived data; production parity/weighting remains unmeasured (prototype-only scope).
+point cube (night), and glTF fade coordinates. Timing/RSS below were measured on these regenerated
+scenes and bakes. It demonstrates export/adapter/bake execution and asset stats on production-derived
+data; production parity/weighting remains unmeasured (prototype-only scope).
 
 | Production Lightbaker result | Day | Night |
 | --- | ---: | ---: |
 | `.lbscene` bytes / SHA-256 | 944,756 / `ea5f8e5f…` | 945,540 / `d8622923…` |
 | `.lbake` bytes / SHA-256 | 4,810,446 / `5a00e2b4…` | 7,420,325 / `91b02831…` |
-| Wall time / peak RSS | 52.44 s / 2406.4 MiB | 50.83 s / 2348.2 MiB |
+| Wall time / peak RSS | 36.42 s / 2355.3 MiB | 36.67 s / 2396.6 MiB |
 | Triangles / charts / atlas | 25,884 / 2,484 / 4096×3580 | 25,896 / 2,484 / 4096×3580 |
 | Valid texels / coverage | 7,339,216 / 50.05% | 7,335,912 / 50.03% |
 | Sun SDF mean / raw AO factor mean / indirect lum mean | 0.2185 / 0.9362 / 2.4008 | 0.3365 / 0.9349 / 0.1348 |
