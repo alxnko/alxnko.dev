@@ -1,14 +1,17 @@
 #!/usr/bin/env bun
 // Fast integration tests for the scene stage cache using stub stage commands.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
+  chmodSync,
+  cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,16 +39,80 @@ function clearLog() {
 function calls() {
   return read(logPath).split('\n').filter(Boolean);
 }
-function run(profile = 'release', extra: string[] = []) {
-  const r = spawnSync(
-    'python3',
-    [cacheScript, 'run', '--spec', specPath, '--root', root, '--work', work, '--profile', profile, ...extra],
-    { cwd: repo, env: { ...process.env, SCENE_CALL_LOG: logPath }, encoding: 'utf8' },
-  );
+
+type RunOpts = {
+  spec?: string;
+  root?: string;
+  work?: string;
+  log?: string;
+  env?: Record<string, string>;
+};
+
+function testEnv(opts: RunOpts = {}) {
+  const env: Record<string, string | undefined> = { ...process.env };
+  for (const key of [
+    'SCENE_PROFILE',
+    'SCENE_FORCE',
+    'SCENE_NO_CACHE',
+    'SCENE_BAKE_SIZE',
+    'SCENE_BAKE_SAMPLES',
+    'SCENE_DEVICE',
+    'ALXNKO_SCENE_WORK',
+  ]) {
+    delete env[key];
+  }
+  return {
+    ...env,
+    SCENE_CALL_LOG: opts.log ?? logPath,
+    ...(opts.env ?? {}),
+  };
+}
+
+function pythonArgs(profile: string | null, extra: string[], opts: RunOpts) {
+  const args = [
+    cacheScript,
+    'run',
+    '--spec',
+    opts.spec ?? specPath,
+    '--root',
+    opts.root ?? root,
+    '--work',
+    opts.work ?? work,
+  ];
+  if (profile !== null) args.push('--profile', profile);
+  args.push(...extra);
+  return args;
+}
+
+function run(profile: string | null = 'release', extra: string[] = [], opts: RunOpts = {}) {
+  const r = spawnSync('python3', pythonArgs(profile, extra, opts), {
+    cwd: repo,
+    env: testEnv(opts),
+    encoding: 'utf8',
+    timeout: 60000,
+  });
   return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}`, stdout: r.stdout ?? '' };
 }
+
+function runAsync(profile: string | null, extra: string[], opts: RunOpts = {}) {
+  return new Promise<{ status: number | null; out: string; stdout: string }>((resolve) => {
+    const child = spawn('python3', pythonArgs(profile, extra, opts), {
+      cwd: repo,
+      env: testEnv(opts),
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => (stdout += chunk));
+    child.stderr.on('data', (chunk) => (stderr += chunk));
+    child.on('close', (code) => resolve({ status: code, out: `${stdout}${stderr}`, stdout }));
+  });
+}
+
+function entriesAt(workDir: string): Record<string, any> {
+  return JSON.parse(read(join(workDir, 'cache', 'index.json'))).entries;
+}
 function indexEntries(): Record<string, any> {
-  return JSON.parse(read(join(work, 'cache', 'index.json'))).entries;
+  return entriesAt(work);
 }
 function entryFor(entries: Record<string, any>, stage: string, profile = 'release') {
   const hit = Object.entries(entries).find(([, e]) => e.stage === stage && e.profile === profile);
@@ -80,6 +147,7 @@ incoming="$ALXNKO_SCENE_WORK"
 case "$stage" in
   build)
     cat source.txt > "$out"
+    if [ -f "mutate-build" ]; then printf 'mutated\\n' >> source.txt; fi
     ;;
   bake)
     { cat "$incoming/built.txt"; printf 'bake:%s:%s:%s:%s:%s\\n' "\${SCENE_PROFILE:-}" "\${SCENE_SETTING_SIZE:-}" "\${SCENE_SETTING_SAMPLES:-}" "\${SCENE_SETTING_DEVICE:-}" "$(cat bake.cfg)"; } > "$out"
@@ -151,7 +219,10 @@ esac
           { stage: 'export', paths: ['exported.txt'] },
           { stage: 'screens', paths: ['screens.txt'] },
         ],
-        outputs: ['out/scene', 'out/og.bin'],
+        outputs: [
+          { path: 'out/scene', mirror: false },
+          { path: 'out/og.bin', mirror: false },
+        ],
       },
       {
         name: 'verify',
@@ -171,7 +242,7 @@ esac
   };
   write(specPath, JSON.stringify(spec, null, 2));
 
-  // 1) first run: all misses, outputs cached + published
+  // 1) first run: all misses, outputs cached + published; directory mirror:false works
   clearLog();
   let r = run('release');
   assert.equal(r.status, 0, r.out);
@@ -181,14 +252,46 @@ esac
   assert.equal(Object.keys(indexEntries()).length, 6, 'six cache entries');
   const firstManifest = read(join(root, 'public', 'scene', 'manifest.json'));
   assert.ok(firstManifest.includes('asset-'));
+  assert.ok(!existsSync(join(work, 'out')), 'mirror:false directory output is not mirrored');
+  assert.ok(existsSync(join(work, 'baked.txt')), 'mirror:true file output is mirrored');
 
-  // 2) second run: all hits, no stage execution
+  // 2) second run: all hits, no stage execution, publish hit
   clearLog();
   r = run('release');
   assert.equal(r.status, 0, r.out);
   assert.deepEqual(calls(), [], 'second run executes no stage');
   for (const s of ['build', 'bake', 'export', 'screens', 'package', 'verify']) assertHit(r.out, s);
+  assert.match(r.out, /\[cache\] publish hit/);
   assert.equal(read(join(root, 'public', 'scene', 'manifest.json')), firstManifest);
+
+  // publish removes stale hashed files even when all stages hit
+  const stalePublic = join(root, 'public', 'scene', 'desk.deadbeef.glb');
+  write(stalePublic, 'stale\n');
+  r = run('release');
+  assert.equal(r.status, 0, r.out);
+  assert.ok(!existsSync(stalePublic), 'stale public artifact removed');
+  assert.match(r.out, /\[publish\] removed stale desk\.deadbeef\.glb/);
+
+  // stale temps from a killed run are cleaned after acquiring the lock
+  const staleDirs = [
+    join(work, 'cache', 'tmp', 'work-old-stage'),
+    join(work, 'cache', 'tmp', 'entry-old'),
+    join(work, 'cache', 'tmp', 'old-deadbeef'),
+    join(work, 'cache', 'tmp', 'scene-run-old'),
+    join(work, 'scene-run-old'),
+  ];
+  for (const dir of staleDirs) write(join(dir, 'leftover'), 'x\n');
+  const staleFiles = [
+    join(work, '.baked.txt.tmp-dead'),
+    join(work, 'cache', '.index-dead.tmp'),
+    join(root, 'public', 'scene', '.manifest.json.tmp-dead'),
+  ];
+  for (const file of staleFiles) write(file, 'x\n');
+  r = run('release');
+  assert.equal(r.status, 0, r.out);
+  for (const path of [...staleDirs, ...staleFiles]) {
+    assert.ok(!existsSync(path), `stale temp cleaned: ${path}`);
+  }
 
   // 3) source change invalidates build + downstream only, not screens
   write(join(root, 'source.txt'), 'source-v2\n');
@@ -202,8 +305,19 @@ esac
 
   // 4) corrupt one entry artifact + delete another entry: both rebuild
   let entries = indexEntries();
-  const bakeEntry = entryFor(entries, 'bake');
-  const screensEntry = entryFor(entries, 'screens');
+  const activeEntry = (stage: string, artifact: string, expected: string) => {
+    const hit = Object.entries(entries).find(
+      ([key, e]) =>
+        e.stage === stage &&
+        e.profile === 'release' &&
+        existsSync(join(work, 'cache', 'entries', key, 'files', artifact)) &&
+        read(join(work, 'cache', 'entries', key, 'files', artifact)) === expected,
+    );
+    assert.ok(hit, `active entry for ${stage}/${artifact}`);
+    return { key: hit[0], meta: hit[1] };
+  };
+  const bakeEntry = activeEntry('bake', 'baked.txt', read(join(work, 'baked.txt')));
+  const screensEntry = activeEntry('screens', 'screens.txt', read(join(work, 'screens.txt')));
   write(join(work, 'cache', 'entries', bakeEntry.key, 'files', 'baked.txt'), 'CORRUPT\n');
   rmSync(join(work, 'cache', 'entries', screensEntry.key), { recursive: true, force: true });
   clearLog();
@@ -248,6 +362,7 @@ esac
   r = run('preview');
   assert.notEqual(r.status, 0, 'bake failure must fail pipeline');
   assert.ok(calls().includes('bake'));
+  assert.ok(!r.out.includes('!! !!'), `single failure prefix: ${r.out}`);
   assert.equal(read(join(work, 'baked.txt')), goodBaked, 'previous mirrored artifact preserved');
   assert.equal(read(join(root, 'public', 'scene', 'manifest.json')), goodManifest, 'public preserved');
   const entriesAfterFailure = indexEntries();
@@ -264,6 +379,328 @@ esac
   assert.notEqual(r.status, 0, 'verify failure must fail pipeline');
   assert.ok(calls().includes('package') && calls().includes('verify'));
   assert.equal(read(join(root, 'public', 'scene', 'manifest.json')), goodManifest, 'public only published after verify');
+  rmSync(join(root, 'fail-verify'));
+
+  // 8) declared input changed during a stage run is rejected before publishing
+  const goodBuilt = read(join(work, 'built.txt'));
+  const entriesBeforeMutation = indexEntries();
+  write(join(root, 'source.txt'), 'source-v3\n');
+  write(join(root, 'mutate-build'), '');
+  clearLog();
+  r = run('release');
+  assert.notEqual(r.status, 0, 'input mutation during stage must fail pipeline');
+  assert.ok(calls().includes('build'));
+  assert.match(r.out, /inputs, tools, or upstream changed during run/);
+  assert.ok(!r.out.includes('!! !!'), `single failure prefix: ${r.out}`);
+  assert.equal(read(join(work, 'built.txt')), goodBuilt, 'mutated run did not mirror output');
+  assert.equal(Object.keys(indexEntries()).length, Object.keys(entriesBeforeMutation).length, 'mutated run stored no entry');
+  rmSync(join(root, 'mutate-build'));
+  r = run('release');
+  assert.equal(r.status, 0, r.out);
+  assert.ok(Object.keys(indexEntries()).length > Object.keys(entriesBeforeMutation).length, 'next run caches new key');
+  assert.equal(read(join(work, 'built.txt')), read(join(root, 'source.txt')));
+
+  // 9) lock wait: a concurrent run waits and reuses the first run's cache entry
+  {
+    const cRoot = join(tmp, 'concurrent-repo');
+    const cWork = join(tmp, 'concurrent-work');
+    const cSpec = join(tmp, 'concurrent-spec.json');
+    const cLog = join(tmp, 'concurrent-calls.log');
+    const marker = join(tmp, 'concurrent-started');
+    mkdirSync(cRoot, { recursive: true });
+    write(join(cRoot, 'source.txt'), 'v1\n');
+    write(
+      join(cRoot, 'slow.sh'),
+      `#!/bin/sh
+set -eu
+printf 'slow\\n' >> "$SCENE_CALL_LOG"
+touch "$SCENE_STARTED_MARKER"
+sleep 0.8
+cat source.txt > "$1"
+`,
+    );
+    chmodSync(join(cRoot, 'slow.sh'), 0o755);
+    write(
+      cSpec,
+      JSON.stringify({
+        profiles: { release: {} },
+        default_profile: 'release',
+        stages: [
+          {
+            name: 'slow',
+            command: ['sh', 'slow.sh', '{work}/out.txt'],
+            inputs: ['source.txt'],
+            tools: { sh: tool },
+            outputs: ['out.txt'],
+          },
+        ],
+      }),
+    );
+    const opts = { spec: cSpec, root: cRoot, work: cWork, log: cLog, env: { SCENE_STARTED_MARKER: marker } };
+    const first = runAsync('release', [], opts);
+    for (let i = 0; i < 100 && !existsSync(marker); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.ok(existsSync(marker), 'first run started its slow stage');
+    const second = runAsync('release', [], opts);
+    const [r1, r2] = await Promise.all([first, second]);
+    assert.equal(r1.status, 0, r1.out);
+    assert.equal(r2.status, 0, r2.out);
+    assert.match(r2.out, /waiting for another scene run \(lock\)/);
+    assertHit(r2.out, 'slow');
+    assert.deepEqual(read(cLog).split('\n').filter(Boolean), ['slow']);
+  }
+
+  // 10) env/profile overrides, --force, --no-cache, tool hash and stage env in keys
+  {
+    const eRoot = join(tmp, 'env-repo');
+    const eWork = join(tmp, 'env-work');
+    const eSpec = join(tmp, 'env-spec.json');
+    mkdirSync(eRoot, { recursive: true });
+    write(join(eRoot, 'source.txt'), 'env-v1\n');
+    const stubTool = join(eRoot, 'stub-tool.sh');
+    write(stubTool, "#!/bin/sh\nprintf 'stub-tool-v1\\n'\n");
+    chmodSync(stubTool, 0o755);
+    const envSpec = () => ({
+      profiles: {
+        preview: { bake_size: 1024, bake_samples: 64, device: 'GPU' },
+        release: { bake_size: 4096, bake_samples: 512, device: 'GPU' },
+      },
+      default_profile: 'release',
+      stages: [
+        {
+          name: 'one',
+          command: [
+            'sh',
+            '-c',
+            'printf "%s|%s|%s|%s|%s|%s\\n" "${SCENE_PROFILE:-}" "$SCENE_SETTING_BAKE_SIZE" "$SCENE_SETTING_BAKE_SAMPLES" "$SCENE_SETTING_DEVICE" "$MY_ENV" "$SCENE_SETTING_MY_SETTING" > "$1"',
+            'sh',
+            '{work}/out.txt',
+          ],
+          inputs: ['source.txt'],
+          settings: { my_setting: 's1' },
+          profile_settings: ['bake_size', 'bake_samples', 'device'],
+          env: { MY_ENV: 'env-v1' },
+          tools: { stub: [stubTool, '--version'] },
+          outputs: ['out.txt'],
+        },
+      ],
+    });
+    write(eSpec, JSON.stringify(envSpec(), null, 2));
+    const baseEnv = {
+      SCENE_PROFILE: 'preview',
+      SCENE_BAKE_SIZE: '123',
+      SCENE_BAKE_SAMPLES: '7',
+      SCENE_DEVICE: 'CPU',
+    };
+    const opts = { spec: eSpec, root: eRoot, work: eWork };
+    r = run(null, [], { ...opts, env: baseEnv });
+    assert.equal(r.status, 0, r.out);
+    assertMiss(r.out, 'one');
+    assert.equal(read(join(eWork, 'out.txt')), 'preview|123|7|CPU|env-v1|s1\n');
+    r = run(null, [], { ...opts, env: baseEnv });
+    assert.equal(r.status, 0, r.out);
+    assertHit(r.out, 'one');
+    assert.equal(Object.keys(entriesAt(eWork)).length, 1);
+    // profile env override changes settings/output and cache key
+    r = run(null, [], { ...opts, env: { ...baseEnv, SCENE_BAKE_SIZE: '124' } });
+    assert.equal(r.status, 0, r.out);
+    assertMiss(r.out, 'one');
+    assert.equal(read(join(eWork, 'out.txt')), 'preview|124|7|CPU|env-v1|s1\n');
+    assert.equal(Object.keys(entriesAt(eWork)).length, 2);
+    // --force reruns without adding entries
+    r = run('preview', ['--force'], { ...opts, env: { SCENE_BAKE_SIZE: '124', SCENE_BAKE_SAMPLES: '7', SCENE_DEVICE: 'CPU' } });
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /\[cache\] one miss .*\(forced\)/);
+    assert.equal(Object.keys(entriesAt(eWork)).length, 2);
+    // SCENE_FORCE=1 env works too
+    r = run('preview', [], { ...opts, env: { SCENE_BAKE_SIZE: '124', SCENE_BAKE_SAMPLES: '7', SCENE_DEVICE: 'CPU', SCENE_FORCE: '1' } });
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /\[cache\] one miss .*\(forced\)/);
+    // --no-cache and SCENE_NO_CACHE=1 bypass reads/writes
+    r = run('preview', ['--no-cache'], { ...opts, env: { SCENE_BAKE_SIZE: '124', SCENE_BAKE_SAMPLES: '7', SCENE_DEVICE: 'CPU' } });
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /\[cache\] one miss .*\(no-cache\)/);
+    assert.equal(Object.keys(entriesAt(eWork)).length, 2);
+    assert.ok(!existsSync(join(eWork, 'tmp')) || !existsSync(join(eWork, 'tmp', 'scene-run-old')));
+    r = run('preview', [], { ...opts, env: { SCENE_BAKE_SIZE: '124', SCENE_BAKE_SAMPLES: '7', SCENE_DEVICE: 'CPU', SCENE_NO_CACHE: '1' } });
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /\[cache\] one miss .*\(no-cache\)/);
+    assert.equal(Object.keys(entriesAt(eWork)).length, 2);
+    // changed executable with same version line changes key
+    write(stubTool, "#!/bin/sh\nprintf 'stub-tool-v1\\n# changed\\n'\n");
+    chmodSync(stubTool, 0o755);
+    r = run('preview', [], { ...opts, env: { SCENE_BAKE_SIZE: '124', SCENE_BAKE_SAMPLES: '7', SCENE_DEVICE: 'CPU' } });
+    assert.equal(r.status, 0, r.out);
+    assertMiss(r.out, 'one');
+    assert.equal(Object.keys(entriesAt(eWork)).length, 3);
+    // changed stage env changes key
+    const changed = envSpec();
+    changed.stages[0].env.MY_ENV = 'env-v2';
+    write(eSpec, JSON.stringify(changed, null, 2));
+    r = run('preview', [], { ...opts, env: { SCENE_BAKE_SIZE: '124', SCENE_BAKE_SAMPLES: '7', SCENE_DEVICE: 'CPU' } });
+    assert.equal(r.status, 0, r.out);
+    assertMiss(r.out, 'one');
+    assert.equal(read(join(eWork, 'out.txt')), 'preview|124|7|CPU|env-v2|s1\n');
+    assert.equal(Object.keys(entriesAt(eWork)).length, 4);
+  }
+
+  // 11) traversal, stage-name validation, and symlink rejection
+  {
+    const vRoot = join(tmp, 'valid-repo');
+    const vWork = join(tmp, 'valid-work');
+    const vSpec = join(tmp, 'valid-spec.json');
+    mkdirSync(vRoot, { recursive: true });
+    write(join(vRoot, 'source.txt'), 'ok\n');
+    const stage = (name = 'ok', extra: Record<string, any> = {}) => ({
+      name,
+      command: ['sh', '-c', 'true'],
+      outputs: ['out.txt'],
+      ...extra,
+    });
+    const base = { profiles: { release: {} }, default_profile: 'release' };
+    const cases: Array<[string, any, RegExp]> = [
+      ['traversal stage name', { ...base, stages: [stage('../evil')] }, /unsafe stage name/],
+      ['slash stage name', { ...base, stages: [stage('bad/name')] }, /unsafe stage name/],
+      ['duplicate stage names', { ...base, stages: [stage('dup'), stage('dup')] }, /duplicate stage name/],
+      ['dot input', { ...base, stages: [stage('ok', { inputs: ['.'] })] }, /unsafe relative path/],
+      ['parent input', { ...base, stages: [stage('ok', { inputs: ['../outside.txt'] })] }, /unsafe relative path/],
+      ['backslash input', { ...base, stages: [stage('ok', { inputs: ['a\\b'] })] }, /unsafe relative path/],
+      ['nul input', { ...base, stages: [stage('ok', { inputs: ['bad\u0000path'] })] }, /unsafe relative path/],
+      ['parent output', { ...base, stages: [stage('ok', { outputs: ['../escape'] })] }, /unsafe relative path/],
+      ['bad mirror', { ...base, stages: [stage('ok', { outputs: [{ path: 'out.txt', mirror: '..' }] })] }, /unsafe relative path/],
+      [
+        'parent publish scene',
+        {
+          ...base,
+          stages: [stage()],
+          publish: { stage: 'ok', scene_dir: 'scene', public_scene: '../pub' },
+        },
+        /unsafe relative path/,
+      ],
+    ];
+    for (const [label, badSpec, expected] of cases) {
+      write(vSpec, JSON.stringify(badSpec));
+      const bad = run('release', [], { spec: vSpec, root: vRoot, work: vWork });
+      assert.notEqual(bad.status, 0, label);
+      assert.match(bad.out, expected, `${label}: ${bad.out}`);
+    }
+
+    // symlinked cache artifact and symlinked entry directory are misses and replaced
+    const sRoot = join(tmp, 'symlink-repo');
+    const sWork = join(tmp, 'symlink-work');
+    const sSpec = join(tmp, 'symlink-spec.json');
+    mkdirSync(sRoot, { recursive: true });
+    write(join(sRoot, 'source.txt'), 'symlink-v1\n');
+    write(join(sRoot, 'copy.sh'), '#!/bin/sh\ncat source.txt > "$1"\n');
+    chmodSync(join(sRoot, 'copy.sh'), 0o755);
+    write(
+      sSpec,
+      JSON.stringify({
+        profiles: { release: {} },
+        default_profile: 'release',
+        stages: [
+          {
+            name: 'one',
+            command: ['sh', 'copy.sh', '{work}/out.txt'],
+            inputs: ['source.txt'],
+            tools: { sh: tool },
+            outputs: ['out.txt'],
+          },
+        ],
+      }),
+    );
+    const sOpts = { spec: sSpec, root: sRoot, work: sWork };
+    r = run('release', [], sOpts);
+    assert.equal(r.status, 0, r.out);
+    let sEntries = entriesAt(sWork);
+    const sKey = entryFor(sEntries, 'one').key;
+    const sEntry = join(sWork, 'cache', 'entries', sKey);
+    const sArtifact = join(sEntry, 'files', 'out.txt');
+    const external = join(tmp, 'external-out.txt');
+    write(external, read(sArtifact));
+    rmSync(sArtifact, { force: true });
+    symlinkSync(external, sArtifact);
+    r = run('release', [], sOpts);
+    assert.equal(r.status, 0, r.out);
+    assertMiss(r.out, 'one');
+    assert.match(r.out, /symlink artifact/);
+    assert.ok(!lstatSync(sArtifact).isSymbolicLink(), 'symlinked artifact replaced by regular file');
+    assert.equal(read(sArtifact), 'symlink-v1\n');
+
+    const extEntry = join(tmp, 'external-entry');
+    cpSync(sEntry, extEntry, { recursive: true });
+    rmSync(sEntry, { recursive: true, force: true });
+    symlinkSync(extEntry, sEntry, 'dir');
+    r = run('release', [], sOpts);
+    assert.equal(r.status, 0, r.out);
+    assertMiss(r.out, 'one');
+    assert.match(r.out, /symlink entry/);
+    assert.ok(!lstatSync(sEntry).isSymbolicLink(), 'symlinked entry directory replaced');
+    assert.equal(read(join(sEntry, 'files', 'out.txt')), 'symlink-v1\n');
+
+    // a stage emitting a symlinked declared output is rejected
+    const oRoot = join(tmp, 'outlink-repo');
+    const oWork = join(tmp, 'outlink-work');
+    const oSpec = join(tmp, 'outlink-spec.json');
+    mkdirSync(oRoot, { recursive: true });
+    write(
+      oSpec,
+      JSON.stringify({
+        profiles: { release: {} },
+        default_profile: 'release',
+        stages: [
+          {
+            name: 'evil',
+            command: ['sh', '-c', 'ln -s /etc/passwd "$1"', 'sh', '{work}/out.txt'],
+            tools: { sh: tool },
+            outputs: ['out.txt'],
+          },
+        ],
+      }),
+    );
+    r = run('release', [], { spec: oSpec, root: oRoot, work: oWork });
+    assert.notEqual(r.status, 0, 'symlink output must fail');
+    assert.match(r.out, /output is a symlink/);
+  }
+
+  // 12) finalize arg parsing and run.sh wrapper smoke
+  {
+    const py = spawnSync(
+      'python3',
+      [
+        '-c',
+        `import sys
+sys.path.insert(0, "scene")
+import finalize
+sys.argv = ["finalize.py"]
+assert finalize.parse_args() is None
+sys.argv = ["finalize.py", "--out", "/tmp/fin-out"]
+assert str(finalize.parse_args()) == "/tmp/fin-out"
+sys.argv = ["finalize.py", "--out=/tmp/fin-out2"]
+assert str(finalize.parse_args()) == "/tmp/fin-out2"
+sys.argv = ["finalize.py", "--bogus"]
+try:
+    finalize.parse_args()
+except SystemExit:
+    pass
+else:
+    raise AssertionError("unknown finalize arg accepted")
+print("finalize parse ok")
+`,
+      ],
+      { cwd: repo, encoding: 'utf8', timeout: 60000 },
+    );
+    assert.equal(py.status, 0, `${py.stdout}${py.stderr}`);
+    assert.match(py.stdout, /finalize parse ok/);
+    const help = spawnSync('bash', [join(repo, 'scene', 'run.sh'), '--help'], {
+      cwd: repo,
+      encoding: 'utf8',
+      timeout: 60000,
+    });
+    assert.equal(help.status, 0, `${help.stdout}${help.stderr}`);
+    assert.match(help.stdout, /--profile/);
+  }
 
   console.log(`scene cache tests passed (${Object.keys(indexEntries()).length} cache entries in temp fixture)`);
 } finally {

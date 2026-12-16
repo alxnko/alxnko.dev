@@ -1,11 +1,13 @@
 """Encode, content-hash and publish the scene outputs + write manifest.json.
 
-python3 scene/finalize.py      (plain python3 + ImageMagick + avifenc; no Blender)
+python3 scene/finalize.py [--out DIR]   (plain python3 + ImageMagick + avifenc; no Blender)
 
   public/scene/desk.<sha8>.glb
   public/scene/atlas-{day,night}-{2048,1024}.<sha8>.webp
   public/scene/poster-{day,night}-{1600,800}.<sha8>.{avif,webp}
   public/scene/manifest.json          public/og.png
+With --out DIR, writes the same staged tree under DIR/scene and DIR/og.png instead
+of public/, so the cache pipeline can publish it after the check stage passes.
 Budgets (plan Tasks 3-4) are enforced by stepping quality down; a miss is fatal.
 Stale hashed files in public/scene are removed.
 """

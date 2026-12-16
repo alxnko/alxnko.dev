@@ -15,6 +15,8 @@ Usage:
 
 Environment equivalents: SCENE_PROFILE, SCENE_FORCE=1, SCENE_NO_CACHE=1,
 SCENE_BAKE_SIZE, SCENE_BAKE_SAMPLES, SCENE_DEVICE.
+
+POSIX platforms only (Linux/macOS): uses fcntl.flock.
 """
 from __future__ import annotations
 
@@ -37,6 +39,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_SCHEMA = 1
 STALE_RE = re.compile(r"^(desk|atlas-.+|poster-.+)\.[0-9a-f]{8}\.(glb|webp|avif)$")
+STAGE_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
 DESK_PROFILES: dict[str, dict[str, Any]] = {
     "preview": {
@@ -123,10 +126,56 @@ def sha256_file(path: Path) -> str:
 
 
 def normalize_rel(value: str) -> str:
-    p = PurePosixPath(str(value))
-    if not str(value) or p.is_absolute() or any(part in ("", ".", "..") for part in p.parts):
+    raw = str(value)
+    if not raw or "\x00" in raw or "\\" in raw:
         raise PipelineError(f"unsafe relative path: {value!r}")
-    return p.as_posix()
+    parts = raw.split("/")
+    if raw.startswith("/") or any(part in ("", ".", "..") for part in parts):
+        raise PipelineError(f"unsafe relative path: {value!r}")
+    return PurePosixPath(*parts).as_posix()
+
+
+def validate_stage_name(name: str) -> str:
+    if not isinstance(name, str) or not STAGE_NAME_RE.fullmatch(name) or name in (".", ".."):
+        raise PipelineError(f"unsafe stage name: {name!r}")
+    return name
+
+
+def resolved_within(path: Path, root: Path, *, must_exist: bool = False) -> bool:
+    try:
+        candidate = path.resolve(strict=must_exist)
+        candidate.relative_to(root.resolve())
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def ensure_within(path: Path, root: Path, what: str, *, must_exist: bool = False) -> None:
+    if not resolved_within(path, root, must_exist=must_exist):
+        raise PipelineError(f"{what} escapes {root}: {path}")
+
+
+def ensure_no_symlink(path: Path, root: Path, what: str) -> None:
+    try:
+        rel = path.relative_to(root)
+    except ValueError as exc:
+        raise PipelineError(f"{what} escapes {root}: {path}") from exc
+    cur = root
+    for part in rel.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            raise PipelineError(f"{what} is a symlink: {path}")
+
+
+def remove_path(path: Path) -> None:
+    if path.is_symlink() or path.is_file():
+        path.unlink(missing_ok=True)
+    elif path.is_dir():
+        shutil.rmtree(path, ignore_errors=True)
+
+
+def is_atomic_tmp_name(name: str) -> bool:
+    return name.startswith(".") and (".tmp-" in name or name.endswith(".tmp"))
 
 
 def canonical_json(value: Any) -> str:
@@ -176,13 +225,25 @@ def load_spec_file(path: Path) -> dict[str, Any]:
 
 def normalize_spec(raw: dict[str, Any]) -> dict[str, Any]:
     stages: list[Stage] = []
+    seen: set[str] = set()
     for item in raw.get("stages", []):
+        name = validate_stage_name(item["name"])
+        if name in seen:
+            raise PipelineError(f"duplicate stage name: {name!r}")
+        seen.add(name)
         outputs = []
         for out in item.get("outputs", []):
             if isinstance(out, str):
+                normalize_rel(out)
                 outputs.append(Output(out, True))
             elif isinstance(out, dict):
-                outputs.append(Output(out["path"], out.get("mirror", True)))
+                normalize_rel(str(out["path"]))
+                mirror = out.get("mirror", True)
+                if isinstance(mirror, str):
+                    normalize_rel(mirror)
+                elif not isinstance(mirror, bool):
+                    raise PipelineError(f"bad output mirror: {mirror!r}")
+                outputs.append(Output(out["path"], mirror))
             else:
                 raise PipelineError(f"bad output spec: {out!r}")
         upstream = []
@@ -190,12 +251,18 @@ def normalize_spec(raw: dict[str, Any]) -> dict[str, Any]:
             if isinstance(dep, str):
                 upstream.append(Upstream(dep, []))
             else:
-                upstream.append(Upstream(dep["stage"], list(dep.get("paths", []))))
+                paths = [str(p) for p in dep.get("paths", [])]
+                for rel in paths:
+                    normalize_rel(rel)
+                upstream.append(Upstream(dep["stage"], paths))
+        inputs = [str(x) for x in item.get("inputs", [])]
+        for rel in inputs:
+            normalize_rel(rel)
         stages.append(
             Stage(
-                name=item["name"],
+                name=name,
                 command=[str(x) for x in item["command"]],
-                inputs=[str(x) for x in item.get("inputs", [])],
+                inputs=inputs,
                 settings=dict(item.get("settings", {})),
                 profile_settings=[str(x) for x in item.get("profile_settings", [])],
                 tools={str(k): [str(x) for x in v] for k, v in item.get("tools", {}).items()},
@@ -204,11 +271,16 @@ def normalize_spec(raw: dict[str, Any]) -> dict[str, Any]:
                 env={str(k): str(v) for k, v in item.get("env", {}).items()},
             )
         )
+    publish = raw.get("publish")
+    if isinstance(publish, dict):
+        for key in ("scene_dir", "og", "public_scene", "public_og"):
+            if publish.get(key):
+                normalize_rel(str(publish[key]))
     return {
         "profiles": raw.get("profiles", {}),
         "default_profile": raw.get("default_profile", "release"),
         "stages": stages,
-        "publish": raw.get("publish"),
+        "publish": publish,
     }
 
 
@@ -387,30 +459,27 @@ def build_desk_pipeline(profile_name: str, cfg: dict[str, Any]) -> dict[str, Any
     }
 
 
-_TOOL_VERSION_CACHE: dict[tuple[str, tuple[str, ...], str], str] = {}
-
-
 def resolve_tool_version(name: str, argv: list[str], root: Path) -> str:
-    key = (name, tuple(argv), str(root))
-    if key in _TOOL_VERSION_CACHE:
-        return _TOOL_VERSION_CACHE[key]
-    value = ""
+    version = ""
     try:
         cp = subprocess.run(argv, cwd=root, capture_output=True, text=True, timeout=30)
         text = (cp.stdout or "") + (cp.stderr or "")
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
         if cp.returncode == 0 and lines:
-            value = lines[0]
+            version = lines[0]
     except Exception:  # noqa: BLE001 - tool version is diagnostic/key input
-        value = ""
-    if not value:
-        exe = shutil.which(argv[0]) if argv else None
-        if exe:
-            value = f"sha256:{sha256_file(Path(exe))}"
-        else:
-            value = f"missing:{argv[0] if argv else name}"
-    _TOOL_VERSION_CACHE[key] = value
-    return value
+        version = ""
+    exe = shutil.which(argv[0]) if argv else None
+    if exe:
+        try:
+            digest = sha256_file(Path(exe).resolve())
+        except OSError:
+            digest = "unreadable"
+        suffix = f"exe-sha256:{digest}"
+        return f"{version}; {suffix}" if version else suffix
+    if version:
+        return version
+    return f"missing:{argv[0] if argv else name}"
 
 
 class Pipeline:
@@ -438,14 +507,18 @@ class Pipeline:
         self.cache_tmp = self.cache_root / "tmp"
         self.results: dict[str, StageResult] = {}
         self.ephemeral_root: Path | None = None
+        seen: set[str] = set()
+        for stage in stages:
+            validate_stage_name(stage.name)
+            if stage.name in seen:
+                raise PipelineError(f"duplicate stage name: {stage.name!r}")
+            seen.add(stage.name)
 
     def run(self) -> int:
         self.work.mkdir(parents=True, exist_ok=True)
         (self.work / "logs").mkdir(parents=True, exist_ok=True)
         self.entries_dir.mkdir(parents=True, exist_ok=True)
         self.cache_tmp.mkdir(parents=True, exist_ok=True)
-        if self.no_cache:
-            self.ephemeral_root = Path(tempfile.mkdtemp(prefix="scene-run-", dir=str(self.work / "tmp" if (self.work / "tmp").exists() else self.work)))
         lock_path = self.work / "cache.lock"
         with lock_path.open("w") as lockf:
             try:
@@ -453,6 +526,10 @@ class Pipeline:
             except BlockingIOError:
                 print("[cache] waiting for another scene run (lock)", flush=True)
                 fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
+            self.cleanup_stale_temps()
+            if self.no_cache:
+                parent = self.work / "tmp" if (self.work / "tmp").is_dir() else self.work
+                self.ephemeral_root = Path(tempfile.mkdtemp(prefix="scene-run-", dir=str(parent)))
             try:
                 for stage in self.stages:
                     result = self.process_stage(stage)
@@ -463,7 +540,39 @@ class Pipeline:
                 return 0
             finally:
                 if self.ephemeral_root:
-                    shutil.rmtree(self.ephemeral_root, ignore_errors=True)
+                    remove_path(self.ephemeral_root)
+
+    def cleanup_stale_temps(self) -> None:
+        # Runs under the lock: any temp dirs/files left here belong to dead runs.
+        if self.cache_tmp.is_dir():
+            for child in list(self.cache_tmp.iterdir()):
+                remove_path(child)
+        if self.cache_root.is_dir():
+            for child in list(self.cache_root.iterdir()):
+                if child.is_file() and child.name.startswith(".index-") and child.name.endswith(".tmp"):
+                    child.unlink(missing_ok=True)
+        for parent in (self.work, self.work / "tmp"):
+            if parent.is_dir():
+                for child in list(parent.iterdir()):
+                    if child.name.startswith("scene-run-"):
+                        remove_path(child)
+        for dirpath, dirnames, filenames in os.walk(self.work, topdown=True, followlinks=False):
+            dp = Path(dirpath)
+            if dp == self.work:
+                dirnames[:] = [d for d in dirnames if d != "cache"]
+            for name in filenames:
+                if is_atomic_tmp_name(name):
+                    (dp / name).unlink(missing_ok=True)
+        if self.publish_cfg:
+            public_dirs = {self.root / "public"}
+            for key in ("public_scene",):
+                if self.publish_cfg.get(key):
+                    public_dirs.add(self.root / normalize_rel(str(self.publish_cfg[key])))
+            for directory in public_dirs:
+                if not directory.is_symlink() and directory.is_dir():
+                    for child in list(directory.iterdir()):
+                        if child.is_file() and is_atomic_tmp_name(child.name):
+                            child.unlink(missing_ok=True)
 
     def stage_settings(self, stage: Stage) -> dict[str, Any]:
         settings = dict(stage.settings)
@@ -479,6 +588,10 @@ class Pipeline:
         for rel in stage.inputs:
             norm = normalize_rel(rel)
             path = self.root / norm
+            if not path.exists():
+                raise PipelineError(f"stage {stage.name}: missing input {rel}")
+            if not resolved_within(path, self.root, must_exist=True):
+                raise PipelineError(f"stage {stage.name}: input escapes root {rel}")
             if not path.is_file():
                 raise PipelineError(f"stage {stage.name}: missing input {rel}")
             inputs[norm] = sha256_file(path)
@@ -488,13 +601,19 @@ class Pipeline:
                 raise PipelineError(f"stage {stage.name}: upstream {dep.stage} has not run")
             dep_res = self.results[dep.stage]
             for rel in self.expand_upstream(dep_res, dep):
-                upstream[f"{dep.stage}:{rel}"] = dep_res.files[rel]
+                artifact = dep_res.file(rel)
+                if artifact.is_symlink():
+                    raise PipelineError(f"stage {stage.name}: symlink upstream artifact {dep.stage}:{rel}")
+                if not resolved_within(artifact, dep_res.dir, must_exist=True) or not artifact.is_file():
+                    raise PipelineError(f"stage {stage.name}: missing upstream artifact {dep.stage}:{rel}")
+                upstream[f"{dep.stage}:{rel}"] = sha256_file(artifact)
         tools = {name: resolve_tool_version(name, argv, self.root) for name, argv in stage.tools.items()}
         key_info = {
             "cache_schema": CACHE_SCHEMA,
             "stage": stage.name,
             "profile": self.profile_name,
             "settings": settings,
+            "env": dict(sorted(stage.env.items())),
             "inputs": inputs,
             "upstream": upstream,
             "tools": tools,
@@ -523,9 +642,13 @@ class Pipeline:
 
     def load_cache_entry(self, stage: Stage, key: str) -> tuple[StageResult | None, str]:
         entry_dir = self.entries_dir / key
+        if entry_dir.is_symlink():
+            return None, "symlink entry"
         meta_path = entry_dir / "entry.json"
-        if not entry_dir.is_dir() or not meta_path.is_file():
+        if not entry_dir.is_dir() or meta_path.is_symlink() or not meta_path.is_file():
             return None, "missing"
+        if not resolved_within(entry_dir, self.entries_dir, must_exist=True):
+            return None, "entry escapes cache"
         try:
             meta = json.loads(meta_path.read_text())
         except Exception as exc:  # noqa: BLE001
@@ -549,8 +672,16 @@ class Pipeline:
             path = entry_dir / "files" / rel
             if not isinstance(expected_sha, str) or not isinstance(expected_size, int):
                 return None, "corrupt manifest"
+            try:
+                ensure_no_symlink(path, entry_dir, "cache artifact")
+            except PipelineError:
+                return None, f"symlink artifact {rel}"
+            if not resolved_within(path, entry_dir, must_exist=False):
+                return None, f"artifact escapes entry {rel}"
             if not path.is_file():
                 return None, f"missing artifact {rel}"
+            if not resolved_within(path, entry_dir, must_exist=True):
+                return None, f"artifact escapes entry {rel}"
             if path.stat().st_size != expected_size:
                 return None, f"size mismatch {rel}"
             actual = sha256_file(path)
@@ -584,7 +715,7 @@ class Pipeline:
         # .blend file path, so reusing this directory keeps build/bake bytes stable
         # across forced rebuilds; publish paths still use unique temp directories.
         sandbox = self.cache_tmp / f"work-{stage.name}"
-        shutil.rmtree(sandbox, ignore_errors=True)
+        remove_path(sandbox)
         sandbox.mkdir(parents=True, exist_ok=True)
         log_path = self.work / "logs" / f"{stage.name}.log"
         try:
@@ -627,13 +758,18 @@ class Pipeline:
             if proc is None or proc.returncode != 0:
                 print(tail_lines(log_text, 40))
                 if proc is None:
-                    raise StageFailed(f"!! {stage.name} failed to start (log: {log_path})")
-                raise StageFailed(f"!! {stage.name} failed (log: {log_path})")
+                    raise StageFailed(f"{stage.name} failed to start (log: {log_path})")
+                raise StageFailed(f"{stage.name} failed (log: {log_path})")
             if "Traceback (most recent call last)" in log_text:
                 print(tail_lines(log_text, 30))
-                raise StageFailed(f"!! {stage.name} raised (log: {log_path})")
+                raise StageFailed(f"{stage.name} raised (log: {log_path})")
             emit_filtered_log(log_text)
             files, mirror_map, sizes = self.collect_outputs(stage, sandbox)
+            recheck_key, recheck_info = self.stage_key(stage)
+            if recheck_key != key or canonical_json(recheck_info) != canonical_json(key_info):
+                raise PipelineError(
+                    f"{stage.name}: inputs, tools, or upstream changed during run; output not published"
+                )
             if self.no_cache:
                 assert self.ephemeral_root is not None
                 result_dir = self.ephemeral_root / stage.name
@@ -659,7 +795,7 @@ class Pipeline:
                 return StageResult(result_dir, shas, sizes, meta)
             return self.publish_cache_entry(stage, key, key_info, sandbox, files, sizes, mirror_map)
         finally:
-            shutil.rmtree(sandbox, ignore_errors=True)
+            remove_path(sandbox)
 
     def collect_outputs(self, stage: Stage, sandbox: Path) -> tuple[dict[str, Path], dict[str, str | None], dict[str, int]]:
         files: dict[str, Path] = {}
@@ -668,12 +804,21 @@ class Pipeline:
         for out in stage.outputs:
             rel = normalize_rel(out.path)
             src = sandbox / rel
+            if src.is_symlink():
+                raise StageFailed(f"{stage.name} output is a symlink: {rel}")
             if not src.exists():
-                raise StageFailed(f"!! {stage.name} finished without declared output {rel}")
+                raise StageFailed(f"{stage.name} finished without declared output {rel}")
             if src.is_dir():
-                expanded = [p for p in sorted(src.rglob("*")) if p.is_file()]
+                expanded: list[Path] = []
+                for path in sorted(src.rglob("*")):
+                    if path.is_symlink():
+                        raise StageFailed(f"{stage.name} output contains a symlink: {path.relative_to(sandbox).as_posix()}")
+                    if path.is_file():
+                        if not resolved_within(path, sandbox, must_exist=True):
+                            raise StageFailed(f"{stage.name} output escapes sandbox: {path.relative_to(sandbox).as_posix()}")
+                        expanded.append(path)
                 if not expanded:
-                    raise StageFailed(f"!! {stage.name} produced empty output directory {rel}")
+                    raise StageFailed(f"{stage.name} produced empty output directory {rel}")
                 for path in expanded:
                     file_rel = path.relative_to(sandbox).as_posix()
                     files[file_rel] = path
@@ -687,6 +832,8 @@ class Pipeline:
                         inner = path.relative_to(src).as_posix()
                         mirror_map[file_rel] = (PurePosixPath(base) / inner).as_posix()
             elif src.is_file():
+                if not resolved_within(src, sandbox, must_exist=True):
+                    raise StageFailed(f"{stage.name} output escapes sandbox: {rel}")
                 files[rel] = src
                 sizes[rel] = src.stat().st_size
                 if out.mirror is False:
@@ -696,7 +843,7 @@ class Pipeline:
                 else:
                     mirror_map[rel] = normalize_rel(str(out.mirror))
             else:
-                raise StageFailed(f"!! {stage.name} output is not a file or directory: {rel}")
+                raise StageFailed(f"{stage.name} output is not a file or directory: {rel}")
         return files, mirror_map, sizes
 
     def publish_cache_entry(
@@ -748,22 +895,24 @@ class Pipeline:
                     os.replace(trash, final)
                 raise
             if trash is not None:
-                shutil.rmtree(trash, ignore_errors=True)
+                remove_path(trash)
             self.update_index()
             result_sizes = {item["path"]: item["size"] for item in outputs_meta}
             result = StageResult(final, shas, result_sizes, meta)
             result.mirror_map = mirror_map  # type: ignore[attr-defined]
             return result
         finally:
-            if tmp_entry.exists():
-                shutil.rmtree(tmp_entry, ignore_errors=True)
+            if tmp_entry.exists() or tmp_entry.is_symlink():
+                remove_path(tmp_entry)
 
     def update_index(self) -> None:
         entries: dict[str, Any] = {}
         if self.entries_dir.is_dir():
             for d in sorted(self.entries_dir.iterdir()):
+                if d.is_symlink() or not d.is_dir():
+                    continue
                 mp = d / "entry.json"
-                if not mp.is_file():
+                if mp.is_symlink() or not mp.is_file():
                     continue
                 try:
                     meta = json.loads(mp.read_text())
@@ -807,6 +956,7 @@ class Pipeline:
             if dest_rel is None or rel not in result.files:
                 continue
             dest = self.work / dest_rel
+            ensure_within(dest, self.work, "mirror destination")
             src = result.file(rel)
             if same_file_bytes(dest, src):
                 continue
@@ -821,21 +971,33 @@ class Pipeline:
         res = self.results[stage_name]
         scene_rel = normalize_rel(cfg.get("scene_dir", "scene"))
         scene_src = res.dir / "files" / scene_rel
-        if not scene_src.is_dir():
+        if scene_src.is_symlink() or not scene_src.is_dir():
             raise PipelineError(f"publish source directory missing: {scene_rel}")
+        ensure_no_symlink(scene_src, res.dir, "publish source")
         staged: dict[str, Path] = {}
         for path in sorted(scene_src.rglob("*")):
+            if path.is_symlink():
+                raise PipelineError(f"publish source contains a symlink: {path.relative_to(scene_src).as_posix()}")
             if path.is_file():
+                if not resolved_within(path, scene_src, must_exist=True):
+                    raise PipelineError(f"publish source escapes staging: {path.relative_to(scene_src).as_posix()}")
                 staged[path.relative_to(scene_src).as_posix()] = path
         if "manifest.json" not in staged:
             raise PipelineError("finalize staging has no manifest.json")
         public_scene = self.root / normalize_rel(cfg.get("public_scene", "public/scene"))
         public_scene.mkdir(parents=True, exist_ok=True)
+        ensure_within(public_scene, self.root, "public scene destination", must_exist=True)
         og_rel = cfg.get("og")
         og_src = res.dir / "files" / normalize_rel(og_rel) if og_rel else None
         public_og = self.root / normalize_rel(cfg["public_og"]) if cfg.get("public_og") else None
-        if og_src is not None and not og_src.is_file():
-            raise PipelineError(f"publish og missing: {og_rel}")
+        if og_src is not None:
+            if og_src.is_symlink() or not og_src.is_file():
+                raise PipelineError(f"publish og missing: {og_rel}")
+            ensure_no_symlink(og_src, res.dir, "publish og")
+            if not resolved_within(og_src, res.dir, must_exist=True):
+                raise PipelineError(f"publish og escapes staging: {og_rel}")
+        if public_og is not None:
+            ensure_within(public_og, self.root, "public og destination")
 
         stale = [
             f for f in sorted(public_scene.iterdir())
@@ -854,6 +1016,7 @@ class Pipeline:
             if rel == "manifest.json":
                 continue
             dst = public_scene / rel
+            ensure_within(dst, public_scene, "public scene file")
             if same_file_bytes(dst, src):
                 continue
             atomic_copy(src, dst)

@@ -52,8 +52,8 @@ SCENE_PROFILE=preview bun run scene   # fast incremental preview (1024 px, 64 sa
 bun run test:scene-cache         # fast stub-command cache tests (no Blender)
 ```
 
-- **Requirements:** Blender 5.2 (OptiX/CUDA when available), ImageMagick 7, avifenc and
-  oidnDenoise.
+- **Requirements:** Linux/macOS, Blender 5.2 (OptiX/CUDA when available), ImageMagick 7,
+  avifenc and oidnDenoise.
 - **Outputs:** the pipeline writes `public/scene/*` (glb, atlases, manifest) plus the
   posters and `public/og.png`. Work files and the content-addressed stage cache live under
   `/var/tmp/alxnko-scene` (`ALXNKO_SCENE_WORK`); unchanged stages are skipped with
