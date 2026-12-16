@@ -8,9 +8,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  LB_BIN, LB_SRC, clamp01, decodeBake, errorStats, faceNormal, lbRawOcclusion, lbTexelRadiance,
-  lbUvAtBary, neutralTriAttributes, readLbscene, readPfm, requireLightbakerBin, requireLightbakerSrc,
-  sampleArray, sampleCyclesPfm, sha256File, writePfm, writePpm, type Rgb, type Vec3,
+  LB_BIN, LB_SRC, clamp01, companionPassErrorsMatch, decodeBake, errorStats, faceNormal, lbGeometryWarningsMatch,
+  lbRawOcclusion, lbTexelRadiance, lbUvAtBary, metricsErrorsFinite, neutralTriAttributes, parseLbLog,
+  readLbscene, readPfm, requireLightbakerBin, requireLightbakerSrc, sampleArray, sampleCyclesPfm, sha256File,
+  writePfm, writePpm, type Rgb, type Vec3,
 } from './lib.ts';
 
 const argList = process.argv.slice(2);
@@ -63,6 +64,9 @@ function runChecked(cmd: string[], logPath?: string, env?: Record<string, string
     cwd: repoRoot, env: { ...process.env, ...env }, maxBuffer: 256 * 1024 * 1024, encoding: 'utf8',
   });
   if (logPath) { mkdirSync(resolve(logPath, '..'), { recursive: true }); writeFileSync(logPath, (res.stdout ?? '') + (res.stderr ?? '')); }
+  if (res.error && !allowFail) {
+    throw new Error(`command failed to start (${cmd[0]}): ${res.error.message}`);
+  }
   if (res.status !== 0 && !allowFail) {
     throw new Error(`command failed (${res.status}): ${cmd.join(' ')}\n${(res.stderr ?? '').slice(-3000)}`);
   }
@@ -82,25 +86,6 @@ function measure(cmd: string[], logPath: string, env?: Record<string, string>) {
 }
 
 function variantSuffix(v: Variant) { return v === 'full' ? '' : `-${v}`; }
-
-function parseLbLog(log: string) {
-  const gpu = log.split('\n').find((l) => l.startsWith('GPU:')) ?? '';
-  const head = log.match(/(\d+) triangles, (\d+) charts in (\d+) tiles, atlas (\d+)x(\d+)/);
-  const charts = log.match(/charts baked: (\d+), without a texel: (\d+), all inside solids: (\d+)/);
-  const tiles = log.match(/(\d+) of (\d+) tiles baked, ([\d.]+) s/);
-  return {
-    gpu,
-    triangles: head ? Number(head[1]) : null,
-    charts: head ? Number(head[2]) : null,
-    tiles: head ? Number(head[3]) : null,
-    atlas: head ? `${head[4]}x${head[5]}` : null,
-    chartsWithoutTexels: charts ? Number(charts[2]) : null,
-    chartsAllInsideSolids: charts ? Number(charts[3]) : null,
-    tilesBaked: tiles ? `${tiles[1]}/${tiles[2]}` : null,
-    bakeSecondsLog: tiles ? Number(tiles[3]) : null,
-    warnings: log.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('warning:')),
-  };
-}
 
 const config = {
   neutralPath, neutralSha256: sha256File(neutralPath), neutralBytes: readFileSync(neutralPath).byteLength,
@@ -297,7 +282,6 @@ async function metricsForRig(rig: string, run: any) {
   const cyPfm = {
     fullDiffuse: readPfm(cy.full.result.passes.diffuse.file),
     roomDiffuse: readPfm(cy.room.result.passes.diffuse.file),
-    wallDiffuse: readPfm(cy.wall.result.passes.diffuse.file),
     roomAo: readPfm(cy.room.result.passes.ao.file),
     passes: Object.fromEntries(['color', 'pos', 'nrm', 'flag'].map((p) => [p, readPfm(cy.room.result.passes[p].file)])),
   } as any;
@@ -372,8 +356,8 @@ async function metricsForRig(rig: string, run: any) {
     const cyPpm = join(outDir, `cycles-${nodeName}-${material}.ppm`);
     writePpm(lbPpm, toDisplay(lbMap), W, H);
     writePpm(cyPpm, toDisplay(cyMap), W, H);
-    spawnSync('magick', [lbPpm, join(outDir, `lb-${nodeName}-${material}.png`)], { encoding: 'utf8' });
-    spawnSync('magick', [cyPpm, join(outDir, `cycles-${nodeName}-${material}.png`)], { encoding: 'utf8' });
+    runChecked(['magick', lbPpm, join(outDir, `lb-${nodeName}-${material}.png`)]);
+    runChecked(['magick', cyPpm, join(outDir, `cycles-${nodeName}-${material}.png`)]);
     return {
       pixels: lbArr.length, width: W, height: H,
       error: errorStats(lbArr, cyArr),
@@ -396,7 +380,7 @@ async function metricsForRig(rig: string, run: any) {
       return true;
     });
 
-  // raw dual-bake decal ratio on both production decals
+  // raw dual-bake decal ratio (full / room) on both production decals
   function sampleDecal(nodeName: string) {
     const node = nodeByName.get(nodeName);
     if (!node?.decal) return null;
@@ -487,7 +471,7 @@ const checks = {
   neutralAllReceiversHaveUv0: allReceiversHaveUv0,
   shadowWallIsReceiver: !!shadowWallNeutral?.receiver && shadowWallNeutral?.kind === 'decal',
   shadowWallInCyclesRoomTargets: runCycles
-    ? rigs.every((r) => (rigRuns[r].cycles.room.result.receiverTargets ?? []).includes('shadow_wall')) : null,
+    ? rigs.every((r) => variants.every((v) => (rigRuns[r].cycles[v].result.receiverTargets ?? []).includes('shadow_wall'))) : null,
   shadowWallInLightbakerRoomAnalyze: rigs.every((r) => {
     const d = analyzeByRig[r].decal?.decals?.shadow_wall;
     return !!d && d.texels > 0 && d.axesGltf === 'xy' && d.den === 'wall' && d.extendDown === true;
@@ -502,30 +486,10 @@ const checks = {
     const c = analyzeByRig[r].validity?.coverage;
     return Number.isFinite(c) && c > 0.2 && c < 0.95;
   }),
-  lightbakerWarningsRecorded: rigs.every((r) => variants.every((v) => Array.isArray(rigRuns[r].variants[v].log.warnings))),
+  lightbakerWarningsRecorded: rigs.every((r) => variants.every((v) => lbGeometryWarningsMatch(rigRuns[r].variants[v].log, v))),
   lightbakerGpuAdapterStable: rigs.every((r) => variants.every((v) => String(rigRuns[r].variants[v].log.gpu).startsWith('GPU:'))),
-  metricsFinite: rigs.every((r) => {
-    const m = results[r].metrics;
-    if (!m) return true;
-    const errs = [m.surfaces.floor?.error, m.surfaces.wall?.error, m.surfaces.floor?.aoError, m.surfaces.wall?.aoError,
-      m.decals.shadow_floor?.error, m.decals.shadow_wall?.error];
-    return errs.every((e: any) => !e || ['mae', 'rmse', 'lumMae', 'lumP95'].every((k) => Number.isFinite(e[k])));
-  }),
-  companionPassesMatch: rigs.every((r) => {
-    const m = results[r].metrics;
-    if (!m) return true;
-    for (const s of [m.surfaces.floor, m.surfaces.wall]) {
-      if (!s) continue;
-      for (const p of ['color', 'pos', 'nrm', 'flag'] as const) {
-        const e = s.companionPassErrors[p];
-        // Multi-triangle production receivers have internal atlas chart seams; a few bilinear
-        // samples at the grid alignments can cross a seam, so allow a small aggregate tolerance.
-        const tol = p === 'pos' ? 5e-3 : 1e-2;
-        if (e.mae > tol) return false;
-      }
-    }
-    return true;
-  }),
+  metricsFinite: rigs.every((r) => (!runCycles ? true : metricsErrorsFinite(results[r].metrics))),
+  companionPassesMatch: rigs.every((r) => (!runCycles ? true : companionPassErrorsMatch(results[r].metrics))),
 };
 
 // ------------------------------------------------------------------ reference production assets
@@ -560,7 +524,7 @@ const report = {
     'Lightbaker area/point lights are emissive quads/cubes (light panels in manifests) vs native Cycles AREA/POINT lights.',
     'decal ratio metrics are raw full/room ratios before eps/blur/ramp/fade (no Cycles post-processed decal reference); companion decal output uses Lightbaker dual/triple-bake plus production-style two-decal floor/wall den, extend_down, blur, ramp and elliptic fade.',
     'Cycles AO is 128 samples (matching AO_SAMPLES) at the configured resolution; Lightbaker aoRays=128. Cycles AO model is not identical to Lightbaker cosine-weighted occlusion and its aoStrength inversion.',
-    'Cycles reference variant full bakes all receivers (including static) while production passes["with"] targets rig_objs+decals; the room/wall variants match production room_objs+decals targets and wall legcol stripping; raw decal ratio uses the with/full and room/wall decal values.',
+    'Cycles reference variant full bakes all receivers (including static) while production passes["with"] targets rig_objs+decals; the room/wall variants match production room_objs+decals targets and wall legcol stripping; raw decal ratio compares full and room decal values (not the wall bake or production with/wall passes).',
   ],
 };
 writeFileSync(join(workDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');

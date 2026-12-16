@@ -174,13 +174,15 @@ function resolveScene() {
           triangles = kept.length;
         }
       }
-      if (triangles > 0) meshes.push({
-        name, node: node.name, material: prim.material, kind: node.kind,
-        positions: new Float32Array(positions),
-        triangles,
-        uvw, room, group,
-      });
-      (meshes[meshes.length - 1] as any).materialIndex = mat;
+      if (triangles > 0) {
+        meshes.push({
+          name, node: node.name, material: prim.material, kind: node.kind,
+          positions: new Float32Array(positions),
+          triangles,
+          uvw, room, group,
+        });
+        (meshes[meshes.length - 1] as any).materialIndex = mat;
+      }
     }
   }
 

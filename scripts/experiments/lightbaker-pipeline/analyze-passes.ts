@@ -12,7 +12,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  clamp01, decodeBake, extendDownRatios, faceNormal, lbRawOcclusion, lbTexelRadiance, neutralTriAttributes, rasterCharts,
+  clamp01, decodeBake, decalDenominator, decalRampFlags, extendDownRatios, faceNormal, lbRawOcclusion, lbTexelRadiance, neutralTriAttributes, rasterCharts,
   readLbscene, sampleArray, writePfm, writePpm, type Rgb, type Vec3,
 } from './lib.ts';
 
@@ -196,8 +196,6 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
     const s = vals.slice().sort((a, b) => a - b);
     return s[Math.floor(s.length / 2)]!;
   };
-  const decalNodes = new Map<string, any>();
-  for (const node of neutral.nodes) if (node.kind === 'decal') decalNodes.set(node.name, node);
   const decalSummaries: Record<string, any> = {};
   const allRaw: number[] = [];
   let maxDark = 0, sumDark = 0, nDec = 0;
@@ -210,8 +208,7 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
     const axes = d.axesGltf ?? (d.axes === 'xy' ? 'xz' : 'xy');
     // rectGltf flips the Blender y axis for floor decals (xy -> gltf xz), so the original
     // ramp flags (a0,a1,b0,b1) swap their last two entries to stay on the same borders.
-    const rampFlags = d.axes === 'xy' && axes === 'xz'
-      ? [d.ramp[0], d.ramp[1], d.ramp[3], d.ramp[2]] : d.ramp;
+    const rampFlags = decalRampFlags(d.axes, axes, d.ramp);
     const nodeHits = hits.filter((h) => manifest.meshes[h.mesh]?.node === node.name);
     const entries: { h: any; ratio: number; world: Vec3; den: number; mw: number }[] = [];
     for (const h of nodeHits) {
@@ -228,7 +225,7 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
       const mw = (lw[0] + lw[1] + lw[2]) / 3;
       const mwo = (lwo[0] + lwo[1] + lwo[2]) / 3;
       const mwall = (lwall[0] + lwall[1] + lwall[2]) / 3;
-      const den = axes === 'xy' ? mwall : mwo;
+      const den = decalDenominator(axes, mwo, mwall);
       entries.push({ h, ratio: 0, world: h.world, den, mw });
     }
     if (!entries.length) continue;

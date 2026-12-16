@@ -437,3 +437,107 @@ export function extendDownRatios(samples: DecalTexelSample[], extZ: number, zSrc
     s.ratio = prof[b]!;
   }
 }
+
+// ------------------------------------------------------------------ production parity checks
+
+export type LbVariant = 'full' | 'room' | 'wall';
+
+export interface LbLogSummary {
+  gpu: string;
+  triangles: number | null;
+  charts: number | null;
+  tiles: number | null;
+  atlas: string | null;
+  chartsWithoutTexels: number | null;
+  chartsAllInsideSolids: number | null;
+  tilesBaked: string | null;
+  bakeSecondsLog: number | null;
+  warnings: string[];
+}
+
+export function parseLbLog(log: string): LbLogSummary {
+  const gpu = log.split('\n').find((l) => l.startsWith('GPU:')) ?? '';
+  const head = log.match(/(\d+) triangles, (\d+) charts in (\d+) tiles, atlas (\d+)x(\d+)/);
+  const charts = log.match(/charts baked: (\d+), without a texel: (\d+), all inside solids: (\d+)/);
+  const tiles = log.match(/(\d+) of (\d+) tiles baked, ([\d.]+) s/);
+  return {
+    gpu,
+    triangles: head ? Number(head[1]) : null,
+    charts: head ? Number(head[2]) : null,
+    tiles: head ? Number(head[3]) : null,
+    atlas: head ? `${head[4]}x${head[5]}` : null,
+    chartsWithoutTexels: charts ? Number(charts[2]) : null,
+    chartsAllInsideSolids: charts ? Number(charts[3]) : null,
+    tilesBaked: tiles ? `${tiles[1]}/${tiles[2]}` : null,
+    bakeSecondsLog: tiles ? Number(tiles[3]) : null,
+    warnings: log.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('warning:')),
+  };
+}
+
+export const LB_GEOMETRY_WARNING_EXPECTATIONS = {
+  full: { chartsWithoutTexels: 1, chartsAllInsideSolids: 116, ventPercent: 36 },
+  room: { chartsWithoutTexels: 1, chartsAllInsideSolids: 33, ventPercent: 35 },
+  wall: { chartsWithoutTexels: 1, chartsAllInsideSolids: 33, ventPercent: 34 },
+} as const;
+
+/** Production geometry warning contract parsed from the pinned Lightbaker bake log. */
+export function lbGeometryWarningsMatch(log: LbLogSummary, variant: LbVariant): boolean {
+  const expected = LB_GEOMETRY_WARNING_EXPECTATIONS[variant];
+  if (log.chartsWithoutTexels !== expected.chartsWithoutTexels) return false;
+  if (log.chartsAllInsideSolids !== expected.chartsAllInsideSolids) return false;
+  if (log.warnings.length !== 1) return false;
+  const m = /^warning: vent: (\d+)% of its (\d+) texels lie inside solids \(hidden or overlapping faces, or faces turned inside out\)$/.exec(log.warnings[0]!);
+  return !!m && Number(m[1]) === expected.ventPercent && Number(m[2]) > 0;
+}
+
+const ERROR_STAT_FIELDS = [
+  'mae', 'rmse', 'bias', 'p95', 'max', 'relMae', 'lumMae', 'lumRmse', 'lumBias', 'lumP95', 'lumRelMae', 'corr', 'chromaMae',
+] as const;
+
+export function errorStatsFinite(e: any): boolean {
+  if (!e || typeof e !== 'object') return false;
+  if (!Number.isFinite(e.n) || e.n <= 0) return false;
+  return ERROR_STAT_FIELDS.every((k) => Number.isFinite(e[k]));
+}
+
+const COMPANION_PASS_NAMES = ['color', 'pos', 'nrm', 'flag'] as const;
+
+/** All stored metric errors exist, have samples, and their stats are finite. */
+export function metricsErrorsFinite(m: any): boolean {
+  if (!m?.surfaces?.floor || !m?.surfaces?.wall || !m?.decals?.shadow_floor || !m?.decals?.shadow_wall) return false;
+  const errors = [
+    m.surfaces.floor.error, m.surfaces.floor.aoError,
+    m.surfaces.wall.error, m.surfaces.wall.aoError,
+    m.decals.shadow_floor.error, m.decals.shadow_wall.error,
+  ];
+  for (const s of [m.surfaces.floor, m.surfaces.wall]) {
+    for (const p of COMPANION_PASS_NAMES) errors.push(s.companionPassErrors?.[p]);
+  }
+  return errors.every(errorStatsFinite);
+}
+
+export function companionPassErrorsMatch(m: any): boolean {
+  if (!m?.surfaces?.floor || !m?.surfaces?.wall) return false;
+  for (const s of [m.surfaces.floor, m.surfaces.wall]) {
+    for (const p of COMPANION_PASS_NAMES) {
+      const e = s.companionPassErrors?.[p];
+      if (!errorStatsFinite(e)) return false;
+      // A few bilinear samples can cross internal atlas chart seams on multi-triangle receivers.
+      const tol = p === 'pos' ? 5e-3 : 1e-2;
+      if (e.mae > tol) return false;
+    }
+  }
+  return true;
+}
+
+/** glTF x/z flip swaps the last two border ramp flags; all other mappings keep order. */
+export function decalRampFlags(axesBlender: string, axesGltf: string, ramp: readonly number[]): number[] {
+  return axesBlender === 'xy' && axesGltf === 'xz'
+    ? [ramp[0]!, ramp[1]!, ramp[3]!, ramp[2]!]
+    : ramp.slice();
+}
+
+/** Production decal denominator: floor (xz) uses room light, wall (xy) uses the wall pass. */
+export function decalDenominator(axesGltf: string, roomMean: number, wallMean: number): number {
+  return axesGltf === 'xy' ? wallMean : roomMean;
+}

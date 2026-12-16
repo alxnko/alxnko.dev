@@ -63,13 +63,13 @@ machine-readable report are under the gitignored
 
 | File | Change |
 | --- | --- |
-| [`export-neutral.py`](../../scripts/experiments/lightbaker-pipeline/export-neutral.py) | Optional `--unwrap` runs production `bake.py::unwrap` in memory so receivers/decals get matched UV0 for the Cycles reference without writing a `.blend`. Exports optional per-triangle `legcol` metadata when the face attribute exists. Default extraction without `--unwrap` is unchanged. |
+| [`export-neutral.py`](../../scripts/experiments/lightbaker-pipeline/export-neutral.py) | Optional `--unwrap` runs production `bake.py::unwrap` in memory so receivers/decals get matched UV0 for the Cycles reference without writing a `.blend`. UV extraction unchanged; optional per-triangle `legcol` metadata is added when present. |
 | [`adapter.ts`](../../scripts/experiments/lightbaker-pipeline/adapter.ts) | Adds `--variant wall` (room hidden rig plus stripping `legcol > 0.5` triangles), records `stripLegcol` in Cycles jobs, and exposes `--ao-samples` / `aoSamples` in Cycles jobs. |
 | [`cycles-reference.py`](../../scripts/experiments/lightbaker-pipeline/cycles-reference.py) | Treats `room` and `wall` as rig-hidden variants; room/wall targets are static receivers + decals (including `shadow_wall`), `wall` strips `legcol` faces; supports separate `aoSamples` (128 in this run) and records `receiverTargets` in `cycles-result.json`. |
 | [`analyze-passes.ts`](../../scripts/experiments/lightbaker-pipeline/analyze-passes.ts) | Production per-decal companion: optional `--wall-manifest`/`--wall-bake`; per-decal denominator (floor room, wall `legcol`-stripped wall), per-decal eps/median/blur, `extend_down` for wall, glTF-aligned floor ramp flags, per-decal stats including `lostBorderMax`; keeps the single-decal prototype behavior when no wall bake is given. |
 | [`lib.ts`](../../scripts/experiments/lightbaker-pipeline/lib.ts) | Adds `extendDownRatios` (production `extend_down` profile extension) used by decal analysis. |
 | [`production-parity.ts`](../../scripts/experiments/lightbaker-pipeline/production-parity.ts) | Bounded production orchestrator: Lightbaker full/room/wall + Cycles full/room/wall per rig, pass analysis, world-grid radiance/AO/companion/decal metrics, UV/atlas/warning parsing, output sizes, checks and `report.json`; `--strict` exits non-zero if any check fails. |
-| [`tests/unit/lightbaker-pipeline.test.ts`](../../tests/unit/lightbaker-pipeline.test.ts) | Adds an `extendDownRatios` unit check (6 tests total in the file). |
+| [`tests/unit/lightbaker-pipeline.test.ts`](../../tests/unit/lightbaker-pipeline.test.ts) | Adds adapter/spawn and helper checks: wall `legcol` stripping and material index, separate Cycles `aoSamples`, wall/room decal denominator selection, glTF ramp flip, `extendDownRatios` interpolation/clamping/empty bands, warning contract and finite companion-pass/error stats (13 tests total in the file). |
 
 ## 2. Environment and reproduce
 
@@ -273,18 +273,18 @@ ramp or fade; not a post-processed decal reference):
 | --- | --- |
 | `neutralAllReceiversHaveUv0` | true |
 | `shadowWallIsReceiver` | true |
-| `shadowWallInCyclesRoomTargets` | true |
+| `shadowWallInCyclesRoomTargets` | true (`shadow_wall` in full, room and wall `receiverTargets`) |
 | `shadowWallInLightbakerRoomAnalyze` | true (texels > 0, axes `xy`, den `wall`, extend_down) |
 | `decalChartsIdenticalFullRoom` | true |
 | `decalFadeGltfCoordinates` | true |
 | `decalCompanionBothDecals` | true (`shadow_floor` and `shadow_wall`) |
 | `lightbakerValidityCoverage` | true (0.20 < coverage < 0.95) |
-| `lightbakerWarningsRecorded` | true |
+| `lightbakerWarningsRecorded` | true (parsed warning contract: 1 no-texel, 116/33/33 inside-solids, vent 36/35/34% exact warning shape) |
 | `lightbakerGpuAdapterStable` | true |
-| `metricsFinite` | true |
-| `companionPassesMatch` | true |
+| `metricsFinite` | true (all metric and companion error stats `n > 0` and finite) |
+| `companionPassesMatch` | true (non-empty finite companion error stats within tolerance) |
 
-Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 6/6;
+Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 13/13;
 `test_export_neutral.py` ok.
 
 ## 8. Limitations and remaining gaps
@@ -307,10 +307,10 @@ Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 6/6;
 5. **Decal companion is partial.** It implements two-decal floor/wall denominators (wall uses the
    `legcol`-stripped wall bake), per-decal eps/blur, wall `extend_down`, glTF-mapped border ramp,
    elliptic fade, strength and `srgb(pow(1-dark, 1/2.2))`. It does not implement production's
-   `wall_zone` room-light selection, AO multiplication into the decal ratio, radial fan-blade
-   averaging, final atlas packing or runtime WebP encoding; `decal-srgb.pfm` is a companion
-   intermediate. There is no Cycles post-processed decal reference; raw ratio is the only decal
-   reference metric.
+   `wall_zone` room-light selection, AO multiplication into the decal ratio, final atlas packing
+   or runtime WebP encoding; `decal-srgb.pfm` is a companion intermediate. Production
+   `radial_average` for `fan_blades` is a lighting-pass step, not part of the decal companion.
+   There is no Cycles post-processed decal reference; raw ratio is the only decal reference metric.
 6. **Atlas/pass format gap remains.** `.lbake` is raw KTX2 BC5 + RGB9E5; runtime needs sRGB WebP
    atlases. Same-GPU determinism was previously confirmed on the prototype but not repeated in this
    slice. Cycles GPU remains not byte-identical. Reproduction requires a pinned Lightbaker checkout,
@@ -323,9 +323,10 @@ Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 6/6;
 
 1. Investigate the production AO gap first (Lightbaker BC5 AO model/resolution vs Cycles AO; check
    floor near feet/lower columns and inside-solid warnings) before trusting AO parity.
-2. Wire the companion decal path to the production `wall_zone` selection, AO-multiplied light and
-   radial blade averaging, and add a Cycles post-processed decal reference for an apples-to-apples
-   decal comparison.
+2. Wire the companion decal path to the production `wall_zone` selection and AO-multiplied light,
+   and add a Cycles post-processed decal reference for an apples-to-apples decal comparison.
+   Production `radial_average` for `fan_blades` belongs to the lighting pass, not the decal
+   companion.
 3. Run the same metric script with a production-resolution Cycles reference job once time/GPU budget
    allows, and add a `.lbake` → display atlas compositor with poster diff gates against committed
    Cycles masters.

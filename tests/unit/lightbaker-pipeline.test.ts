@@ -3,7 +3,68 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { extendDownRatios, lbRawOcclusion, pointCubeFaces, readPfm, sampleCyclesPfm, writePfm } from '../../scripts/experiments/lightbaker-pipeline/lib.ts';
+import {
+  companionPassErrorsMatch, decalDenominator, decalRampFlags, errorStatsFinite, extendDownRatios,
+  lbGeometryWarningsMatch, lbRawOcclusion, metricsErrorsFinite, parseLbLog, pointCubeFaces, readLbscene,
+  readPfm, sampleCyclesPfm, writePfm,
+} from '../../scripts/experiments/lightbaker-pipeline/lib.ts';
+
+function adapterNeutralFixture() {
+  const tri = (base: number, z = 0) => [base, 0, z, base + 1, 0, z, base, 1, z];
+  return {
+    version: 1,
+    source: {},
+    coordinateSystem: 'gltf-y-up',
+    units: 'meters',
+    materials: {
+      matA: { name: 'matA', albedo: [0.2, 0.3, 0.4], baseHex: null, emission: [0, 0, 0] },
+      matB: { name: 'matB', albedo: [0.5, 0.6, 0.7], baseHex: null, emission: [0, 0, 0] },
+    },
+    nodes: [{
+      name: 'static', kind: 'receiver', receiver: true, casts: true, underRig: false,
+      movingNoCast: false, parent: null, uv0: false,
+      primitives: [
+        {
+          material: 'matA', positions: [...tri(0), ...tri(2)], normals: [0, 0, 1],
+          uvw: [1, 2], room: [0, 1], group: [0, 2], legcol: [0, 1], triangleCount: 2,
+        },
+        {
+          material: 'matB', positions: tri(4, 1), normals: [0, 0, 1],
+          uvw: [1], room: [0], group: [0], legcol: [1], triangleCount: 1,
+        },
+      ],
+    }],
+    rigs: {
+      day: {
+        sun: { direction: [0, 1, 0], radiusDeg: 1, irradiance: [1, 1, 1] },
+        sky: { zenith: [0, 0, 0], horizon: [0, 0, 0], ground: [0, 0, 0] },
+        skyUniform: [0, 0, 0], lights: [], materialEmission: {}, exposure: 1,
+      },
+    },
+    passes: { ao: { reach: 0.1, strength: 0.5 }, moving: [] },
+  };
+}
+
+function errorStatsFixture(mae = 0.005) {
+  return {
+    n: 4096, mae, rmse: 0.01, bias: 0, p95: 0.01, max: 0.1, relMae: 0.01,
+    lumMae: 0.001, lumRmse: 0.002, lumBias: 0, lumP95: 0.002, lumRelMae: 0.002,
+    corr: 0.9, chromaMae: 0.001,
+  };
+}
+
+function metricsFixture() {
+  const surface = () => ({
+    error: errorStatsFixture(), aoError: errorStatsFixture(),
+    companionPassErrors: {
+      color: errorStatsFixture(), pos: errorStatsFixture(), nrm: errorStatsFixture(), flag: errorStatsFixture(),
+    },
+  });
+  return {
+    surfaces: { floor: surface(), wall: surface() },
+    decals: { shadow_floor: { error: errorStatsFixture() }, shadow_wall: { error: errorStatsFixture() } },
+  };
+}
 
 describe('Lightbaker pipeline helpers', () => {
   it('generates outward-wound point-cube faces', () => {
@@ -114,5 +175,152 @@ describe('Lightbaker pipeline helpers', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('strips wall legcol triangles and keeps materialIndex on the surviving mesh', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lb-adapter-'));
+    try {
+      const neutralPath = join(dir, 'neutral.json');
+      writeFileSync(neutralPath, JSON.stringify(adapterNeutralFixture()));
+      const adapter = resolve('scripts/experiments/lightbaker-pipeline/adapter.ts');
+      const outDir = join(dir, 'out');
+      let res = spawnSync('bun', [adapter, 'lb', '--neutral', neutralPath, '--rig', 'day', '--out-dir', outDir, '--variant', 'wall'], { encoding: 'utf8' });
+      expect(res.status, res.stderr).toBe(0);
+      const manifest = JSON.parse(readFileSync(join(outDir, 'lb-manifest-day-wall.json'), 'utf8'));
+      expect(manifest.meshes).toHaveLength(1);
+      const mesh = manifest.meshes[0];
+      expect(mesh.node).toBe('static');
+      expect(mesh.material).toBe('matA');
+      expect(mesh.triangles).toBe(1);
+      expect(mesh.uvw).toEqual([1]);
+      expect(mesh.room).toEqual([0]);
+      expect(mesh.group).toEqual([0]);
+      expect(manifest.materials[mesh.materialIndex].name).toBe('matA');
+      const scene = readLbscene(manifest.scene);
+      expect(scene.header.meshes).toHaveLength(1);
+      expect(scene.header.meshes[0].triangles).toBe(1);
+      expect(scene.header.meshes[0].material).toBe(mesh.materialIndex);
+      expect(Array.from(scene.positions[0]!)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+
+      res = spawnSync('bun', [adapter, 'lb', '--neutral', neutralPath, '--rig', 'day', '--out-dir', outDir], { encoding: 'utf8' });
+      expect(res.status, res.stderr).toBe(0);
+      const full = JSON.parse(readFileSync(join(outDir, 'lb-manifest-day.json'), 'utf8'));
+      expect(full.meshes).toHaveLength(2);
+      expect(full.meshes.reduce((sum: number, m: any) => sum + m.triangles, 0)).toBe(3);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('records separate Cycles aoSamples and wall strip settings in the job', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lb-adapter-cy-'));
+    try {
+      const neutralPath = join(dir, 'neutral.json');
+      writeFileSync(neutralPath, JSON.stringify(adapterNeutralFixture()));
+      const adapter = resolve('scripts/experiments/lightbaker-pipeline/adapter.ts');
+      const outDir = join(dir, 'out');
+      const res = spawnSync('bun', [adapter, 'cycles', '--neutral', neutralPath, '--rig', 'day', '--out-dir', outDir,
+        '--variant', 'wall', '--samples', '32', '--ao-samples', '128', '--passes', 'diffuse,ao'], { encoding: 'utf8' });
+      expect(res.status, res.stderr).toBe(0);
+      const job = JSON.parse(readFileSync(join(outDir, 'cycles-day-wall.json'), 'utf8'));
+      expect(job.samples).toBe(32);
+      expect(job.aoSamples).toBe(128);
+      expect(job.variant).toBe('wall');
+      expect(job.hideRigFromRays).toBe(true);
+      expect(job.stripLegcol).toBe(true);
+      expect(job.passes).toEqual(['diffuse', 'ao']);
+      expect(job.ao).toEqual({ reach: 0.1, strength: 0.5 });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('selects room/wall decal denominators and flips floor ramp flags for glTF mapping', () => {
+    expect(decalDenominator('xz', 0.8, 0.2)).toBe(0.8);
+    expect(decalDenominator('xy', 0.8, 0.2)).toBe(0.2);
+    expect(decalRampFlags('xy', 'xz', [1, 1, 1, 0])).toEqual([1, 1, 0, 1]);
+    expect(decalRampFlags('xz', 'xy', [1, 1, 0, 1])).toEqual([1, 1, 0, 1]);
+    expect(decalRampFlags('xy', 'xy', [1, 0, 1, 0])).toEqual([1, 0, 1, 0]);
+  });
+
+  it('interpolates and clamps extendDownRatios across source bands', () => {
+    const interp = [
+      { world: [0.0, 0.01, -0.33] as [number, number, number], ratio: 0.2 },
+      { world: [0.2, 0.01, -0.33] as [number, number, number], ratio: 0.6 },
+      { world: [0.1, -0.1, -0.33] as [number, number, number], ratio: 1.0 },
+    ];
+    extendDownRatios(interp, 0.004, [0.006, 0.03], 0.004);
+    expect(interp[2]!.ratio).toBeCloseTo(0.4, 6);
+
+    const clamped = [
+      { world: [-0.1, -0.1, -0.33] as [number, number, number], ratio: 1.0 },
+      { world: [0.0, 0.01, -0.33] as [number, number, number], ratio: 0.2 },
+      { world: [0.2, 0.01, -0.33] as [number, number, number], ratio: 0.6 },
+      { world: [0.3, -0.1, -0.33] as [number, number, number], ratio: 1.0 },
+    ];
+    extendDownRatios(clamped, 0.004, [0.006, 0.03], 0.004);
+    expect(clamped[0]!.ratio).toBeCloseTo(0.2, 6);
+    expect(clamped[3]!.ratio).toBeCloseTo(0.6, 6);
+  });
+
+  it('leaves extendDownRatios untouched for empty samples or missing source/destination bands', () => {
+    expect(() => extendDownRatios([], 0.004, [0.006, 0.03])).not.toThrow();
+    const noSrc = [{ world: [-0.1, -0.1, -0.33] as [number, number, number], ratio: 0.5 }];
+    extendDownRatios(noSrc, 0.004, [0.006, 0.03]);
+    expect(noSrc[0]!.ratio).toBe(0.5);
+    const noDst = [{ world: [0.0, 0.01, -0.33] as [number, number, number], ratio: 0.5 }];
+    extendDownRatios(noDst, 0.004, [0.006, 0.03]);
+    expect(noDst[0]!.ratio).toBe(0.5);
+  });
+
+  it('rejects missing or malformed production Lightbaker geometry warnings', () => {
+    const log = (inside: number, vent: number, warning = true) => [
+      'GPU: test adapter',
+      '  25884 triangles, 2484 charts in 4 tiles, atlas 4096x3580, BVH 16943 nodes (0.0 s)',
+      `  charts baked: 2484, without a texel: 1, all inside solids: ${inside}`,
+      warning ? `  warning: vent: ${vent}% of its 4816 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)` : '',
+      '  4 of 4 tiles baked, 33.0 s -> out.lbake',
+    ].join('\n');
+    expect(lbGeometryWarningsMatch(parseLbLog(log(116, 36)), 'full')).toBe(true);
+    expect(lbGeometryWarningsMatch(parseLbLog(log(33, 35)), 'room')).toBe(true);
+    expect(lbGeometryWarningsMatch(parseLbLog(log(33, 34)), 'wall')).toBe(true);
+    expect(lbGeometryWarningsMatch(parseLbLog(log(116, 36, false)), 'full')).toBe(false);
+    expect(lbGeometryWarningsMatch(parseLbLog(log(33, 36)), 'full')).toBe(false);
+    expect(lbGeometryWarningsMatch(parseLbLog(log(116, 35)), 'full')).toBe(false);
+    const malformed = log(116, 36).replace(
+      'warning: vent: 36% of its 4816 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)',
+      'warning: vent: 36% inside solids',
+    );
+    expect(lbGeometryWarningsMatch(parseLbLog(malformed), 'full')).toBe(false);
+  });
+
+  it('requires non-empty finite metric and companion error stats', () => {
+    const m = metricsFixture();
+    expect(errorStatsFinite(errorStatsFixture())).toBe(true);
+    expect(metricsErrorsFinite(m)).toBe(true);
+    expect(companionPassErrorsMatch(m)).toBe(true);
+    expect(metricsErrorsFinite(null)).toBe(false);
+    expect(companionPassErrorsMatch({ surfaces: {} })).toBe(false);
+
+    const nanCompanion = metricsFixture();
+    nanCompanion.surfaces.wall.companionPassErrors.nrm.mae = NaN;
+    expect(errorStatsFinite(nanCompanion.surfaces.wall.companionPassErrors.nrm)).toBe(false);
+    expect(metricsErrorsFinite(nanCompanion)).toBe(false);
+    expect(companionPassErrorsMatch(nanCompanion)).toBe(false);
+
+    const empty = metricsFixture();
+    empty.surfaces.floor.companionPassErrors.pos.n = 0;
+    expect(metricsErrorsFinite(empty)).toBe(false);
+    expect(companionPassErrorsMatch(empty)).toBe(false);
+
+    const missing = metricsFixture();
+    delete (missing.surfaces.floor.companionPassErrors as any).flag;
+    expect(metricsErrorsFinite(missing)).toBe(false);
+    expect(companionPassErrorsMatch(missing)).toBe(false);
+
+    const overTol = metricsFixture();
+    overTol.surfaces.floor.companionPassErrors.color.mae = 0.02;
+    expect(metricsErrorsFinite(overTol)).toBe(true);
+    expect(companionPassErrorsMatch(overTol)).toBe(false);
   });
 });
