@@ -231,7 +231,7 @@ esac
           { stage: 'screens', paths: ['screens.txt'] },
         ],
         outputs: [
-          { path: 'out/scene', mirror: false },
+          { path: 'out/scene', mirror: false, kind: 'dir' },
           { path: 'out/og.bin', mirror: false },
         ],
       },
@@ -709,7 +709,7 @@ printf 'og\\n' > "$1"
               inputs: ['source.txt'],
               tools: { sh: tool },
               outputs: [
-                { path: 'out/scene', mirror: false },
+                { path: 'out/scene', mirror: false, kind: 'dir' },
                 { path: 'out/og.bin', mirror: false },
               ],
             },
@@ -885,6 +885,53 @@ printf 'og\\n' > "$1"
       const rebuilt = JSON.parse(read(metaPath));
       assert.equal(rebuilt.outputs.length, 1, 'manifest outputs rebuilt');
       assert.equal(rebuilt.outputs[0].path, 'check.txt');
+    }
+
+    // declared file output cannot be satisfied by a child path (check.txt/x)
+    {
+      const tRoot = join(tmp, 'path-type-repo');
+      const tWork = join(tmp, 'path-type-work');
+      const tSpec = join(tmp, 'path-type-spec.json');
+      const tLog = join(tmp, 'path-type-calls.log');
+      mkdirSync(tRoot, { recursive: true });
+      write(join(tRoot, 'check.sh'), '#!/bin/sh\nprintf "check\\n" >> "$SCENE_CALL_LOG"\nprintf "ok\\n" > "$1"\n');
+      chmodSync(join(tRoot, 'check.sh'), 0o755);
+      write(
+        tSpec,
+        JSON.stringify({
+          profiles: { release: {} },
+          default_profile: 'release',
+          stages: [
+            {
+              name: 'check',
+              command: ['sh', 'check.sh', '{work}/check.txt'],
+              tools: { sh: tool },
+              outputs: ['check.txt'],
+            },
+          ],
+        }),
+      );
+      const opts = { spec: tSpec, root: tRoot, work: tWork, log: tLog };
+      writeFileSync(tLog, '');
+      r = run('release', [], opts);
+      assert.equal(r.status, 0, r.out);
+      const key = entryFor(entriesAt(tWork), 'check').key;
+      const entryDir = join(tWork, 'cache', 'entries', key);
+      const metaPath = join(entryDir, 'entry.json');
+      const meta = JSON.parse(read(metaPath));
+      const child = join(entryDir, 'files', 'check.txt', 'x');
+      rmSync(join(entryDir, 'files', 'check.txt'), { recursive: true, force: true });
+      mkdirSync(join(entryDir, 'files', 'check.txt'), { recursive: true });
+      write(child, 'ok\n');
+      const childSha = spawnSync('sha256sum', [child], { encoding: 'utf8' }).stdout.split(/\s/)[0];
+      meta.outputs = [{ path: 'check.txt/x', sha256: childSha, size: 3 }];
+      write(metaPath, JSON.stringify(meta));
+      writeFileSync(tLog, '');
+      r = run('release', [], opts);
+      assert.equal(r.status, 0, r.out);
+      assertMiss(r.out, 'check');
+      assert.match(r.out, /missing declared output check\.txt/);
+      assert.deepEqual(read(tLog).split('\n').filter(Boolean), ['check']);
     }
   }
 

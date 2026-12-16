@@ -84,6 +84,7 @@ class StageFailed(PipelineError):
 class Output:
     path: str
     mirror: bool | str = True
+    kind: str = "file"  # "file" or "dir" (directory output)
 
 
 @dataclass
@@ -256,7 +257,10 @@ def normalize_spec(raw: dict[str, Any]) -> dict[str, Any]:
                     normalize_rel(mirror)
                 elif not isinstance(mirror, bool):
                     raise PipelineError(f"bad output mirror: {mirror!r}")
-                outputs.append(Output(out["path"], mirror))
+                kind = out.get("kind", "file")
+                if kind not in ("file", "dir"):
+                    raise PipelineError(f"bad output kind: {kind!r}")
+                outputs.append(Output(out["path"], mirror, kind))
             else:
                 raise PipelineError(f"bad output spec: {out!r}")
         upstream = []
@@ -394,7 +398,7 @@ def build_desk_pipeline(profile_name: str, cfg: dict[str, Any]) -> dict[str, Any
             tools={**python, **magick, **fonttools},
             outputs=[
                 Output("screen-laptop.png"), Output("screen-monitor.png"),
-                Output("fan-display.png"), Output("fonts"),
+                Output("fan-display.png"), Output("fonts", kind="dir"),
             ],
         ),
         Stage(
@@ -432,7 +436,7 @@ def build_desk_pipeline(profile_name: str, cfg: dict[str, Any]) -> dict[str, Any
                 Upstream("screens", ["fonts"]),
             ],
             outputs=[
-                Output("out/scene", False),
+                Output("out/scene", False, kind="dir"),
                 Output("out/og.png", False),
                 Output(f"atlas-day-{check_size}.png"),
                 Output(f"atlas-night-{check_size}.png"),
@@ -742,13 +746,22 @@ class Pipeline:
             files[rel] = actual
             sizes[rel] = expected_size
 
-        declared = [normalize_rel(out.path) for out in stage.outputs]
-        for out_rel in declared:
-            prefix = out_rel + "/"
-            if not any(rel == out_rel or rel.startswith(prefix) for rel in files):
+        declared: list[tuple[str, str]] = [
+            (normalize_rel(out.path), out.kind) for out in stage.outputs
+        ]
+        for out_rel, kind in declared:
+            if kind == "dir":
+                prefix = out_rel + "/"
+                if not any(rel.startswith(prefix) for rel in files):
+                    return None, f"missing declared directory output {out_rel}"
+            elif out_rel not in files:
                 return None, f"missing declared output {out_rel}"
         for rel in files:
-            if not any(rel == out_rel or rel.startswith(out_rel + "/") for out_rel in declared):
+            if not any(
+                (kind == "file" and rel == out_rel)
+                or (kind == "dir" and rel.startswith(out_rel + "/"))
+                for out_rel, kind in declared
+            ):
                 return None, f"undeclared artifact {rel}"
 
         for child in entry_dir.iterdir():
