@@ -18,19 +18,21 @@ claimed.
   conduit, server, gamepad, headphones, slides, laptop stand, monitor, keyboard,
   fan details and cat are all present.
 - **Contract shape matches production exactly.** Assembled optimized GLB:
-  **107,544 B, 22,024 unique-mesh tris (manifest stats 21,976), 12,658 unique
-  verts (manifest stats 12,626), 71 nodes / 37 contract nodes / 34 mesh nodes /
-  30 meshes, 8 unlit role materials, 2 cameras, 26/26 node extras preserved**.
-  Versus production: **43.2% GLB bytes, 82.1% triangles (parity node-sum),
-  45.7% verts**.
+  **107,548 B, 21,976 unique GLB tris (manifest stats; node-sum 22,024), 12,626
+  unique GLB verts (node-sum 12,658), 71 nodes / 37 contract nodes / 34 mesh
+  nodes / 30 meshes, 8 unlit role materials, 2 cameras, 26/26 node extras
+  preserved**. Versus production: **43.2% GLB bytes, 82.1% triangles (parity
+  node-sum), 45.7% verts**.
 - **Geometry fidelity slice improved:** twisted 4×3 fan blade sheets (exact 44
   tris/blade, AABB delta **5.15 → 0.03 mm**), sculpted OEM-style keyboard
-  keycaps (accent 160 → 352 tris vs 304, AABB 0.82 mm), tuned low-poly cat
+  keycaps (accent 160 → 352 tris vs 304, X/Z footprint exact, 0.80 mm residual
+  top-tilt/Y delta), tuned low-poly cat
   body/head/tail (body 640 → 336 tris vs 294, AABB 3.88 → 0.03 mm; head 112 → 60
   vs 64, AABB 0.23 mm; tail swept along the exact `build_cat` path, 164 → 92 vs
   82, AABB 4.73 → 2.32 mm), and 44-tri/24-vert beveled LED boxes for all 8
-  `led_*` nodes (previously 12-tri boxes). Overall max world AABB delta **5.15 →
-  2.32 mm** (remaining worst: `cat_tail`).
+  `led_*` nodes (0.4 mm bevel on `led_kbd`, 0.5 mm on `led_paddle`/`led_srv_*`;
+  previously 12-tri boxes). Overall max world AABB delta **5.15 → 2.32 mm**
+  (remaining worst: `cat_tail`).
 - **Validation passes:** strict Sculta eval `ok=true` (committed
   `sculta-eval-summary.json`), 265/265 parts watertight, `NM=0`, `B=0`;
   parity report has **0 contract issues**, matching per-node material bindings
@@ -39,10 +41,12 @@ claimed.
   topology/bounds.
 - **New visual-metadata prototype:** `scene/assembly/visual-metadata.ts` writes
   committed `visual-metadata.json` with a deterministic weighted per-part
-  lightmap atlas allocation (259 parts, 4096×3580, coverage 0.4008), plus
-  tested ports of `scene/bake.py` radial blade averaging and shadow-decal
-  content math (ratio, ramp, valid-only box blur, fade, sRGB encoding) with
-  exact remaining gaps recorded in the artifact.
+  lightmap atlas allocation (259 parts, Lightbaker experiment 4096×3580 atlas,
+  coverage 0.4008; production `bake.py` masters are square 4096×4096 and
+  `finalize.py` ships 2048×2048/1024×1024), plus tested ports of `scene/bake.py`
+  radial blade averaging (world hub/axis) and shadow-decal content math (ratio,
+  ramp, weighted-mask toroidal box blur, fade, outer piecewise sRGB encoding)
+  with exact remaining gaps recorded in the artifact.
 - **Headless visual comparison committed:** `compare-cam-desk.png` and
   `compare-cam-wide.png` (production vs assembled, neutral clay, identical glTF
   cameras, hidden hit/shadow proxies), regenerated for this geometry slice.
@@ -96,15 +100,15 @@ bun scene/assembly/visual-metadata.ts --raw "$WORK/desk-raw.glb" \
 
 | File | Bytes | Role |
 | --- | ---: | --- |
-| `desk.7206b303.glb` | 107,544 | assembled + existing `scene/optimize.ts` output (meshopt + quantised) |
+| `desk.fadec438.glb` | 107,548 | assembled + existing `scene/optimize.ts` output (meshopt + quantised) |
 | `manifest.json` | 17,727 | cloned production manifest with experiment GLB hash/stats/atlas refs |
 | `assembly-report.json` | 8,367 | source-part accounting, generated/proxy breakdown, UV coverage |
-| `parity-report.json` | 62,704 | production-vs-sculta per-node tris/verts/AABB/TRS/attrs/materials/extras + camera report |
-| `visual-metadata.json` | 87,674 | weighted per-part atlas allocation metadata, blade/decal compositor params + exact gaps |
+| `parity-report.json` | 62,650 | production-vs-sculta per-node tris/verts/AABB/TRS/attrs/materials/extras + camera report |
+| `visual-metadata.json` | 87,914 | weighted per-part atlas allocation metadata, blade/decal compositor params + exact gaps |
 | `sculta-eval-summary.json` | 727 | committed deterministic summary of strict Sculta eval (265/265 watertight, 0 NM/boundary) |
-| `sculta-preview.png` | 75,885 | Sculta software preview of the source geometry |
-| `compare-cam-desk.png` | 205,288 | headless clay production-vs-Sculta from `cam_desk` |
-| `compare-cam-wide.png` | 182,512 | headless clay production-vs-Sculta from `cam_wide` |
+| `sculta-preview.png` | 75,847 | Sculta software preview of the source geometry |
+| `compare-cam-desk.png` | 205,487 | headless clay production-vs-Sculta from `cam_desk` |
+| `compare-cam-wide.png` | 182,795 | headless clay production-vs-Sculta from `cam_wide` |
 
 ## 1. Inventory: production components/nodes vs Sculta builder coverage
 
@@ -121,7 +125,7 @@ room, decal, rig builders) and `public/scene/desk.c58033e8.glb`.
 | Laptop deck, keyboard well, 99-key deck + numpad + top row, grille/ribs, touchpad, rear/side vents, hinge, lid, lid panel, screen | `desk_baked`, ignored preview `screen_laptop` | `lap_base`, `lap_well`, `lap_keys_*` (grouped exact sizes), `lap_grille`, `lap_grille_ribs`, `touchpad`, `lap_vents_*`, `hinge`, `lid`, `lid_panel` | Layout/dimensions ported from `laptop_key_slots`; keycaps are bevelled boxes (no sculpted dish/taper) |
 | Foldable laptop stand (rails, rubber strips/feet, hinges, lips, crossed scissor bars, bolts, front/rear tubes) | `desk_baked` | `ls_top_*`, `ls_pad_*`, `ls_bot_*`, `ls_feet_*`, `ls_hinge_*`, `ls_lip*`, `ls_xa/xb_*`, `ls_bolt_*`, `ls_tube_*` | Geometry previously missing; now modelled from `build_laptop_stand` formulas |
 | 1500R ultrawide panel, back housing, stand neck/bracket/base, power LED, curved ring, glow, screen strip | `desk_baked`, `ring`, ignored previews `screen_monitor`/`ring_glow` | `mon_panel`, `mon_back`, `mon_led`, `stand_neck`, `stand_bracket`, `stand_base`, `ring` (closed 56×6 sweep), `screen_monitor`, `ring_glow` | Curved arc slabs; rounded panel corners/taper approximated; ring tris exact 672 |
-| 96% keyboard case, rim, 99 keycaps (accent keys separate), knob plate, 3 small + 1 big knob | `desk_baked`, `kbd_accent` | `kbd_case`, `kbd_rim_*`, `kbd_keys_*`, `knob_plate`, `knobs_small`, `knob_big`; 6 `kbd_accent` groups | Layout ported from `KBD_ROWS`; keycaps now sculpted OEM loft (chamfered skirt, tapered/rear-shifted top, dish; accent 352 vs 304 tris, AABB 0.82 mm); per-row top tilt omitted and closed underside adds 6 tris/cap |
+| 96% keyboard case, rim, 99 keycaps (accent keys separate), knob plate, 3 small + 1 big knob | `desk_baked`, `kbd_accent` | `kbd_case`, `kbd_rim_*`, `kbd_keys_*`, `knob_plate`, `knobs_small`, `knob_big`; 6 `kbd_accent` groups | Layout ported from `KBD_ROWS`; keycaps now sculpted OEM loft (chamfered skirt, tapered/rear-shifted top, dish; 0.8 mm gap applied once, accent 352 vs 304 tris, X/Z footprint exact, 0.80 mm Y max delta); per-row top tilt omitted and closed underside adds 6 tris/cap |
 | Pad, mouse shell/base/wheel, DS4-style gamepad (body, touchpad/gap, options, d-pad, face buttons, wells, sticks/caps/dishes, L1/L2, lightbar) | `desk_baked` | `pad`, `mouse_shell` (lofted hemisphere), `mouse_base`, `mouse_wheel`, `gp_*` (17 parts) | Major geometry now present; mouse/gamepad use primitives/lofts instead of custom bmesh |
 | Fan housing, rear lip, bezel, rear disc/grille rings, motor, 9 front grille rings, 4 spokes, cap/disc/button, hub, U bracket/base plate/arms/pivots, 5 blades, ring, display | `desk_baked`, `fan_blades`, `fan_ring`, generated `fan_display` | `fan_housing`, `fan_lip_back`, `fan_bezel`, `fan_rear`, `fan_rgr_*`, `fan_motor`, `fan_gr_*`, `fan_spoke_*`, `fan_cap`, `fan_disc`, `fan_button`, `fan_arm_*`, `fan_bracket_bottom`, `fan_plate`, `fan_blade_0..4`, `fan_ring` | Bracket uses box approximation of swept U; blades now exact 4×3 twisted `sheet` grid from `build_fan` (44 tris each, 220 tris, AABB 0.03 mm); ring exact 448 tris |
 | Cat loaf body, rump/chest/paws, head, 2 ears, wrapped tail | `cat_body`, `cat_head`, `cat_tail` | `cat_body`, `cat_rump`, `cat_chest`, `cat_paw_0/1`, `cat_head`, `cat_ear_0/1`, `cat_tail` | Lower-poly ellipsoid loaf/paws tuned to `build_cat` bounds (336 vs 294 tris, AABB 0.03 mm), octagonal head + 4-gon ears (60 vs 64 tris, AABB 0.23 mm), tail swept along exact `build_cat` arc path with 6-gon profile/tip (92 vs 82 tris, AABB 2.32 mm); still not the exact loft/spine-groove/bmesh topology |
@@ -129,7 +133,7 @@ room, decal, rig builders) and `public/scene/desk.c58033e8.glb`.
 | Two shark slides (sole, head, mouth, eyes, dorsal/pectoral fins, tail, teeth) | `static` | `slide0_*`, `slide1_*` (14 parts) | Simplified primitives; extents match ~0.11 × 0.28 m, no superellipse loft/teeth rows |
 | Server body/front/ears/bays/handles/slots/power | `static` | `srv_body`, `srv_front`, `srv_ear_*`, `srv_bay*`, `srv_bayh*`, `srv_slots`, `srv_power` | Major geometry present; LEDs generated from spec |
 | Room floor/back wall/left wall with window opening/reveals/PVC outer frame + 2 sashes + mullion + transom/sill/radiator fins+pipes/skirting/socket/socket holes/conduit/clips | `static` | `floor`, `wall_back`, `wall_left`, `rev_l/r/t`, `wf_*`, `ws*`, `sill`, `radiator_fins`, `rad_pipe_*`, `skirt_*`, `socket`, `sock_h_*`, `conduit`, `clips` | Full major room; walls/floor are 1 mm closed slabs instead of single planes |
-| Window sky, runtime screens, ring glow, fan display, keyboard backlights, hit proxies, LEDs, shadow decals | generated by assembler from spec | ignored previews `window_sky`, `screen_laptop`, `screen_monitor`, `ring_glow`; runtime generated `kbd_glow` / `laptop_kbd_glow` tiles (99/103), hits (7), LEDs (8), shadows (2), sky/glow/screens | Runtime geometry exact for screens/sky/glow/tiles/hits; LEDs now 44-tri/24-vert beveled boxes (0–0.03 mm bounds delta); shadow UV and decal content gaps remain (see visual metadata) |
+| Window sky, runtime screens, ring glow, fan display, keyboard backlights, hit proxies, LEDs, shadow decals | generated by assembler from spec | ignored previews `window_sky`, `screen_laptop`, `screen_monitor`, `ring_glow`; runtime generated `kbd_glow` / `laptop_kbd_glow` tiles (99/103), hits (7), LEDs (8), shadows (2), sky/glow/screens | Runtime geometry exact for screens/sky/glow/tiles/hits; LEDs now 44-tri/24-vert beveled boxes (0.00 mm bounds delta); shadow UV and decal content gaps remain (see visual metadata) |
 
 ### Per-contract-node measured table
 
@@ -140,7 +144,7 @@ vs production; tris/verts per contract node; last column source part count).
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | `static` | 4,258 | 3,332 | 4,882 → 1,826 | 1.02 | 66 | room, server, feet/lower legs, slides |
 | `desk_baked` | 19,330 | 15,284 | 19,687 → 8,332 | 0.37 | 168 | all rig props; keycaps now sculpted |
-| `kbd_accent` | 304 | 352 | 320 → 192 | 0.82 | 6 | sculpted accent caps (closed loft) |
+| `kbd_accent` | 304 | 352 | 320 → 192 | 0.80 | 6 | sculpted accent caps (closed loft; X/Z bounds exact) |
 | `paddle_glyphs` | 204 | 280 | 288 → 188 | 1.39 | 5 | text3d/triangle extrudes |
 | `cat_body` | 294 | 336 | 331 → 178 | 0.03 | 5 | tuned low-poly ellipsoid loaf |
 | `cat_head` | 64 | 60 | 82 → 36 | 0.23 | 3 | octagonal head + ears |
@@ -160,25 +164,25 @@ vs production; tris/verts per contract node; last column source part count).
 | `hit_laptop` | 12 | 12 | 8 → 8 | 0.00 | gen | exact proxy box |
 | `hit_monitor` | 12 | 12 | 8 → 8 | 0.00 | gen | exact proxy box |
 | `hit_paddle_1/2/3/up/down` | 12 each | 12 each | 8 each | 0.00 | gen | exact proxy boxes |
-| `led_kbd` | 44 | 44 | 24 → 24 | 0.00 | gen | beveled box (0.4 mm) from bounds |
-| `led_paddle` | 44 | 44 | 24 → 24 | 0.03 | gen | beveled box (0.4 mm) from bounds |
-| `led_srv_0..5` | 44 each | 44 each | 24 → 24 | 0.00 | gen | beveled box (0.4 mm) from bounds |
+| `led_kbd` | 44 | 44 | 24 → 24 | 0.00 | gen | beveled box (0.4 mm, matching `build.py`) from bounds |
+| `led_paddle` | 44 | 44 | 24 → 24 | 0.00 | gen | beveled box (0.5 mm, matching `build.py`) from bounds |
+| `led_srv_0..5` | 44 each | 44 each | 24 → 24 | 0.00 | gen | beveled box (0.5 mm, matching `build.py`) from bounds |
 
 ## 2. Measured sizes and feasibility
 
 | Artifact | Bytes | Tris | Verts | Nodes (total / mesh) | Materials / cameras |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Production `public/scene/desk.c58033e8.glb` | 249,032 | 26,776 unique | 27,654 | 71 / 34 | 8 unlit / 2 |
-| Sculta raw source GLB (`$SCULTA_WORK/desk-raw.glb`) | 987,808 | 22,024 assembled raw (21,308 source-eval parts) | 29,314 raw | 266 / 265 | 27 PBR preview / 0 |
-| **Assembled optimized `desk.7206b303.glb`** | **107,544** | **22,024 unique** (manifest 21,976) | **12,658** unique (manifest 12,626) | **71 / 34** (30 meshes) | **8 unlit / 2** |
+| Sculta raw source GLB (`$SCULTA_WORK/desk-raw.glb`) | 987,808 | 22,024 assembled raw node-sum (21,308 source-eval parts) | 29,314 raw node-sum | 266 / 265 | 27 PBR preview / 0 |
+| **Assembled optimized `desk.fadec438.glb`** | **107,548** | **21,976 unique GLB tris (manifest; node-sum 22,024)** | **12,626 unique GLB verts (node-sum 12,658)** | **71 / 34** (30 meshes) | **8 unlit / 2** |
 | Ratios vs production | 0.432× | 0.821× | 0.457× | exact | exact |
 
-- Raw assembled -> optimized: **987,808 → 107,544 B (9.18×)**, same `scene/optimize.ts`
+- Raw assembled -> optimized: **987,808 → 107,548 B (9.18×)**, same `scene/optimize.ts`
   path as production (weld, dedup, quantise 14/12/8, meshopt).
 - Strict source eval: 265/265 watertight, 0 NM/boundary/degenerate/NaN, 11,638
   verts / 21,308 tris; 4 pre-existing bevel-width clamp warnings (`lid_panel`,
   `gp_body`, both slide soles) are recorded in `sculta-eval-summary.json`.
-- Budget: 107,544 B / 22,024 tris leaves ~142 KiB and ~18k tris headroom under
+- Budget: 107,548 B / 21,976 unique tris leaves ~142 KiB and ~18k tris headroom under
   the 250 KiB / 40k tri production caps before atlas UVs. Full production vertex
   density (~1.03 verts/tri) plus quantised UVs should stay within budget, but
   this is a projection: atlas UV seam splitting + actual bake must be measured
@@ -219,35 +223,48 @@ after parity. It is a tested prototype, not a completed atlas/bake stage:
 
 - **Weighted atlas allocation:** 259 atlas source parts, one block per part,
   weighted by Sculta triangle area × `build.py` face `uvw` weights (`desk_top`
-  2.0, keys 1.1, cat head 2.4, blades 0.9, server slots 4.0, room walls/floors
-  1.0, etc.), deterministically shelf-packed into the production 4096×3580
-  atlas with 2 px margin. Result: coverage **0.4008** (target 0.4), total area
-  87.759 m² (closed room slabs include hidden back faces), weighted area
-  84.730 m², scale 263.1067 px/√m², 259 non-overlapping `rectPx` + `rectUv`
-  entries sorted by part name.
+  2.0, keys 1.1, cat head 2.4, blades 0.9, `stand_bracket` 0.8, server
+  `srv_slots`/`srv_bayh_*`/`srv_power` 4.0, other `srv_*` 0.6, room walls/floors
+  1.0, etc.), deterministically shelf-packed into the Lightbaker experiment
+  4096×3580 atlas with 2 px margin (production `bake.py` uses a square 4096×4096
+  master; `finalize.py` ships 2048×2048/1024×1024). Result: coverage **0.4008**
+  (target 0.4), total area 87.768 m² (closed room slabs include hidden back
+  faces), weighted area 84.739 m², scale 263.0928 px/√m², 259 non-overlapping
+  `rectPx` + `rectUv` entries sorted by part name.
   **Exact gap:** part-level allocation metadata only; it is not a per-triangle
   LSCM/seam UV unwrap and writes no `TEXCOORD_0` into the GLB.
 - **Blade radial averaging:** `radialAverageLight()` is an exact TypeScript port
   of `scene/bake.py::radial_average`: equal-radius bins (`step=0.0015`),
   front/back/rim classification at `dot(normal, axis)` ±0.5, per-channel means
   over selected samples (multi-channel light supported), non-selected samples
-  untouched. Metadata records hub translation, local +Z spin axis, step and
-  face rule. **Exact gap:** no pass light/pos/normal arrays exist in the
-  geometry-only experiment, so no averaged light is emitted.
+  untouched. Metadata records the `fan_blades` parent (`desk_rig`), world hub
+  `[-0.486582, 0.846, 0.253978]` and world axis `[0.104528, 0, 0.994522]`
+  derived via `worldMatrices(spec)` from node translation + `desk_rig` parent
+  yaw (matching `bake.py` `M.translation` / `M.to_3x3 @ local Y`), plus local
+  +Z spin axis, step and face rule. **Exact gap:** no pass light/pos/normal
+  arrays exist in the geometry-only experiment, so no averaged light is emitted.
 - **Shadow-decal content math:** `decalRatio`, `decalRamp`, `boxBlurValid`,
   `decalContentValue`, `fadeAt` port production ratio clamp/eps, border ramp
-  (union of enabled borders, width 0.15), valid-only separable box blur
-  (radius 3), fade constants (day/night), `strength=1`, and display encoding
-  `ratio^(1/2.2)`. Both decal descriptors are recorded from spec extras
-  (`shadow_floor` xy ramp `(1,1,1,0)` strength 0.5; `shadow_wall` xz ramp
-  `(1,1,0,1)` strength 0.75), plus window-center fade day 0.2449 / night 0.6548.
+  (union of enabled borders, width 0.15), two-pass toroidal `box_blur`
+  (radius 3) that convolves `value×valid` and the valid weights over both axes
+  before dividing (so an invalid hole does not merely zero its weight), fade
+  constants (day/night), `strength=1`, and display encoding
+  `srgb(power(1 - dark, 1/2.2))` with piecewise sRGB (`<=0.0031308` linear,
+  else `1.055*x^(1/2.4)-0.055`); ratio 0.5 encodes to 0.8702076. Both decal
+  descriptors are recorded from spec extras with their actual spec parents
+  (`shadow_floor` xy ramp `(1,1,1,0)` strength 0.5, parent null; `shadow_wall`
+  xz ramp `(1,1,0,1)` strength 0.75, parent `desk_rig`), plus window-center fade
+  day 0.2449 / night 0.6548.
   **Exact gap:** `extend_down` wall column fill, `legcol` wall denominator
   passes, per-texel atlas decal islands, dilate, and actual image output are not
   produced (no with/room/wall radiance passes or compositor bake).
 - Tests in `tests/unit/scene/visual-metadata.test.ts` cover radial binning/face
-  thresholds, ramp flags/axes, valid-only blur, ratio/encoding/fade math,
-  weight mapping, deterministic non-overlap packing, and committed JSON
-  completeness/path-free checks.
+  thresholds, ramp flags/axes, weighted-mask blur with an invalid hole (0.125),
+  ratio/ramp/fade/outer-sRGB math (0.8702076), weight mapping (`stand_bracket`
+  0.8, `srv_bayh_*`/`srv_power` 4.0), deterministic non-overlap packing, and
+  committed JSON schema/world-hub-axis/parent/path-free checks.
+  `tests/unit/scene/assembly.test.ts` additionally guards the keycap footprint
+  and per-target LED bevel bounds against production.
 
 ## 4. Unresolved gaps and risks
 

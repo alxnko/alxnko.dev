@@ -3,7 +3,8 @@
 //
 // Provides the compositor-facing pieces that geometry alone cannot carry yet:
 //  - per-part weighted lightmap atlas allocation prototype (surface area x build.py `uvw` weight,
-//    deterministic shelf packing into the production 4096x3580 atlas; NOT a per-triangle unwrap),
+//    deterministic shelf packing into the Lightbaker experiment 4096x3580 atlas; production
+//    bake.py uses square 4096x4096 masters, finalize.py ships 2048x2048/1024x1024; NOT a unwrap),
 //  - radial fan-blade averaging and shadow-decal content math ported from scene/bake.py,
 //  - self-describing metadata + exact remaining gaps for the day/night atlas compositor.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -14,8 +15,10 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { Matrix4, Vector3 } from 'three';
-import type { Spec } from './lib';
+import { worldMatrices, type Spec } from './lib';
 
+// Experiment/Lightbaker atlas dimensions; production bake.py masters are square 4096x4096
+// and finalize.py downsizes them to 2048x2048 and 1024x1024.
 export const ATLAS = { width: 4096, height: 3580, marginPx: 2, targetCoverage: 0.4 } as const;
 
 export const BLADE_REFS = {
@@ -30,7 +33,7 @@ export const DECAL_REFS = {
   blurRadius: 3,
   extendDownBelowZ: 0.004,
   extendDownSourceZ: [0.006, 0.03],
-  encoding: 'srgb(ratio ** (1 / 2.2))',
+  encoding: 'srgb(power(1 - dark, 1 / 2.2))',
   denominator: { shadow_floor: 'room light', shadow_wall: 'legcol-stripped wall light' },
   fade: {
     center: [-0.25, -0.15, 0.95],
@@ -137,7 +140,7 @@ export function decalRamp(
   return out;
 }
 
-/** scene/bake.py::box_blur over valid samples only (separable, toroidal like np.roll). */
+/** scene/bake.py::box_blur over valid samples only: toroidal convolution of value*valid and valid weights. */
 export function boxBlurValid(
   img: Float32Array,
   valid: Uint8Array,
@@ -146,38 +149,40 @@ export function boxBlurValid(
   r: number,
   channels = 1,
 ): Float32Array {
-  const horiz = new Float32Array(img.length);
-  for (let y = 0; y < height; y++) {
-    for (let c = 0; c < channels; c++) {
+  const n = width * height;
+  let a = new Float32Array(img.length);
+  let w = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    w[i] = valid[i] ? 1 : 0;
+    for (let c = 0; c < channels; c++) a[i * channels + c] = img[i * channels + c] * w[i];
+  }
+  for (const axis of [0, 1] as const) {
+    const nextA = new Float32Array(a.length);
+    const nextW = new Float32Array(n);
+    const sums = new Float64Array(channels);
+    for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        let a = 0, w = 0;
+        sums.fill(0);
+        let ws = 0;
         for (let k = -r; k <= r; k++) {
-          const xx = (x + k + width) % width;
-          const idx = (y * width + xx) * channels + c;
-          const v = valid[y * width + xx] ? 1 : 0;
-          a += img[idx] * v;
-          w += v;
+          const yy = axis === 0 ? (y + k + height) % height : y;
+          const xx = axis === 1 ? (x + k + width) % width : x;
+          const idx = yy * width + xx;
+          ws += w[idx];
+          for (let c = 0; c < channels; c++) sums[c] += a[idx * channels + c];
         }
-        horiz[(y * width + x) * channels + c] = w > 0 ? a / w : img[(y * width + x) * channels + c];
+        const o = y * width + x;
+        nextW[o] = ws;
+        for (let c = 0; c < channels; c++) nextA[o * channels + c] = sums[c];
       }
     }
+    a = nextA;
+    w = nextW;
   }
   const out = new Float32Array(img.length);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const vi = y * width + x;
-      for (let c = 0; c < channels; c++) {
-        let a = 0, w = 0;
-        for (let k = -r; k <= r; k++) {
-          const yy = (y + k + height) % height;
-          const v = valid[yy * width + x] ? 1 : 0;
-          a += horiz[(yy * width + x) * channels + c] * v;
-          w += v;
-        }
-        out[vi * channels + c] = valid[vi] && w > 0
-          ? a / w
-          : img[vi * channels + c];
-      }
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < channels; c++) {
+      out[i * channels + c] = valid[i] ? a[i * channels + c] / Math.max(w[i], 1e-6) : img[i * channels + c];
     }
   }
   return out;
@@ -188,6 +193,11 @@ export function decalRatio(litWith: number, litWithout: number, eps: number): nu
   return Math.min(1, Math.max(0, (litWith + eps) / (litWithout + eps)));
 }
 
+export function srgb(c: number): number {
+  const x = clamp01(c);
+  return x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+}
+
 export function decalContentValue(
   ratio: number,
   ramp: number,
@@ -195,7 +205,7 @@ export function decalContentValue(
   strength = DECAL_REFS.strength,
 ): number {
   const dark = (1 - clamp01(ratio)) * strength * clamp01(ramp) * clamp01(fade);
-  return Math.pow(clamp01(1 - dark), 1 / 2.2);
+  return srgb(Math.pow(clamp01(1 - dark), 1 / 2.2));
 }
 
 // Production build.py face `uvw` weights. Names follow the generator's part names;
@@ -208,7 +218,7 @@ const WEIGHT_RULES: [RegExp, number][] = [
   [/^ls_pad_/, 0.6], [/^ls_/, 1.4],
   [/^lap_vent/, 5.0], [/^(lap_base|lid)$/, 2.0], [/^(lap_|touchpad|hinge|lid_panel)/, 1.4],
   [/^mon_panel$/, 2.0], [/^mon_back$/, 1.2], [/^mon_led$/, 0.2], [/^stand_neck$/, 1.0],
-  [/^stand_base$/, 0.9], [/^stand_bracket$/, 1.0],
+  [/^stand_base$/, 0.9], [/^stand_bracket$/, 0.8],
   [/^kbd_case$/, 1.3], [/^kbd_/, 1.1], [/^(knob_plate|knobs_small|knob_big)$/, 1.1],
   [/^pad$/, 1.4], [/^mouse_/, 1.2],
   [/^gp_body$/, 1.6], [/^gp_/, 1.2],
@@ -217,7 +227,7 @@ const WEIGHT_RULES: [RegExp, number][] = [
   [/^cat_head$/, 2.4], [/^cat_ear_/, 2.4], [/^cat_tail$/, 1.6],
   [/^hp_/, 1.1],
   [/^slide\d+_(fin|eye_|pfin_|tail)/, 2.0], [/^slide\d+_/, 0.9],
-  [/^srv_(slots|bayh|power)$/, 4.0], [/^srv_/, 0.6],
+  [/^srv_(slots|slot\d+|bayh.*|power)$/, 4.0], [/^srv_/, 0.6],
   [/^floor$|^wall_/, 1.0], [/^rev_/, 0.12], [/^(wf_|ws)/, 0.4], [/^sill$/, 0.4],
   [/^radiator_fins$/, 0.35], [/^rad_pipe_/, 0.25], [/^skirt_/, 0.3], [/^socket$/, 0.4],
   [/^sock_h_/, 0.1], [/^conduit$/, 0.35], [/^clips$/, 0.2],
@@ -351,15 +361,19 @@ async function main() {
       ramp: ex.decal_ramp,
       strength: ex.shadow_decal,
       parent: spec.nodes[name]?.parent ?? null,
-      parent_map: 'desk_rig',
     };
   };
   const bladesNode = spec.nodes.fan_blades;
+  const bladesWorld = worldMatrices(spec).get('fan_blades')!;
+  const bladesHub = new Vector3(0, 0, 0).applyMatrix4(bladesWorld);
+  const bladesAxis = new Vector3(0, 0, 1).transformDirection(bladesWorld);
+  const r6 = (v: Vector3) => [+v.x.toFixed(6), +v.y.toFixed(6), +v.z.toFixed(6)];
   const meta = {
     version: 1,
     generator: 'scene/assembly/visual-metadata.ts',
     atlas: {
       width: layout.width, height: layout.height, marginPx: layout.marginPx,
+      sizeBasis: 'Lightbaker experiment atlas 4096x3580; production bake.py uses square 4096 master and finalize.py ships 2048/1024',
       method: 'one square block per source part, weighted by surface area x build.py uvw weight, deterministic shelf pack',
       targetCoverage: ATLAS.targetCoverage,
       coverage: layout.coverage,
@@ -380,8 +394,11 @@ async function main() {
     },
     blades: {
       node: 'fan_blades',
+      parent: bladesNode?.parent ?? null,
       nodeTranslation: bladesNode?.translation ?? null,
       axisLocal: [0, 0, 1],
+      worldHub: r6(bladesHub),
+      worldAxis: r6(bladesAxis),
       ...BLADE_REFS,
       exactGap: 'pass light/pos/normal arrays are not produced by the Sculta geometry stage; radialAverageLight() is ready and tested for the compositor',
     },

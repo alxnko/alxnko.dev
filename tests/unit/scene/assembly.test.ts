@@ -349,6 +349,19 @@ describe('assembled Sculta runtime GLB/manifest', () => {
     expect(parity.perNode.ring.delta.maxBoundsDelta).toBeLessThan(0.001);
     expect(parity.perNode.fan_ring.delta.maxBoundsDelta).toBeLessThan(0.001);
   });
+
+  it('matches production keycap footprint and per-target LED bevel bounds', () => {
+    const accent = parity.perNode.kbd_accent;
+    // The 0.8 mm keycap gap is applied once: X/Z footprint bounds match production exactly.
+    for (const axis of [0, 2]) {
+      expect(Math.abs(accent.sculta.bounds.min[axis] - accent.production.bounds.min[axis])).toBeLessThan(2e-5);
+      expect(Math.abs(accent.sculta.bounds.max[axis] - accent.production.bounds.max[axis])).toBeLessThan(2e-5);
+    }
+    expect(Math.abs(accent.sculta.bounds.min[1] - accent.production.bounds.min[1])).toBeLessThan(2e-5);
+    for (const name of ['led_kbd', 'led_paddle', ...[0, 1, 2, 3, 4, 5].map((i) => `led_srv_${i}`)]) {
+      expect(parity.perNode[name].delta.maxBoundsDelta, name).toBeLessThan(1e-5);
+    }
+  });
 });
 
 describe('Sculta parity drift detection', () => {

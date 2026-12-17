@@ -1,5 +1,5 @@
 {
-  "version": "7206b303",
+  "version": "fadec438",
   "deskBase": 0.74,
   "presets": [
     0.74,
@@ -138,7 +138,7 @@
     }
   },
   "files": {
-    "glb": "desk.7206b303.glb",
+    "glb": "desk.fadec438.glb",
     "atlas": {
       "day": {
         "1024": "atlas-day-1024.bbd0421f.webp",
@@ -690,7 +690,7 @@
       "poster-night-800.96c085fe.avif": 34812,
       "poster-night-800.f71147fa.webp": 30382,
       "../og.png": 681114,
-      "desk.7206b303.glb": 107544
+      "desk.fadec438.glb": 107548
     },
     "quality": {
       "atlas-day-2048": 82,

@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { Spec } from '../../../scene/assembly/lib';
+import { Vector3 } from 'three';
+import { worldMatrices, type Spec } from '../../../scene/assembly/lib';
 import {
   boxBlurValid,
   decalContentValue,
@@ -14,6 +15,7 @@ import {
   partLightmapWeight,
   radialAverageLight,
   smoothstep,
+  srgb,
 } from '../../../scene/assembly/visual-metadata';
 
 const expDir = fileURLToPath(new URL('../../../docs/experiments/sculta-parity/', import.meta.url));
@@ -112,17 +114,27 @@ describe('shadow-decal content helpers (scene/bake.py decal_values port)', () =>
     expect(out2[4]).toBe(3); // invalid sample keeps its own value
     // valid neighbours exclude the center invalid sample -> 0 around
     expect(out2[0]).toBeCloseTo(0, 6);
+    // convolution uses convolved weights: one nonzero valid neighbor beside the invalid hole
+    // spreads to all valid texels over 8 valid weights (toroidal 3x3), matching bake.py
+    const holeImg = new Float32Array([0, 1, 0, 0, 3, 0, 0, 0, 0]);
+    const holeValid = new Uint8Array([1, 1, 1, 1, 0, 1, 1, 1, 1]);
+    const holeOut = boxBlurValid(holeImg, holeValid, 3, 3, 1, 1);
+    expect(holeOut[1]).toBeCloseTo(0.125, 6);
+    expect(holeOut[4]).toBe(3);
   });
 
   it('computes decal ratio, darkening and display encoding', () => {
     expect(decalRatio(0.5, 1, 0)).toBeCloseTo(0.5, 6);
     expect(decalRatio(2, 1, 0)).toBe(1);
     expect(decalRatio(0, 1, 0)).toBe(0);
-    expect(decalContentValue(1, 1, 1)).toBe(1);
+    expect(srgb(0)).toBe(0);
+    expect(srgb(0.0031308)).toBeCloseTo(0.04045, 4);
+    expect(decalContentValue(1, 1, 1)).toBeCloseTo(1, 12);
     expect(decalContentValue(0, 1, 1)).toBe(0);
-    expect(decalContentValue(0.5, 1, 1)).toBeCloseTo(Math.pow(0.5, 1 / 2.2), 6);
-    expect(decalContentValue(0, 0, 1)).toBe(1);
-    expect(decalContentValue(0, 1, 0)).toBe(1);
+    expect(decalContentValue(0.5, 1, 1)).toBeCloseTo(0.8702076, 6);
+    expect(decalContentValue(0.5, 1, 1)).toBeCloseTo(srgb(Math.pow(0.5, 1 / 2.2)), 9);
+    expect(decalContentValue(0, 0, 1)).toBeCloseTo(1, 12);
+    expect(decalContentValue(0, 1, 0)).toBeCloseTo(1, 12);
   });
 });
 
@@ -136,7 +148,13 @@ describe('weighted lightmap atlas allocation prototype', () => {
     expect(partLightmapWeight('fan_blade_3')).toBe(0.9);
     expect(partLightmapWeight('fan_housing')).toBe(1.3);
     expect(partLightmapWeight('srv_slots')).toBe(4.0);
+    expect(partLightmapWeight('srv_bayh_0')).toBe(4.0);
+    expect(partLightmapWeight('srv_bayh_1')).toBe(4.0);
+    expect(partLightmapWeight('srv_power')).toBe(4.0);
+    expect(partLightmapWeight('srv_bay_0')).toBe(0.6);
     expect(partLightmapWeight('srv_body')).toBe(0.6);
+    expect(partLightmapWeight('stand_bracket')).toBe(0.8);
+    expect(partLightmapWeight('stand_base')).toBe(0.9);
     expect(partLightmapWeight('slide0_fin')).toBe(2.0);
     expect(partLightmapWeight('slide0_sole')).toBe(0.9);
     expect(partLightmapWeight('conduit')).toBe(0.35);
@@ -207,9 +225,21 @@ describe('weighted lightmap atlas allocation prototype', () => {
     expect(meta.atlas.coverage).toBeGreaterThan(0.2);
     expect(meta.atlas.coverage).toBeLessThan(0.6);
     expect(meta.blades.axisLocal).toEqual([0, 0, 1]);
+    expect(meta.blades.parent).toBe('desk_rig');
     expect(meta.blades.step).toBe(0.0015);
+    const bladeWorld = worldMatrices(spec).get('fan_blades')!;
+    const hub = new Vector3(0, 0, 0).applyMatrix4(bladeWorld);
+    const axis = new Vector3(0, 0, 1).transformDirection(bladeWorld);
+    for (const [i, v] of [hub.x, hub.y, hub.z].entries()) expect(meta.blades.worldHub[i]).toBeCloseTo(v, 6);
+    for (const [i, v] of [axis.x, axis.y, axis.z].entries()) expect(meta.blades.worldAxis[i]).toBeCloseTo(v, 6);
+    expect(meta.atlas.sizeBasis).toContain('4096x3580');
+    expect(meta.atlas.sizeBasis).toContain('4096');
     expect(meta.decals.shadow_floor.axes).toBe('xy');
+    expect(meta.decals.shadow_floor.parent).toBeNull();
     expect(meta.decals.shadow_wall.axes).toBe('xz');
+    expect(meta.decals.shadow_wall.parent).toBe('desk_rig');
+    expect(meta.decals.shadow_floor.parent_map).toBeUndefined();
+    expect(meta.decals.shadow_wall.parent_map).toBeUndefined();
     expect(meta.decals.windowFade.day).toBeGreaterThan(0);
     expect(meta.decals.windowFade.night).toBeGreaterThan(meta.decals.windowFade.day);
     const text = JSON.stringify(meta);

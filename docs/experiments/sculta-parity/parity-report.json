@@ -6,8 +6,8 @@
   },
   "assembled": {
     "dir": "docs/experiments/sculta-parity",
-    "glb": "desk.7206b303.glb",
-    "version": "7206b303"
+    "glb": "desk.fadec438.glb",
+    "version": "fadec438"
   },
   "totals": {
     "production": {
@@ -25,7 +25,7 @@
       "manifestStats": 26776
     },
     "sculta": {
-      "bytes": 107544,
+      "bytes": 107548,
       "rawBytes": 987808,
       "tris": 22024,
       "verts": 12658,
@@ -1857,14 +1857,14 @@
         ],
         "bounds": {
           "min": [
-            -0.06991,
-            0.76324,
-            0.11902
+            -0.07031,
+            0.76323,
+            0.11862
           ],
           "max": [
-            0.30952,
-            0.78066,
-            0.23553
+            0.30992,
+            0.78068,
+            0.23594
           ]
         }
       },
@@ -1874,17 +1874,17 @@
         "verts": -128,
         "bounds": {
           "min": [
-            0.0004,
-            0.00002,
-            0.0004
+            0,
+            0.00001,
+            0
           ],
           "max": [
-            -0.0004,
-            -0.00082,
-            -0.0004
+            0,
+            -0.0008,
+            0
           ]
         },
-        "maxBoundsDelta": 0.00082,
+        "maxBoundsDelta": 0.0008,
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": {
@@ -2157,13 +2157,13 @@
         "bounds": {
           "min": [
             0.376,
-            0.70517,
-            0.3104
+            0.70521,
+            0.31044
           ],
           "max": [
             0.38,
-            0.70935,
-            0.3133
+            0.70932,
+            0.31326
           ]
         }
       },
@@ -2174,16 +2174,16 @@
         "bounds": {
           "min": [
             0,
-            -0.00003,
-            -0.00003
+            0,
+            0
           ],
           "max": [
             0,
-            0.00003,
-            0.00003
+            0,
+            0
           ]
         },
-        "maxBoundsDelta": 0.00003,
+        "maxBoundsDelta": 0,
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": null,

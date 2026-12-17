@@ -30,7 +30,9 @@ if (!scultaPath || !specPath || !outDir) {
 
 const spec = JSON.parse(readFileSync(specPath, 'utf8')) as Spec;
 if (spec.specVersion !== 1) throw new Error(`unsupported specVersion ${spec.specVersion}`);
-const LED_BEVEL = 0.0004;
+// Production LED bevels: led_kbd 0.4 mm, led_paddle / led_srv_* 0.5 mm (scene/build.py).
+const LED_BEVEL: Record<string, number> = { led_kbd: 0.0004, led_paddle: 0.0005 };
+const ledBevel = (target: string) => LED_BEVEL[target] ?? 0.0005;
 const outAbs = resolve(outDir);
 const repoRoot = resolve(import.meta.dir, '..', '..');
 
@@ -325,7 +327,7 @@ for (const [target, ns] of Object.entries(spec.nodes)) {
     if (wantNormal) attrs.NORMAL = { arr: norm, type: 'VEC3' };
     if (uvMap && uvMap !== 'none') attrs.TEXCOORD_0 = { arr: uv, type: 'VEC2' };
   } else if (gen.shape === 'box') {
-    const bevel = target.startsWith('led_') ? LED_BEVEL : 0;
+    const bevel = target.startsWith('led_') ? ledBevel(target) : 0;
     const g = bevel > 0 ? beveledBoxGeometry(b.min, b.max, bevel) : boxGeometry(b.min, b.max);
     pos = g.pos;
     idx = g.idx;

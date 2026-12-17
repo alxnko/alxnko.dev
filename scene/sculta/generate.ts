@@ -559,7 +559,7 @@ function ringWorldX(cx: number, neckY: number, yaw: number, Mo: typeof D.MON, ba
   // OEM-style keycap: chamfered skirt, tapered top shifted back, shallow dish; 8-vert rings
   // lifted from scene/build.py::bm_keycap, closed underneath so Sculta strict watertight holds.
   const keycapLoft = (w: number, d: number, h: number) => {
-    const bw = w - 0.0008, bd = d - 0.0008;
+    const bw = w, bd = d;
     const tw = bw - 0.0046, td = bd - 0.0052;
     const ring = (rw: number, rd: number, c: number, yoff: number) => {
       const pts: [number, number][] = [
