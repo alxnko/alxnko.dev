@@ -8,9 +8,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  LB_BIN, LB_SRC, clamp01, companionPassErrorsMatch, decodeBake, errorStats, faceNormal, lbGeometryWarningsMatch,
+  LB_BIN, LB_SRC, clamp01, companionPassErrorsMatch, coveredAlongRay, decodeBake, errorStats, errorStatsFinite, faceNormal, lbGeometryWarningsMatch,
   lbRawOcclusion, lbTexelRadiance, lbUvAtBary, metricsErrorsFinite, neutralTriAttributes, parseLbLog,
-  readLbscene, readPfm, requireLightbakerBin, requireLightbakerSrc, sampleArray, sampleCyclesPfm, sha256File,
+  readLbscene, readPfm, requireLightbakerBin, requireLightbakerSrc, sampleArray, sampleCyclesPfm, sampleSurfaceGrid, sha256File,
   writePfm, writePpm, type Rgb, type Vec3,
 } from './lib.ts';
 
@@ -217,51 +217,6 @@ function uvStats() {
 const uvCoverage = uvStats();
 
 // ------------------------------------------------------------------ metrics
-function sampleSurfaceGrid(
-  neutralScene: any, nodeName: string, material: string, ia: 0 | 1 | 2, ib: 0 | 1 | 2,
-  a0: number, a1: number, b0: number, b1: number, W: number, H: number,
-  filterTri?: (tri: number) => boolean,
-) {
-  const node = neutralScene.nodes.find((n: any) => n.name === nodeName);
-  if (!node) return null;
-  const prim = node.primitives.find((p: any) => p.material === material);
-  if (!prim) return null;
-  const pos = prim.positions;
-  const get2 = (tri: number, corner: number): [number, number] => {
-    const base = tri * 9 + corner * 3;
-    return [pos[base + ia]!, pos[base + ib]!];
-  };
-  const tris: number[] = [];
-  for (let t = 0; t < prim.triangleCount; t++) if (!filterTri || filterTri(t)) tris.push(t);
-  const out: { px: number; py: number; tri: number; bary: Vec3; uv: [number, number]; world: Vec3 }[] = [];
-  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-    const a = a0 + (a1 - a0) * ((px + 0.5) / W);
-    const b = b0 + (b1 - b0) * ((py + 0.5) / H);
-    let found: { tri: number; bary: Vec3 } | null = null;
-    for (const t of tris) {
-      const A = get2(t, 0), B = get2(t, 1), C = get2(t, 2);
-      const det = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]);
-      if (Math.abs(det) < 1e-12) continue;
-      const l0 = ((B[1] - C[1]) * (a - C[0]) + (C[0] - B[0]) * (b - C[1])) / det;
-      const l1 = ((C[1] - A[1]) * (a - C[0]) + (A[0] - C[0]) * (b - C[1])) / det;
-      const l2 = 1 - l0 - l1;
-      if (l0 >= -1e-5 && l1 >= -1e-5 && l2 >= -1e-5) { found = { tri: t, bary: [l0, l1, l2] }; break; }
-    }
-    if (!found) continue;
-    const uv = neutralTriAttributes(prim, found.tri, found.bary).uv;
-    if (!uv) continue;
-    const base = found.tri * 9;
-    const p = prim.positions;
-    const world: Vec3 = [
-      p[base]! * found.bary[0] + p[base + 3]! * found.bary[1] + p[base + 6]! * found.bary[2],
-      p[base + 1]! * found.bary[0] + p[base + 4]! * found.bary[1] + p[base + 7]! * found.bary[2],
-      p[base + 2]! * found.bary[0] + p[base + 5]! * found.bary[1] + p[base + 8]! * found.bary[2],
-    ];
-    out.push({ px, py, tri: found.tri, bary: found.bary, uv, world });
-  }
-  return out;
-}
-
 async function metricsForRig(rig: string, run: any) {
   if (!runCycles) return null;
   const outDir = join(workDir, 'compare', rig);
@@ -314,6 +269,9 @@ async function metricsForRig(rig: string, run: any) {
     const albedoRoom = albedoOf(lbManifests.room, infoRoom);
     const lbArr: Rgb[] = [], cyArr: Rgb[] = [];
     const aoLb: Rgb[] = [], aoCy: Rgb[] = [];
+    const aoVisibleLb: Rgb[] = [], aoVisibleCy: Rgb[] = [];
+    const aoHiddenLb: Rgb[] = [], aoHiddenCy: Rgb[] = [];
+    const aoReach = Number(neutral.passes?.ao?.reach ?? 0.1);
     const compLb: Record<string, Rgb[]> = { color: [], pos: [], nrm: [], flag: [] };
     const compCy: Record<string, Rgb[]> = { color: [], pos: [], nrm: [], flag: [] };
     const lbMap = new Float32Array(W * H * 3), cyMap = new Float32Array(W * H * 3);
@@ -332,6 +290,9 @@ async function metricsForRig(rig: string, run: any) {
       const lbAoVal = lbRawOcclusion(sampleArray(lbDec.room.bc, lbDec.room.width, lbDec.room.height, 2, 1, uvRoom[0], uvRoom[1]) / 255, lbManifests.room.settings.bake);
       const cyAoVal = sampleCyclesPfm(cyPfm.roomAo, s.uv[0], s.uv[1])[0];
       aoLb.push([lbAoVal, lbAoVal, lbAoVal]); aoCy.push([cyAoVal, cyAoVal, cyAoVal]);
+      const covered = coveredAlongRay(neutral, nodeName, material, s.world, material === 'floor' ? [0, 1, 0] : [0, 0, 1], aoReach);
+      if (covered) { aoHiddenLb.push([lbAoVal, lbAoVal, lbAoVal]); aoHiddenCy.push([cyAoVal, cyAoVal, cyAoVal]); }
+      else { aoVisibleLb.push([lbAoVal, lbAoVal, lbAoVal]); aoVisibleCy.push([cyAoVal, cyAoVal, cyAoVal]); }
       for (const p of ['color', 'pos', 'nrm', 'flag'] as const) {
         if (!passPfm[p]) continue;
         const lv: Rgb = [
@@ -362,6 +323,9 @@ async function metricsForRig(rig: string, run: any) {
       pixels: lbArr.length, width: W, height: H,
       error: errorStats(lbArr, cyArr),
       aoError: errorStats(aoLb, aoCy),
+      aoErrorVisible: errorStats(aoVisibleLb, aoVisibleCy),
+      aoErrorHidden: aoHiddenLb.length ? errorStats(aoHiddenLb, aoHiddenCy) : null,
+      aoCoveredPixels: aoHiddenLb.length,
       companionPassErrors: Object.fromEntries(Object.keys(compLb).map((p) => [p, errorStats(compLb[p]!, compCy[p]!)])),
       means: {
         lbLum: Number((lbArr.reduce((s, c) => s + 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], 0) / Math.max(1, lbArr.length)).toFixed(6)),
@@ -490,6 +454,16 @@ const checks = {
   lightbakerGpuAdapterStable: rigs.every((r) => variants.every((v) => String(rigRuns[r].variants[v].log.gpu).startsWith('GPU:'))),
   metricsFinite: rigs.every((r) => (!runCycles ? true : metricsErrorsFinite(results[r].metrics))),
   companionPassesMatch: rigs.every((r) => (!runCycles ? true : companionPassErrorsMatch(results[r].metrics))),
+  aoParitySplitRecorded: rigs.every((r) => {
+    if (!runCycles) return true;
+    return (['floor', 'wall'] as const).every((name) => {
+      const s = results[r].metrics?.surfaces?.[name];
+      return !!s && s.aoCoveredPixels > 0 && s.aoCoveredPixels < s.pixels &&
+        s.aoErrorHidden?.n === s.aoCoveredPixels &&
+        s.aoErrorVisible?.n + s.aoErrorHidden?.n === s.pixels &&
+        errorStatsFinite(s.aoErrorVisible) && errorStatsFinite(s.aoErrorHidden);
+    });
+  }),
 };
 
 // ------------------------------------------------------------------ reference production assets
@@ -523,7 +497,7 @@ const report = {
     'Lightbaker ignores UV0/weighted UVs and generates its own charts/atlas (4096x3580); decoded .lbake is raw BC5+RGB9E5, not the display-referred WebP atlas.',
     'Lightbaker area/point lights are emissive quads/cubes (light panels in manifests) vs native Cycles AREA/POINT lights.',
     'decal ratio metrics are raw full/room ratios before eps/blur/ramp/fade (no Cycles post-processed decal reference); companion decal output uses Lightbaker dual/triple-bake plus production-style two-decal floor/wall den, extend_down, blur, ramp and elliptic fade.',
-    'Cycles AO is 128 samples (matching AO_SAMPLES) at the configured resolution; Lightbaker aoRays=128. Cycles AO model is not identical to Lightbaker cosine-weighted occlusion and its aoStrength inversion.',
+    'Cycles AO is 128 samples (matching AO_SAMPLES) at the configured resolution; Lightbaker aoRays=128. Cycles AO model is not identical to Lightbaker cosine-weighted occlusion, ray lift/falloff and inside-solid push/fill; see docs/experiments/lightbaker-compositor.md for the visible/covered split and experiments. No AO calibration is applied.',
     'Cycles reference variant full bakes all receivers (including static) while production passes["with"] targets rig_objs+decals; the room/wall variants match production room_objs+decals targets and wall legcol stripping; raw decal ratio compares full and room decal values (not the wall bake or production with/wall passes).',
   ],
 };

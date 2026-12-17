@@ -43,7 +43,9 @@ machine-readable report are under the gitignored
   `aoStrength=0.6`) versus Cycles 128-sample room AO: floor MAE `0.057648`, bias `+0.056897` (LB
   less occluded), corr `0.647`; wall MAE `0.015337`, bias `+0.014864`, corr `0.705`. Values are
   nearly identical day/night because AO is geometry-based. This differs from the prototype AO result
-  (MAE 0.0090, corr 0.877) and is an explicit remaining gap.
+  (MAE 0.0090, corr 0.877) and is an explicit remaining gap. Follow-up split: covered floor/wall
+  pixels dominate the gap; visible MAE is `0.0213`/`0.0079`. See
+  [`lightbaker-compositor.md`](lightbaker-compositor.md) for the AO diagnosis and options.
 - **Decal companions now handle both production decals.** Floor uses the room denominator; wall uses
   the `legcol`-stripped wall denominator and `extend_down`. `fade.coordinateSystem` is
   `gltf-y-up`; per-decal eps, mask box blur, border ramp (with the floor decal's glTF x/z axis flip
@@ -157,7 +159,8 @@ indirect luminance 2.400845; night 0.336488, 0.934940, 0.134821. Native passes r
 `validity/sun-sdf/ao/indirect/sun-visibility`; `color/pos/nrm/flag` are companion rasterisations.
 Raw `.lbake` sizes are not comparable to the committed WebP display atlases (day 2048
 `atlas-day-2048.c4b11a0e.webp` 163,362 B; night 2048 `atlas-night-2048.0e0ab6dc.webp` 356,824 B);
-there is still no `.lbake`→WebP compositor.
+a neutral-material offline `.lbake`→WebP compositor prototype is documented in
+[`lightbaker-compositor.md`](lightbaker-compositor.md).
 
 ## 5. Cycles reference runs
 
@@ -284,7 +287,7 @@ ramp or fade; not a post-processed decal reference):
 | `metricsFinite` | true (all metric and companion error stats `n > 0` and finite) |
 | `companionPassesMatch` | true (non-empty finite companion error stats within tolerance) |
 
-Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 13/13;
+Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 17/17;
 `test_export_neutral.py` ok.
 
 ## 8. Limitations and remaining gaps
@@ -302,8 +305,10 @@ Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 13/13;
    point → 6-face emissive cube and `street` area → emissive quad. Cycles uses native AREA/POINT
    lights. No unsupported lights were skipped for production.
 4. **AO is not at parity.** Lightbaker raw AO is systematically higher (less occluded) than Cycles
-   on production floor/wall (floor MAE 0.0576, bias +0.0569). Do not use Lightbaker AO as a Cycles
-   replacement without resolving the occlusion model/layout issue.
+   on production floor/wall (floor MAE 0.0576, bias +0.0569). Covered/hidden texels dominate the
+   error; ray lift/falloff/inside-solid push also differ. See
+   [`lightbaker-compositor.md`](lightbaker-compositor.md); no calibration is applied. Do not use
+   Lightbaker AO as a Cycles replacement without resolving the occlusion model/layout issue.
 5. **Decal companion is partial.** It implements two-decal floor/wall denominators (wall uses the
    `legcol`-stripped wall bake), per-decal eps/blur, wall `extend_down`, glTF-mapped border ramp,
    elliptic fade, strength and `srgb(pow(1-dark, 1/2.2))`. It does not implement production's
@@ -312,23 +317,26 @@ Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 13/13;
    `radial_average` for `fan_blades` is a lighting-pass step, not part of the decal companion.
    There is no Cycles post-processed decal reference; raw ratio is the only decal reference metric.
 6. **Atlas/pass format gap remains.** `.lbake` is raw KTX2 BC5 + RGB9E5; runtime needs sRGB WebP
-   atlases. Same-GPU determinism was previously confirmed on the prototype but not repeated in this
-   slice. Cycles GPU remains not byte-identical. Reproduction requires a pinned Lightbaker checkout,
-   GPU/Blender and OIDN; no host paths are committed.
+   atlases. The offline neutral-material compositor prototype is in
+   [`lightbaker-compositor.md`](lightbaker-compositor.md); it is not runtime integration. Same-GPU
+   determinism was previously confirmed on the prototype but not repeated in this slice. Cycles GPU
+   remains not byte-identical. Reproduction requires a pinned Lightbaker checkout, GPU/Blender and
+   OIDN; no host paths are committed.
 7. **Geometry warnings remain.** `vent` overlaps/inside solids (34–36%) and one chart without a
    texel persist on production geometry; geometry cleanup is still a prerequisite before a
    production cutover.
 
 ## 9. Recommended next steps
 
-1. Investigate the production AO gap first (Lightbaker BC5 AO model/resolution vs Cycles AO; check
-   floor near feet/lower columns and inside-solid warnings) before trusting AO parity.
+1. Decide the production AO path from [`lightbaker-compositor.md`](lightbaker-compositor.md):
+   keep Cycles AO, or fix Lightbaker ray lift/falloff and covered-texel validity upstream before
+   trusting AO parity.
 2. Wire the companion decal path to the production `wall_zone` selection and AO-multiplied light,
    and add a Cycles post-processed decal reference for an apples-to-apples decal comparison.
    Production `radial_average` for `fan_blades` belongs to the lighting pass, not the decal
    companion.
 3. Run the same metric script with a production-resolution Cycles reference job once time/GPU budget
-   allows, and add a `.lbake` → display atlas compositor with poster diff gates against committed
-   Cycles masters.
+   allows, and add poster diff gates to the offline compositor prototype against committed Cycles
+   masters.
 4. Keep Cycles/Blender as the production reference until decal/AO/material gaps and atlas compositing
    are closed; no production assets or runtime flags were changed here.

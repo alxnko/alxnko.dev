@@ -4,9 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
-  companionPassErrorsMatch, decalDenominator, decalRampFlags, errorStatsFinite, extendDownRatios,
-  lbGeometryWarningsMatch, lbRawOcclusion, metricsErrorsFinite, parseLbLog, pointCubeFaces, readLbscene,
-  readPfm, sampleCyclesPfm, writePfm,
+  companionPassErrorsMatch, coveredAlongRay, decalDenominator, decalRampFlags, errorStatsFinite, extendDownRatios,
+  fadeMaskGltf, lbGeometryWarningsMatch, lbRawOcclusion, lbTexelLight, lbTexelRadiance, metricsErrorsFinite,
+  neutralTonemap, parseHexSrgb, parseLbLog, pointCubeFaces, readLbscene, readPfm, sampleCyclesPfm, srgbEncode,
+  wallZoneGltf, writePfm,
 } from '../../scripts/experiments/lightbaker-pipeline/lib.ts';
 
 function adapterNeutralFixture() {
@@ -322,5 +323,77 @@ describe('Lightbaker pipeline helpers', () => {
     overTol.surfaces.floor.companionPassErrors.color.mae = 0.02;
     expect(metricsErrorsFinite(overTol)).toBe(true);
     expect(companionPassErrorsMatch(overTol)).toBe(false);
+  });
+
+  it('matches scene/bake.py PBR-neutral tone map and sRGB curves', () => {
+    const cases: [number[], number[]][] = [
+      [[0, 0, 0], [0, 0, 0]],
+      [[0.5, 0.5, 0.5], [0.46, 0.46, 0.46]],
+      [[1, 1, 1], [0.86909091, 0.86909091, 0.86909091]],
+      [[0.02, 0.1, 0.3], [0.0025, 0.0825, 0.2825]],
+      [[0.2, 0.8, 1.5], [0.16349041, 0.52129024, 0.93872339]],
+      [[2.0, 0.05, 0.01], [0.96083295, 0.14554533, 0.12882148]],
+    ];
+    for (const [input, expected] of cases) {
+      const out = neutralTonemap(input as [number, number, number]);
+      for (let i = 0; i < 3; i++) expect(out[i]!).toBeCloseTo(expected[i]!, 6);
+    }
+    expect(srgbEncode(0)).toBe(0);
+    expect(srgbEncode(0.5)).toBeCloseTo(0.73535693, 6);
+    expect(srgbEncode(1)).toBeCloseTo(1, 5);
+    expect(parseHexSrgb('#e9e8e4')).toEqual([233 / 255, 232 / 255, 228 / 255]);
+  });
+
+  it('evaluates production fade mask and wall_zone in glTF coordinates', () => {
+    const fade = {
+      center: [-0.25, 0.95, 0.15], axes: [2.0, 1.3, 1.6],
+      f0: { day: 0.62, night: 0.42 }, f1: { day: 1.05, night: 0.98 },
+    };
+    expect(fadeMaskGltf([-0.25, 0.95, 0.15], fade, 'day', 1)).toBe(0);
+    expect(fadeMaskGltf([-0.25, 0.95, 0.15], fade, 'day', 0)).toBe(0);
+    expect(fadeMaskGltf([10, 10, 10], fade, 'day', 1)).toBe(1);
+    expect(fadeMaskGltf([10, 10, 10], fade, 'day', 0.5)).toBe(0.5);
+    // Wall zone: back wall at z = -0.35, decal plane z = -0.3325, rect [-1.4, 1.5, -0.5, 1.95].
+    const rect = [-1.4, 1.5, -0.5, 1.95];
+    expect(wallZoneGltf([0, 0.5, -0.35], rect, -0.3325)).toBe(true);
+    expect(wallZoneGltf([0, 0.5, 0], rect, -0.3325)).toBe(false);
+    expect(wallZoneGltf([0, 2.0, -0.35], rect, -0.3325)).toBe(false);
+    expect(wallZoneGltf([-1.5, 0.5, -0.35], rect, -0.3325)).toBe(false);
+  });
+
+  it('detects covered surfaces for casting geometry only, within max distance', () => {
+    const quad = [-1, 0.01, -1, 2, 0.01, -1, -1, 0.01, 2];
+    const scene = {
+      nodes: [
+        { name: 'static', kind: 'receiver', casts: true, primitives: [{ material: 'floor', positions: [0, 0, 0, 0, 0, 0, 0, 0, 0], triangleCount: 1 }] },
+        { name: 'cover', kind: 'receiver', casts: true, primitives: [{ material: 'top', positions: quad, triangleCount: 1 }] },
+        { name: 'decal', kind: 'decal', casts: false, primitives: [{ material: 'decal', positions: quad, triangleCount: 1 }] },
+        { name: 'nocast', kind: 'aux', casts: false, primitives: [{ material: 'nocast', positions: quad, triangleCount: 1 }] },
+      ],
+    };
+    expect(coveredAlongRay(scene, 'static', 'floor', [0, 0, 0], [0, 1, 0], 0.1)).toBe(true);
+    expect(coveredAlongRay(scene, 'static', 'floor', [1.5, 0, 1.5], [0, 1, 0], 0.1)).toBe(false);
+    expect(coveredAlongRay(scene, 'static', 'floor', [0, 0, 0], [0, 1, 0], 0.005)).toBe(false);
+    // Same node/material is excluded; only the decal/nocast geometry remains above it.
+    const decalOnly = { nodes: [scene.nodes[0], scene.nodes[2], scene.nodes[3]] };
+    expect(coveredAlongRay(decalOnly, 'static', 'floor', [0, 0, 0], [0, 1, 0], 0.1)).toBe(false);
+  });
+
+  it('splits Lightbaker light and stored AO without changing radiance', () => {
+    const dec = {
+      width: 1, height: 1, indirectWidth: 1, indirectHeight: 1,
+      bc: new Uint8Array([255, 102]), indirect: new Float32Array([0.2, 0.4, 0.6]),
+    } as any;
+    const normal: [number, number, number] = [0, 1, 0];
+    const sunDir: [number, number, number] = [0, 1, 0];
+    const sunIrr: [number, number, number] = [1, 1, 1];
+    const { light, ao } = lbTexelLight(dec, 0.5, 0.5, normal, sunDir, sunIrr, 3);
+    expect(ao).toBeCloseTo(102 / 255, 6);
+    expect(light[0]).toBeCloseTo((1 + 0.2) / Math.PI, 6);
+    expect(light[1]).toBeCloseTo((1 + 0.4) / Math.PI, 6);
+    expect(light[2]).toBeCloseTo((1 + 0.6) / Math.PI, 6);
+    const albedo: [number, number, number] = [0.5, 0.25, 1];
+    const rad = lbTexelRadiance(dec, 0.5, 0.5, albedo, normal, sunDir, sunIrr, 3);
+    for (let c = 0; c < 3; c++) expect(rad[c]!).toBeCloseTo(light[c]! * albedo[c]!, 6);
   });
 });
