@@ -153,8 +153,9 @@ Reading:
 `ao-parity.ts` splits the same 64×64 floor/wall world grids used in 3.2 at their midpoints and
 reports the quadrants under `regions` as a post-hoc diagnostic. No region or pixel was withheld:
 these quadrants partition the same pixels and 1024² Cycles reference summarized in 3.2, so this is
-not a held-out validation and no per-region calibration is fitted. Every quadrant improves or is
-unchanged (the `lowHigh` wall quadrant has zero AO variation, so MAE is `0` both before and after).
+not a held-out validation. No per-region calibration is used for the reported errors; per-quadrant
+fits in the artifact are diagnostic only. Every quadrant improves or is unchanged (the `lowHigh` wall
+quadrant has zero AO variation, so MAE is `0` both before and after).
 
 | Surface / quadrant | n | All MAE before → after | Visible n / MAE before → after | Covered n / MAE before → after |
 | --- | ---: | --- | --- | --- |

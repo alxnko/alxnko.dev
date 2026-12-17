@@ -125,7 +125,7 @@ function analyzeSurface(
       cyMean: Number((sel.reduce((s, p) => s + p.cy, 0) / sel.length).toFixed(5)),
     });
   }
-  // Post-hoc spatial quadrants of the same grids (diagnostic partition; no calibration is fitted here).
+  // Post-hoc spatial quadrants of the same grids (diagnostic partition; no calibration is used for reported errors).
   const am = (a0 + a1) / 2, bm = (b0 + b1) / 2;
   const regionDefs: [string, [number, number], [number, number], (p: AoPixel) => boolean][] = [
     ['lowLow', [a0, am], [b0, bm], (p) => p.world[ia] < am && p.world[ib] < bm],
