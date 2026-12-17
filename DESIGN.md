@@ -22,6 +22,8 @@ content decision; it is not part of this refinement.
 - `src/content/site.ts`: approved identity and contacts; never invent public facts.
 - `design/tokens.json`: colors, type, space, radius, layers, and motion. Generate
   `src/styles/tokens.css` with `bun run tokens`; do not edit the generated CSS.
+  It also emits additive canonical `--meow-*` aliases per theme block (shared v1
+  contract); existing local properties remain authoritative.
 - `src/term/store.ts`: terminal state shared by DOM and scene.
 - `scene/`: reproducible Blender model, lightmaps, export, and poster pipeline.
 - `public/scene/manifest.json`: generated scene asset references and geometry contract.
