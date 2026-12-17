@@ -20,7 +20,7 @@ Python 3.14.10, rustc/cargo 1.98.1. Lightbaker is pinned to
 
 The patch is
 [`scripts/experiments/lightbaker-pipeline/patches/ao-semantics.patch`](../../scripts/experiments/lightbaker-pipeline/patches/ao-semantics.patch)
-(8 files, +121/−24). It adds optional, backward-compatible `bake` settings:
+(8 files, +235/−34). It adds optional, backward-compatible `bake` settings:
 
 - `aoLift` (default `0.01` m): AO ray lift off the surface, independent of the existing lighting
   ray lift. `0` is allowed; `trace.wgsl` still rejects hits at `t <= 1e-4`.
@@ -34,9 +34,12 @@ The patch is
     that have no lighting sample. Lighting, sun SDF, bounce gather, and the `validity` chunk keep
     their existing moved/filled semantics.
 
-The patch also records the AO settings in the bake log, validates non-negative finite values,
-updates Lightbaker's TypeScript scene types/docs, and adds a default-semantics unit test. Existing
-scenes without the new fields parse as `moved` / `2.0` / `0.01`.
+The patch also records the AO settings in the bake log, validates finite non-negative values,
+updates Lightbaker's TypeScript scene types/docs, and adds library tests for default semantics,
+rejected negative/non-finite `aoLift`/`aoFalloff`, and surface AO surviving the volume fallback
+path (volume lighting is applied while covered-texel AO stays baked). Existing scenes without the
+new fields parse as `moved` / `2.0` / `0.01`. Adapter scenes omit `volume`, so the measured room
+results below are unaffected by the volume fallback branch.
 
 Exact patch/rebuild commands (shared checkout stays clean; patch a copy):
 
@@ -60,7 +63,7 @@ export LIGHTBAKER_BIN="$LB_WORK/target/release/lightbaker"
 The shared checkout was verified clean at the pinned HEAD after all runs, and its release binary
 SHA-256 still matches the saved original
 (`c582b9fddfb67119767509f5e7f518209ac10dcc0abf69e177906b6ef0a25b3c`). The local copy's library tests
-pass (5/5, including the new default-semantics test).
+pass (7/7, including the default-semantics, validation, and surface+volume fallback tests).
 
 ## 2. Reproduction on the preserved production room bake
 
@@ -68,8 +71,18 @@ Adapter flags `--ao-lift`, `--ao-falloff`, and `--ao-validity` (or `LB_AO_*`) em
 fields only when requested, so default scenes remain valid for the pinned upstream binary.
 
 ```bash
+# Preserved neutral/Cycles inputs live in the sibling exp/bake-compositor worktree artifacts
+# (gitignored there, not committed here). Copy what this reproduction reads into this worktree;
+# set SRC_ART explicitly if the worktrees are not siblings.
+SRC_ART="${SRC_ART:-../bake-compositor/experiments/artifacts/lightbaker-pipeline/production-parity}"
 ART=experiments/artifacts/lightbaker-pipeline/production-parity
 FIX="$ART/ao-fix"
+mkdir -p "$ART/cycles" "$ART/ao-exp/cycles-ao1024" "$ART/lb/baked-day-room"
+cp "$SRC_ART/neutral.json" "$ART/neutral.json"
+cp "$SRC_ART/cycles/cycles-day-room-ao.pfm" "$ART/cycles/cycles-day-room-ao.pfm"
+cp "$SRC_ART/ao-exp/cycles-ao1024/cycles-day-room-ao.pfm" "$ART/ao-exp/cycles-ao1024/cycles-day-room-ao.pfm"
+cp "$SRC_ART/lb/desk-day-room.lbscene" "$ART/lb/desk-day-room.lbscene"
+cp "$SRC_ART/lb/baked-day-room/desk-day-room.lbake" "$ART/lb/baked-day-room/desk-day-room.lbake"
 
 # Winning configuration: surface validity, constant hit weight, 1 mm AO lift.
 bun scripts/experiments/lightbaker-pipeline/adapter.ts lb \
@@ -135,12 +148,13 @@ Reading:
   `0.01882 / 0.00763`. `1 mm` is kept as the conservative choice above the trace's `1e-4` hit floor
   and matches the prior diagnosis.
 
-### 3.3 Held-out region validation (1024²)
+### 3.3 Post-hoc quadrant consistency breakdown (1024²)
 
-Spatial quadrants of the same world grids, split at the grid midpoints, are reported by
-`ao-parity.ts` (`regions`) and were not used to choose the winning settings. Every quadrant improves
-or is unchanged (the `lowHigh` wall quadrant has zero AO variation, so MAE is `0` both before and
-after).
+`ao-parity.ts` splits the same 64×64 floor/wall world grids used in 3.2 at their midpoints and
+reports the quadrants under `regions` as a post-hoc diagnostic. No region or pixel was withheld:
+these quadrants partition the same pixels and 1024² Cycles reference summarized in 3.2, so this is
+not a held-out validation and no per-region calibration is fitted. Every quadrant improves or is
+unchanged (the `lowHigh` wall quadrant has zero AO variation, so MAE is `0` both before and after).
 
 | Surface / quadrant | n | All MAE before → after | Visible n / MAE before → after | Covered n / MAE before → after |
 | --- | ---: | --- | --- | --- |
@@ -164,7 +178,7 @@ after).
 - **Checks run:** `bunx vitest run tests/unit/lightbaker-pipeline.test.ts` (20 passed),
   `python3 scripts/experiments/lightbaker-pipeline/test_export_neutral.py` (ok), `bun run lint`
   (0 errors, 0 warnings, 1 pre-existing hint in `src/term/lazy.ts:10`), Lightbaker copy
-  `cargo test --release -p lightbaker --lib` (5 passed).
+  `cargo test --release -p lightbaker --lib` (7 passed).
 
 ## 5. Residual limits and next steps
 
@@ -176,6 +190,9 @@ after).
   likely needs a deliberate ray-origin/back-face rule for inside-solid texels, not a global gain.
 - **Visible residual bias is small but nonzero** (`+0.0030` floor, `+0.0011` wall at 1024²),
   consistent with Lightbaker cosine-weighted AO vs Cycles AO plus 512²/1024² reference sampling.
+- **Surface+volume fallback is unit-tested only.** Adapter scenes omit `volume`; the patched library
+  test checks preserved surface AO and volume lighting on a fallback texel, but no production-parity
+  bake with a volume was measured.
 - **Bounded validation only.** Measurements reuse the preserved day room bake, neutral scene, and
   Cycles room AO references on 64×64 floor/wall grids; no full production 4096/512 bake, night
   rerun, wall-variant AO reference, or runtime atlas cutover was performed. AO is geometry-based, so

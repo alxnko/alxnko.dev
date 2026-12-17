@@ -1,5 +1,5 @@
 diff --git a/crates/lightbaker/src/bake.rs b/crates/lightbaker/src/bake.rs
-index 8b26b83..a4594bd 100644
+index 8b26b83..4f4a8e3 100644
 --- a/crates/lightbaker/src/bake.rs
 +++ b/crates/lightbaker/src/bake.rs
 @@ -16,7 +16,7 @@ use crate::filter::{Surface, fill, smooth, sun_field};
@@ -92,7 +92,29 @@ index 8b26b83..a4594bd 100644
              fill(&s, &mut field, &mut known.clone(), rings);
              fill(&s, &mut direct, &mut known, rings);
              for i in 0..size {
-@@ -416,17 +430,24 @@ pub fn bake(scene: &Scene, gpu: &Gpu, o: &Options) -> Result<Bake> {
+@@ -393,17 +407,11 @@ pub fn bake(scene: &Scene, gpu: &Gpu, o: &Options) -> Result<Bake> {
+     // solid: wedged between others) take the volume's light where they are, never black
+     if let Some(v) = &volume {
+         let mut fixed = 0;
++        let ao_surface = b.ao_validity == AoValidity::Surface;
+         for l in lights.iter_mut().flatten() {
+-            for receiver in &l.fallback {
+-                let i = receiver.index as usize;
+-                let n = Vec3::from_array(receiver.normal);
+-                let (e, sun) = v.irradiance(Vec3::from_array(receiver.point) + n * 0.15, n);
+-                l.indirect[i] = rgb4(e);
+-                l.direct[i] = (Vec3::from_array(h.sun.irradiance) * n.dot(sun_dir).max(0.0) * sun).to_array();
+-                l.field[i] = if sun > 0.5 { 1.0 } else { 0.0 };
+-                l.ao[i] = 1.0;
+-                l.known[i] = 1;
+-                l.state[i] = VALIDITY_VOLUME;
++            for k in 0..l.fallback.len() {
++                let receiver = l.fallback[k];
++                apply_volume_fallback(l, &receiver, v, sun_dir, h.sun.irradiance, ao_surface);
+                 fixed += 1;
+             }
+         }
+@@ -416,17 +424,24 @@ pub fn bake(scene: &Scene, gpu: &Gpu, o: &Options) -> Result<Bake> {
      let mut direct_out = vec![[1f32, 1f32]; aw * ah];
      let mut validity = vec![VALIDITY_NONE; aw * ah];
      let mut sum = vec![[0f32; 5]; iw * ih];
@@ -118,6 +140,79 @@ index 8b26b83..a4594bd 100644
                  // a smaller texel takes its own texels' light: a filled one (under a wall, in padding)
                  // counts only where it has nothing else, so light from beyond a wall does not leak in
                  let k = if l.known[i] == 2 { 1.0 } else { 1e-3 };
+@@ -486,6 +501,72 @@ pub fn bake(scene: &Scene, gpu: &Gpu, o: &Options) -> Result<Bake> {
+     Ok(Bake { layout, lamp_layers, direct: direct_out, validity, indirect, sky_visibility, indirect_size: (iw as u32, ih as u32), volume, stats })
+ }
+
++fn apply_volume_fallback(l: &mut TileLight, receiver: &ProbeReceiver, v: &Volume, sun_dir: Vec3, sun_irradiance: [f32; 3], ao_surface: bool) {
++    let i = receiver.index as usize;
++    let n = Vec3::from_array(receiver.normal);
++    let (e, sun) = v.irradiance(Vec3::from_array(receiver.point) + n * 0.15, n);
++    l.indirect[i] = rgb4(e);
++    l.direct[i] = (Vec3::from_array(sun_irradiance) * n.dot(sun_dir).max(0.0) * sun).to_array();
++    l.field[i] = if sun > 0.5 { 1.0 } else { 0.0 };
++    // Surface AO keeps its baked covered-texel value even when lighting falls back to the volume.
++    if !ao_surface {
++        l.ao[i] = 1.0;
++    }
++    l.known[i] = 1;
++    l.state[i] = VALIDITY_VOLUME;
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::output::VALIDITY_NONE;
++
++    fn tile() -> TileLight {
++        TileLight {
++            known: vec![0],
++            picks: vec![0],
++            fallback: vec![ProbeReceiver { index: 0, point: [0.5; 3], normal: [0.0, 1.0, 0.0] }],
++            state: vec![VALIDITY_NONE],
++            field: vec![0.0],
++            ao: vec![0.42],
++            direct: vec![[0.0; 3]],
++            indirect: vec![[0.0; 4]],
++        }
++    }
++
++    fn volume() -> Volume {
++        Volume {
++            origin: [0.0; 3],
++            step: 1.0,
++            size: [2; 3],
++            probes: vec![[[1.0, 1.0, 1.0, 1.0], [0.0; 4], [0.0; 4], [0.0; 4]]; 8],
++            chunks: 0,
++            chunks_baked: 0,
++        }
++    }
++
++    #[test]
++    fn surface_ao_survives_volume_fallback() {
++        let mut surface = tile();
++        let mut moved = tile();
++        let v = volume();
++        let receiver = surface.fallback[0];
++        apply_volume_fallback(&mut surface, &receiver, &v, Vec3::Y, [3.0; 3], true);
++        apply_volume_fallback(&mut moved, &receiver, &v, Vec3::Y, [3.0; 3], false);
++
++        assert_eq!(surface.ao[0], 0.42);
++        assert_eq!(surface.known[0], 1);
++        assert_eq!(surface.state[0], VALIDITY_VOLUME);
++        assert_eq!(surface.field[0], 1.0);
++        assert!(surface.direct[0][0] > 0.0);
++        assert!(surface.indirect[0][0] > 0.0);
++
++        assert_eq!(moved.ao[0], 1.0);
++        assert_eq!(moved.known[0], 1);
++        assert_eq!(moved.state[0], VALIDITY_VOLUME);
++    }
++}
++
+ fn atlas_hashes(lights: &[Option<TileLight>]) -> Vec<blake3::Hash> {
+     lights.par_iter().map(|entry| {
+         let l = entry.as_ref().unwrap();
 diff --git a/crates/lightbaker/src/gpu/mod.rs b/crates/lightbaker/src/gpu/mod.rs
 index c8eaf56..366667e 100644
 --- a/crates/lightbaker/src/gpu/mod.rs
@@ -186,7 +281,7 @@ index 425c9e0..a1a60e2 100644
    out[i] = vec4f(soft, bitcast<f32>(hard | (pick << 24u)), occ / f32(rays), back / f32(rays));
  }
 diff --git a/crates/lightbaker/src/scene.rs b/crates/lightbaker/src/scene.rs
-index 4e52b2b..2095ae9 100644
+index 4e52b2b..78a4795 100644
 --- a/crates/lightbaker/src/scene.rs
 +++ b/crates/lightbaker/src/scene.rs
 @@ -108,6 +108,24 @@ pub struct LightmapSettings {
@@ -239,7 +334,7 @@ index 4e52b2b..2095ae9 100644
          if let Some(v) = &self.volume {
              ensure!(v.rays > 0 && v.step > 0.0 && (0..3).all(|i| v.max[i] >= v.min[i]), "volume: bad bounds, step or ray count");
          }
-@@ -228,3 +257,17 @@ impl SceneHeader {
+@@ -228,3 +257,61 @@ impl SceneHeader {
  pub fn align4(n: usize) -> usize {
      (n + 3) & !3
  }
@@ -255,6 +350,50 @@ index 4e52b2b..2095ae9 100644
 +        assert_eq!(b.ao_lift, 0.01);
 +        assert_eq!(b.ao_falloff, 2.0);
 +        assert_eq!(b.ao_validity, AoValidity::Moved);
++    }
++
++    #[test]
++    fn ao_semantics_reject_negative_or_non_finite_values() {
++        let mut base = BakeSettings {
++            sun_samples: 16,
++            ao_rays: 128,
++            ao_reach: 0.1,
++            ao_strength: 0.6,
++            ao_floor: 0.0,
++            ao_contrast: 1.0,
++            ao_lift: 0.01,
++            ao_falloff: 2.0,
++            ao_validity: AoValidity::Moved,
++            sdf_radius: 3.0,
++            gi_rays: 768,
++            gi_bounces: 3,
++            gi_reach: 8.0,
++            inside_share: 0.25,
++            gi_filter: 2,
++        };
++        let header = |bake| SceneHeader {
++            lamps: Vec::new(),
++            sun: Sun { direction: [0.0, 1.0, 0.0], radius_deg: 1.0, irradiance: [1.0; 3] },
++            sky: Sky { zenith: [0.0; 3], horizon: [0.0; 3], ground: [0.0; 3] },
++            materials: Vec::new(),
++            meshes: Vec::new(),
++            lightmap: LightmapSettings { texels_per_meter: 1.0, tile_size: 1.0, chart_angle_deg: 40.0, padding: 1, atlas_width: 64, indirect_downscale: 1 },
++            bake,
++            volume: None,
++            user: serde_json::Value::Null,
++        };
++        assert!(header(base.clone()).validate().is_ok());
++        for lift in [-0.001, f32::NAN, f32::INFINITY] {
++            base.ao_lift = lift;
++            let err = header(base.clone()).validate().unwrap_err().to_string();
++            assert!(err.contains("aoLift"), "{err}");
++        }
++        base.ao_lift = 0.01;
++        for falloff in [-1.0, f32::NAN, f32::INFINITY] {
++            base.ao_falloff = falloff;
++            let err = header(base.clone()).validate().unwrap_err().to_string();
++            assert!(err.contains("aoFalloff"), "{err}");
++        }
 +    }
 +}
 diff --git a/crates/lightbaker/tests/bake.rs b/crates/lightbaker/tests/bake.rs
