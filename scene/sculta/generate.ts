@@ -530,7 +530,7 @@ function ringWorldX(cx: number, neckY: number, yaw: number, Mo: typeof D.MON, ba
     const ww = +(w - 0.0008).toFixed(6), dd = +(d - 0.0008).toFixed(6), hh = +h.toFixed(6);
     const key = `${mat}_${ww}_${dd}_${hh}`;
     if (!kbdGroups.has(key)) kbdGroups.set(key, { w: ww, d: dd, h: hh, mat, target, pos: [] });
-    kbdGroups.get(key)!.pos.push([cx, cy, kh - 0.0005 + h / 2]);
+    kbdGroups.get(key)!.pos.push([cx, cy, kh - 0.0005]);
   };
   rowSpecs.forEach((row, ri) => {
     const [h, tilt] = rowProfile[ri];
@@ -556,9 +556,30 @@ function ringWorldX(cx: number, neckY: number, yaw: number, Mo: typeof D.MON, ba
       +(cx + w / 2).toFixed(6), +(-(cy - midY) + d / 2).toFixed(6),
     ]);
   }
+  // OEM-style keycap: chamfered skirt, tapered top shifted back, shallow dish; 8-vert rings
+  // lifted from scene/build.py::bm_keycap, closed underneath so Sculta strict watertight holds.
+  const keycapLoft = (w: number, d: number, h: number) => {
+    const bw = w - 0.0008, bd = d - 0.0008;
+    const tw = bw - 0.0046, td = bd - 0.0052;
+    const ring = (rw: number, rd: number, c: number, yoff: number) => {
+      const pts: [number, number][] = [
+        [rw / 2, -rd / 2 + c], [rw / 2, rd / 2 - c], [rw / 2 - c, rd / 2], [-rw / 2 + c, rd / 2],
+        [-rw / 2, rd / 2 - c], [-rw / 2, -rd / 2 + c], [-rw / 2 + c, -rd / 2], [rw / 2 - c, -rd / 2],
+      ];
+      return `[${pts.map(([x, y]) => `(${num(x)}, ${num(y + yoff)})`).join(', ')}]`;
+    };
+    const r0 = ring(bw, bd, 0.0012, 0);
+    const r1 = ring(tw, td, 0.0016, 0.0008);
+    const r2 = ring(tw - 0.003, td - 0.003, 0.0012, 0.0008);
+    return `loft([(0, ${r0}), (${num(h)}, ${r1}), (${num(h - 0.0006)}, ${r2})])`;
+  };
   let kg = 0;
   for (const g of kbdGroups.values()) {
-    part(`kbd_keys_${kg++}`, kbdFlat(pipe(box(g.w, g.d, g.h, g.pos), `bevel(top_rim, 0.0006, segs=1)`)), g.mat, g.target);
+    const base = keycapLoft(g.w, g.d, g.h);
+    const geom = g.pos.length === 1
+      ? pipe(base, move(g.pos[0][0], g.pos[0][1], g.pos[0][2]))
+      : `union([${g.pos.map((p) => pipe(base, move(p[0], p[1], p[2]))).join(', ')}])`;
+    part(`kbd_keys_${kg++}`, kbdFlat(geom), g.mat, g.target);
   }
   const knobX = x0 + 16 * u, span = 4 * u, kx = knobX + span / 2;
   part('knob_plate', kbdFlat(pipe(box(span - 0.001, u - 0.002, 0.004), `bevel(vertical, 0.0012, segs=1)`, move(kx, topRowY, kh + 0.002))), 'alu', 'desk_baked');
@@ -686,21 +707,25 @@ const fanCenter = [D.FAN.x, D.FAN.y, H + D.FAN.center_h];
   fpart('fan_plate', plate, 'fan_rim');
   // runtime ring: annular torus on the bezel face
   part('fan_ring', pipe(torus(r - 0.0052, 0.0026, 56, 4), scale(1, 1, 0.0011 / 0.0026), rot(90, 0, 0), move(0, fy - 0.0035, 0), ...ops), 'cat_tint', 'fan_ring');
-  // blades: five swept petals, pivoted at the hub
+  // blades: five twisted 4x3 grid sheets (same grid/twist as scene/build.py), pivoted at the hub
   const bladeOps = [move(0, -0.004, 0), ...ops];
   for (let bi = 0; bi < 5; bi++) {
     const a0 = (2 * Math.PI * bi) / 5;
-    const poly: number[][] = [];
-    const N = 4;
-    for (let i = 0; i <= N; i++) {
-      const a = a0 - 0.36 + (0.72 * i) / N;
-      poly.push([0.074 * Math.cos(a), 0.074 * Math.sin(a)]);
+    const rows: string[][] = [];
+    for (let ri = 0; ri < 4; ri++) {
+      const rad = 0.022 + ((0.074 - 0.022) * ri) / 3;
+      const row: string[] = [];
+      for (let ci = 0; ci < 3; ci++) {
+        const a = a0 + (ci / 2 - 0.5) * (0.62 + (0.25 * ri) / 3);
+        const twist = (ci / 2 - 0.5) * 0.016 * (1 - (0.4 * ri) / 3);
+        // sheet() thickens symmetrically about the input surface; offset by half the 2.2 mm thickness
+        // so the finished blade matches build.py's extrusion from the top surface toward +Y.
+        row.push(v3([rad * Math.cos(a), twist + 0.0011, rad * Math.sin(a)]));
+      }
+      rows.push(row);
     }
-    for (let i = N; i >= 0; i--) {
-      const a = a0 - 0.14 + (0.28 * i) / N;
-      poly.push([0.024 * Math.cos(a), 0.024 * Math.sin(a)]);
-    }
-    part(`fan_blade_${bi}`, pipe(extrude2d(poly, -0.0011, 0.0011), rot(90, 0, 0), ...bladeOps), 'blade', 'fan_blades');
+    const grid = `[${rows.map((r) => `[${r.join(', ')}]`).join(', ')}]`;
+    part(`fan_blade_${bi}`, pipe(`sheet(${grid}, t=0.0022)`, ...bladeOps), 'blade', 'fan_blades');
   }
 }
 
@@ -720,26 +745,34 @@ const fanCenter = [D.FAN.x, D.FAN.y, H + D.FAN.center_h];
     const rr = rt + h - 0.0025;
     return W([rr * Math.sin(a), y + Ct.y_shift, rr * Math.cos(a) - rt]);
   };
+  // Bounds tuned to build_cat's loaf/rump/chest/paws; lower-poly facets follow the production
+  // 294-tri faceted loaf instead of dense spheres.
   const bodyCenter = [-0.518, -0.278, 0.955];
-  part('cat_body', pipe(sphere(1, 16, 8), scale(0.076, 0.042, 0.034), move(bodyCenter[0], bodyCenter[1], bodyCenter[2])), 'cat', 'cat_body');
+  part('cat_body', pipe(sphere(1, 12, 6), scale(0.0772, 0.042, 0.0333), move(bodyCenter[0], bodyCenter[1], bodyCenter[2])), 'cat', 'cat_body');
   // lower flank wraps the fan drum down toward the bezel; chest/hip lobes + paws
-  part('cat_rump', pipe(sphere(1, 14, 7), scale(0.055, 0.048, 0.05), move(-0.53, -0.278, 0.93)), 'cat', 'cat_body');
-  part('cat_chest', pipe(sphere(1, 12, 6), scale(0.04, 0.038, 0.033), move(-0.47, -0.275, 0.952)), 'cat', 'cat_body');
+  part('cat_rump', pipe(sphere(1, 12, 6), scale(0.055, 0.0486, 0.05), move(-0.53, -0.2771, 0.93)), 'cat', 'cat_body');
+  part('cat_chest', pipe(sphere(1, 8, 4), scale(0.04, 0.038, 0.033), move(-0.47064, -0.275, 0.952)), 'cat', 'cat_body');
   for (const [i, phi] of [[0, 27], [1, 14]]) {
     const top = A(phi, -0.026, 0.016);
     const paw = A(phi + 2, -0.051, -0.013);
     const mid = [(top[0] + paw[0]) / 2, (top[1] + paw[1]) / 2, (top[2] + paw[2]) / 2];
-    part(`cat_paw_${i}`, pipe(sphere(1, 8, 5), scale(0.012, 0.026, 0.010), move(mid[0], mid[1], mid[2])), 'cat', 'cat_body');
+    part(`cat_paw_${i}`, pipe(sphere(1, 6, 3), scale(0.012, 0.026, 0.010), move(mid[0], mid[1], mid[2])), 'cat', 'cat_body');
   }
-  const head = pipe(sphere(0.031, 10, 6), scale(0.87, 0.84, 0.87), move(-0.45, -0.2745, 0.997));
+  const head = pipe(sphere(1, 8, 4), scale(0.0252, 0.026, 0.0273), move(-0.45, -0.2745, 0.997));
   part('cat_head', head, 'cat', 'cat_head');
-  part('cat_ear_0', pipe(cone(0.01, 0.0, 0.016, 4), move(-0.454, -0.286, 1.017)), 'cat', 'cat_head');
-  part('cat_ear_1', pipe(cone(0.01, 0.0, 0.016, 4), move(-0.444, -0.262, 1.017)), 'cat', 'cat_head');
+  part('cat_ear_0', pipe(cone(0.01, 0.0, 0.016, 4), move(-0.454, -0.286, 1.01635)), 'cat', 'cat_head');
+  part('cat_ear_1', pipe(cone(0.01, 0.0, 0.016, 4), move(-0.444, -0.262, 1.01635)), 'cat', 'cat_head');
+  // tail: exact build_cat arc path (yo + tip at A(-11,...)) swept with a 6-gon profile so the
+  // wrapped tail meets the production bounds and stays watertight.
   const tailPts = [
-    A(-57, 0.004, 0.018), A(-63, -0.018, 0.012), A(-58, -0.038, 0.008), A(-46, -0.05, 0.007),
-    A(-34, -0.056, 0.006), A(-22, -0.056, 0.006), A(-13, -0.054, 0.007),
+    A(-57, 0.0, 0.020), A(-64, -0.012, 0.015), A(-63, -0.032, 0.011), A(-54, -0.046, 0.008),
+    A(-42, -0.052, 0.006), A(-30, -0.054, 0.005), A(-19, -0.054, 0.006), A(-11, -0.052, 0.008),
   ];
-  part('cat_tail', tube(tailPts, 0.0078), 'cat', 'cat_tail');
+  const tailProf = Array.from({ length: 6 }, (_, i) => {
+    const a = (2 * Math.PI * i) / 6;
+    return [0.012 * Math.cos(a), 0.012 * Math.sin(a)];
+  });
+  part('cat_tail', pipe(`sweep([${tailProf.map(v3).join(', ')}], [${tailPts.map(v3).join(', ')}], scale_end=0.05)`), 'cat', 'cat_tail');
 }
 
 // ------------------------------------------------------------------ headphones
