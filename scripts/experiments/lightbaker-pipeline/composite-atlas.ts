@@ -13,9 +13,80 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   decodeBake, errorStats, fadeMaskGltf, lbTexelLight, lbUvAtBary, neutralTonemap, parseHexSrgb, readLbscene,
-  readPfm, sampleArray, sha256File, srgbEncode, wallZoneGltf, writePpm, type DecodedBake, type Rgb, type Vec3,
+  readPfm, readPpm, sampleArray, sha256File, srgbEncode, wallZoneGltf, writePpm, type DecodedBake, type Rgb, type Vec3,
 } from './lib.ts';
 
+export interface DecalSample {
+  rgb: Rgb;
+  validWeight: number;
+  invalidWeight: number;
+  fallback: boolean;
+  validZeroTaps: number;
+}
+
+/**
+ * Bilinear companion-decal sample that treats mask=0 texels as unwritten zero sentinels (not black
+ * ratios): invalid taps are dropped and valid weights renormalized; all-invalid taps fall back to
+ * white (no darkening). Valid-tap zero values are counted as mask/PFM mismatches.
+ */
+export function sampleDecalMasked(
+  pfm: { w: number; h: number; data: ArrayLike<number> }, mask: Uint8Array, u: number, v: number,
+): DecalSample {
+  const W = pfm.w, H = pfm.h;
+  if (mask.length !== W * H) throw new Error(`decal mask size ${mask.length} != ${W * H}`);
+  const x = u * W - 0.5, y = v * H - 0.5;
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const fx = x - x0, fy = y - y0;
+  const taps: [number, number, number][] = [
+    [x0, y0, (1 - fx) * (1 - fy)],
+    [x0 + 1, y0, fx * (1 - fy)],
+    [x0, y0 + 1, (1 - fx) * fy],
+    [x0 + 1, y0 + 1, fx * fy],
+  ];
+  let r = 0, g = 0, b = 0, validWeight = 0, invalidWeight = 0, validZeroTaps = 0;
+  for (const [xx, yy, tw] of taps) {
+    if (tw <= 0) continue;
+    const cx = Math.max(0, Math.min(W - 1, xx));
+    const cy = Math.max(0, Math.min(H - 1, yy));
+    const idx = cy * W + cx;
+    if (!mask[idx]) { invalidWeight += tw; continue; }
+    const j = idx * 3;
+    const rv = pfm.data[j]!, gv = pfm.data[j + 1]!, bv = pfm.data[j + 2]!;
+    if (rv <= 0 || gv <= 0 || bv <= 0) validZeroTaps++;
+    r += rv * tw; g += gv * tw; b += bv * tw;
+    validWeight += tw;
+  }
+  if (validWeight <= 1e-12) {
+    return { rgb: [1, 1, 1], validWeight, invalidWeight, fallback: true, validZeroTaps };
+  }
+  return {
+    rgb: [r / validWeight, g / validWeight, b / validWeight],
+    validWeight, invalidWeight, fallback: false, validZeroTaps,
+  };
+}
+
+/** Check that mask=1 texels carry nonzero PFM values and mask=0 texels are exactly zero. */
+export function auditDecalMask(
+  pfm: { w: number; h: number; data: ArrayLike<number> }, mask: Uint8Array,
+): { validTexels: number; invalidZeroTexels: number; maskMismatch: number; validZeroTexels: number } {
+  const N = pfm.w * pfm.h;
+  if (mask.length !== N) throw new Error(`decal mask size ${mask.length} != ${N}`);
+  let validTexels = 0, invalidZeroTexels = 0, maskMismatch = 0, validZeroTexels = 0;
+  for (let i = 0; i < N; i++) {
+    const j = i * 3;
+    const zero = pfm.data[j] === 0 && pfm.data[j + 1] === 0 && pfm.data[j + 2] === 0;
+    if (mask[i]) {
+      validTexels++;
+      if (zero) validZeroTexels++;
+    } else {
+      if (zero) invalidZeroTexels++;
+      else maskMismatch++;
+    }
+  }
+  return { validTexels, invalidZeroTexels, maskMismatch, validZeroTexels };
+}
+
+async function main() {
 const flags: Record<string, string> = {};
 {
   const args = process.argv.slice(2);
@@ -141,7 +212,7 @@ const report: any = {
     'Uses flat neutral material albedo from export-neutral.py, not production procedural wear/noise/edge shaders.',
     'Lightbaker AO is the baked BC5 green channel (aoStrength=0.6), so the known AO parity gap carries into the composite.',
     'No fan_blades radial_average, no production dither, no 4096 master supersampling (rasterized directly at --size).',
-    'Decal overlay resamples the companion decal-srgb PFM; no wall-light/room-light gradient textures beyond flat neutral.',
+    'Decal overlay resamples the companion decal-srgb PFM through decal-mask.ppm: masked-out unwritten zero texels are excluded, valid bilinear weights renormalized, and all-invalid samples fall back to white (no darkening). No wall-light/room-light gradient textures beyond flat neutral.',
     'No production public/scene assets are modified; outputs are experiment artifacts only.',
   ],
 };
@@ -165,7 +236,24 @@ for (const rig of rigs) {
   const passesPath = join(workDir, `passes-${rig}`, 'passes.json');
   const passes = existsSync(passesPath) ? JSON.parse(readFileSync(passesPath, 'utf8')) : null;
   const decalPfmPath = passes?.decal?.file ?? join(workDir, `passes-${rig}`, 'decal-srgb.pfm');
+  const decalMaskPath = passes?.decal?.maskFile ?? join(workDir, `passes-${rig}`, 'decal-mask.ppm');
   const decalPfm = existsSync(decalPfmPath) ? readPfm(decalPfmPath) : null;
+  if (decalPfm && !existsSync(decalMaskPath)) throw new Error(`decal validity mask missing: ${decalMaskPath}`);
+  let decalMask: Uint8Array | null = null;
+  if (decalPfm) {
+    const ppm = readPpm(decalMaskPath);
+    if (ppm.w !== decalPfm.w || ppm.h !== decalPfm.h) {
+      throw new Error(`decal mask dimensions ${ppm.w}x${ppm.h} != ${decalPfm.w}x${decalPfm.h}`);
+    }
+    decalMask = new Uint8Array(ppm.w * ppm.h);
+    for (let i = 0; i < decalMask.length; i++) {
+      const r = ppm.data[i * 3]!, g = ppm.data[i * 3 + 1]!, b = ppm.data[i * 3 + 2]!;
+      if (r !== g || g !== b) throw new Error(`decal mask texel ${i} is not grayscale`);
+      if (r !== 0 && r !== 255) throw new Error(`decal mask texel ${i} is not 0/255`);
+      decalMask[i] = r === 255 ? 1 : 0;
+    }
+  }
+  const decalMaskAudit = decalPfm && decalMask ? auditDecalMask(decalPfm, decalMask) : null;
 
   // mesh lookup helpers per variant
   const meshLookup = (manifest: any, nodeName: string, material: string) =>
@@ -214,6 +302,8 @@ for (const rig of rigs) {
   for (let i = 0; i < N; i++) { img[i * 3] = bg[0]; img[i * 3 + 1] = bg[1]; img[i * 3 + 2] = bg[2]; }
   const covered = new Uint8Array(N);
   let coveredTexels = 0, decalTexels = 0, missingUv = 0;
+  let decalInvalidWeight = 0, decalFallbackTexels = 0, decalValidZeroTaps = 0, decalZeroSamples = 0;
+  let decalMinSample = Infinity;
 
   for (const tri of tris) {
     const minU = Math.min(tri.u0, tri.u1, tri.u2), maxU = Math.max(tri.u0, tri.u1, tri.u2);
@@ -234,12 +324,23 @@ for (const rig of rigs) {
         const s = l0 + l1 + l2 || 1;
         l0 /= s; l1 /= s; l2 /= s;
         const idx = py * SIZE + px;
+        // First-hit rasterisation: adjacent/overlapping UV0 triangles must not double-count or
+        // overwrite an already covered production texel.
+        if (covered[idx]) continue;
         const bary: Vec3 = [l0, l1, l2];
         if (tri.isDecal) {
-          if (!decalPfm) { missingUv++; continue; }
+          if (!decalPfm || !decalMask) { missingUv++; continue; }
           const uvFull = lbUvAtBary(variants.full.dec, variants.full.scene, tri.miFull, tri.triIndex, bary);
           if (!uvFull) { missingUv++; continue; }
-          for (let c = 0; c < 3; c++) img[idx * 3 + c] = sampleArray(decalPfm.data, decalPfm.w, decalPfm.h, 3, c, uvFull[0], uvFull[1]);
+          const ds = sampleDecalMasked(decalPfm, decalMask, uvFull[0], uvFull[1]);
+          for (let c = 0; c < 3; c++) {
+            img[idx * 3 + c] = ds.rgb[c]!;
+            decalMinSample = Math.min(decalMinSample, ds.rgb[c]!);
+          }
+          decalInvalidWeight += ds.invalidWeight;
+          if (ds.fallback) decalFallbackTexels++;
+          decalValidZeroTaps += ds.validZeroTaps;
+          if (ds.rgb[0] === 0 || ds.rgb[1] === 0 || ds.rgb[2] === 0) decalZeroSamples++;
           covered[idx] = 1; coveredTexels++; decalTexels++;
           continue;
         }
@@ -287,16 +388,16 @@ for (const rig of rigs) {
   const pngPath = join(outDir, `atlas-${rig}-${SIZE}.png`);
   writePpm(ppmPath, rgb8, SIZE, SIZE);
   {
-    const res = spawnSync('magick', [ppmPath, '-define', 'png:compression-level=9', pngPath], { encoding: 'utf8' });
+    const res = spawnSync('magick', [ppmPath, '-strip', '-define', 'png:compression-level=9', pngPath], { encoding: 'utf8' });
     if (res.status !== 0) throw new Error(`magick png failed: ${res.stderr}`);
   }
 
-  // luminance stats over covered texels
+  // luminance stats over unique covered texels from the same 8-bit master used by comparisons
   const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const lums: number[] = [];
   for (let i = 0; i < N; i++) {
     if (!covered[i]) continue;
-    lums.push(lum(img[i * 3]!, img[i * 3 + 1]!, img[i * 3 + 2]!));
+    lums.push(lum(rgb8[i * 3]! / 255, rgb8[i * 3 + 1]! / 255, rgb8[i * 3 + 2]! / 255));
   }
   lums.sort((a, b) => a - b);
   const q = (arr: number[], p: number) => arr[Math.min(arr.length - 1, Math.floor((arr.length - 1) * p))] ?? 0;
@@ -320,11 +421,31 @@ for (const rig of rigs) {
   }
 
   // visual/metric comparison vs committed production atlas and self lossy encoding
-  const comparison: any = { coverage: Number((coveredTexels / N).toFixed(5)), coverageTexels: coveredTexels, decalTexels, missingUv };
+  const decalMaskReport = decalPfm && decalMask && decalMaskAudit ? {
+    maskFile: decalMaskPath,
+    validTexels: decalMaskAudit.validTexels,
+    maskMismatch: decalMaskAudit.maskMismatch,
+    validZeroTexels: decalMaskAudit.validZeroTexels,
+    invalidSampleWeight: Number(decalInvalidWeight.toFixed(6)),
+    fallbackTexels: decalFallbackTexels,
+    validZeroTaps: decalValidZeroTaps,
+    zeroSamples: decalZeroSamples,
+    minSampledValue: Number.isFinite(decalMinSample) ? Number(decalMinSample.toFixed(6)) : null,
+    note: 'bilinear taps with mask=0 (unwritten zero sentinel) are excluded and valid weights renormalized; all-invalid taps use white (1.0, no darkening) fallback',
+  } : null;
+  const comparison: any = {
+    coverage: Number((coveredTexels / N).toFixed(5)), coverageTexels: coveredTexels, decalTexels, missingUv,
+    decalMask: decalMaskReport,
+  };
   const checks: Record<string, boolean> = {
     coverageNonEmpty: coveredTexels > 0 && coveredTexels < N,
     rasterComplete: missingUv === 0,
     decalOverlayPresent: decalTexels > 0,
+    decalMaskConsistent: !!decalMaskAudit && decalMaskAudit.maskMismatch === 0 &&
+      decalMaskAudit.validZeroTexels === 0 && decalValidZeroTaps === 0,
+    decalIslandsNeverSampleInvalidZero: !!decalPfm && !!decalMask && !!decalMaskAudit &&
+      decalMaskAudit.maskMismatch === 0 && decalMaskAudit.validZeroTexels === 0 &&
+      decalValidZeroTaps === 0 && decalZeroSamples === 0 && decalMinSample > 0,
     finiteLuminance: Number.isFinite(mean) && lums.length > 0,
   };
   const productionAtlasName = productionManifest?.files?.atlas?.[rig]?.[String(SIZE)];
@@ -394,3 +515,6 @@ for (const rig of rigs) {
 const reportPath = join(outDir, 'compositor-report.json');
 writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
 console.log(`[composite] report -> ${reportPath}`);
+}
+
+if (import.meta.main) await main();

@@ -158,6 +158,37 @@ export function writePpm(path: string, rgb: Uint8Array, w: number, h: number) {
   writeFileSync(path, Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`, 'ascii'), Buffer.from(rgb.buffer, rgb.byteOffset, rgb.byteLength)]));
 }
 
+/** Reads the binary P6 8-bit PPM files written by writePpm. */
+export function readPpm(path: string) {
+  const b = readFileSync(path);
+  let pos = 0;
+  const token = () => {
+    while (pos < b.length) {
+      const c = b[pos]!;
+      if (c === 0x23) { while (pos < b.length && b[pos] !== 0x0a) pos++; }
+      else if (c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d) pos++;
+      else break;
+    }
+    const start = pos;
+    while (pos < b.length) {
+      const c = b[pos]!;
+      if (c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d || c === 0x23) break;
+      pos++;
+    }
+    return b.toString('ascii', start, pos);
+  };
+  if (token() !== 'P6') throw new Error(`not P6 PPM: ${path}`);
+  const w = Number(token()), h = Number(token()), max = Number(token());
+  if (!w || !h || max !== 255) throw new Error(`bad PPM header: ${path}`);
+  if (pos >= b.length || !(b[pos] === 0x20 || b[pos] === 0x09 || b[pos] === 0x0a || b[pos] === 0x0d)) {
+    throw new Error(`bad PPM header terminator: ${path}`);
+  }
+  pos++;
+  const n = w * h * 3;
+  if (b.byteLength - pos < n) throw new Error(`truncated PPM body: ${path}`);
+  return { w, h, data: new Uint8Array(b.buffer, b.byteOffset + pos, n).slice() };
+}
+
 // ------------------------------------------------------------------ sampling
 
 export function sampleArray(data: ArrayLike<number>, w: number, h: number, stride: number, channel: number, u: number, v: number): number {

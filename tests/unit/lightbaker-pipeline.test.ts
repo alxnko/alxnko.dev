@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -7,8 +7,9 @@ import {
   companionPassErrorsMatch, coveredAlongRay, decalDenominator, decalRampFlags, errorStatsFinite, extendDownRatios,
   fadeMaskGltf, lbGeometryWarningsMatch, lbRawOcclusion, lbTexelLight, lbTexelRadiance, metricsErrorsFinite,
   neutralTonemap, parseHexSrgb, parseLbLog, pointCubeFaces, readLbscene, readPfm, sampleCyclesPfm, srgbEncode,
-  wallZoneGltf, writePfm,
+  wallZoneGltf, writePfm, writePpm,
 } from '../../scripts/experiments/lightbaker-pipeline/lib.ts';
+import { auditDecalMask, sampleDecalMasked } from '../../scripts/experiments/lightbaker-pipeline/composite-atlas.ts';
 
 function adapterNeutralFixture() {
   const tri = (base: number, z = 0) => [base, 0, z, base + 1, 0, z, base, 1, z];
@@ -395,5 +396,165 @@ describe('Lightbaker pipeline helpers', () => {
     const albedo: [number, number, number] = [0.5, 0.25, 1];
     const rad = lbTexelRadiance(dec, 0.5, 0.5, albedo, normal, sunDir, sunIrr, 3);
     for (let c = 0; c < 3; c++) expect(rad[c]!).toBeCloseTo(light[c]! * albedo[c]!, 6);
+  });
+
+  it('treats masked decal zero texels as sentinels and falls back to white', () => {
+    const pfm = {
+      w: 2, h: 2,
+      data: new Float32Array([
+        0, 0, 0, 0, 0, 0, // invalid row: unwritten zero sentinel
+        0.5, 0.5, 0.5, 1, 1, 1, // valid row
+      ]),
+    };
+    const mask = new Uint8Array([0, 0, 1, 1]);
+    expect(auditDecalMask(pfm, mask)).toEqual({
+      validTexels: 2, invalidZeroTexels: 2, maskMismatch: 0, validZeroTexels: 0,
+    });
+    const allInvalid = sampleDecalMasked(pfm, mask, 0.25, 0.25);
+    expect(allInvalid.fallback).toBe(true);
+    expect(allInvalid.rgb).toEqual([1, 1, 1]);
+    expect(allInvalid.invalidWeight).toBeCloseTo(1, 6);
+
+    // 50/50 bilinear mix: two invalid taps dropped, valid 0.5 and 1.0 renormalise to 0.75.
+    const mixed = sampleDecalMasked(pfm, mask, 0.5, 0.5);
+    expect(mixed.fallback).toBe(false);
+    expect(mixed.rgb[0]).toBeCloseTo(0.75, 6);
+    expect(mixed.invalidWeight).toBeCloseTo(0.5, 6);
+    expect(mixed.validWeight).toBeCloseTo(0.5, 6);
+
+    const badMask = mask.slice(); badMask[0] = 1;
+    expect(auditDecalMask(pfm, badMask).validZeroTexels).toBe(1);
+  });
+
+  it('composites unique UV0 coverage counts and masks invalid decal sentinels end-to-end', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lb-composite-'));
+    try {
+      const fakeLb = join(dir, 'lightbaker');
+      mkdirSync(join(fakeLb, 'js/src'), { recursive: true });
+      writeFileSync(join(fakeLb, 'js/src/index.ts'), [
+        'export async function readBake(buf: ArrayBuffer) {',
+        "  const j = JSON.parse(Buffer.from(buf).toString('utf8'));",
+        '  return {',
+        '    header: j.header,',
+        '    direct: { width: j.width, height: j.height, data: Uint8Array.from(j.bc) },',
+        '    indirect: { width: j.indirectWidth, height: j.indirectHeight, data: new Uint8Array(j.indirectWidth * j.indirectHeight * 4) },',
+        '    charts: Float32Array.from(j.charts), triangleCharts: Uint32Array.from(j.triangleCharts),',
+        '    validity: Uint8Array.from(j.validity),',
+        '  };',
+        '}',
+        'export function readKtx2(data: any, _cb: any) { return data; }',
+        'export function decodeBC5(data: Uint8Array) { return data; }',
+        'export function rgb9e5(_w: number) { return [0, 0, 0]; }',
+      ].join('\n'));
+
+      const work = join(dir, 'work');
+      const lbDir = join(work, 'lb');
+      const passes = join(work, 'passes-day');
+      const out = join(work, 'composite');
+      mkdirSync(lbDir, { recursive: true });
+      mkdirSync(passes, { recursive: true });
+      mkdirSync(join(dir, 'bin'), { recursive: true });
+      const magick = join(dir, 'bin/magick');
+      writeFileSync(magick, '#!/bin/sh\nfor last in "$@"; do :; done\nprintf "fake" > "$last"\n');
+      chmodSync(magick, 0o755);
+
+      const triWorld = [0, 0, 0, 0, 0, 1, 1, 0, 0];
+      const positions = [...triWorld, ...triWorld];
+      const uvStatic = [0, 0, 0.5, 0, 0, 0.5];
+      const uvDecal = [0.5, 0, 0.5, 0.5, 1, 0];
+      const makePrim = (uv: number[]) => ({
+        material: 'mat', positions, uv0: [...uv, ...uv], room: [0, 0], legcol: [0, 0], triangleCount: 2,
+      });
+      const neutral = {
+        version: 1,
+        materials: { mat: { albedo: [0.5, 0.5, 0.5] } },
+        nodes: [
+          { name: 'static', kind: 'receiver', receiver: true, underRig: false, primitives: [makePrim(uvStatic)] },
+          { name: 'shadow_floor', kind: 'decal', receiver: true, underRig: false, primitives: [makePrim(uvDecal)] },
+        ],
+        rigs: { day: { sun: { irradiance: [1, 1, 1], direction: [0, 1, 0] }, exposure: 1 } },
+        passes: {
+          bg: { day: '#000000' },
+          fade: { center: [0, 0, 0], axes: [100, 100, 100], f0: { day: 10 }, f1: { day: 20 } },
+          exposure: { day: 1 },
+        },
+      };
+      const neutralPath = join(dir, 'neutral.json');
+      writeFileSync(neutralPath, JSON.stringify(neutral));
+
+      const writeScene = (path: string) => {
+        const header = { meshes: [{ triangles: 2, material: 'mat' }, { triangles: 2, material: 'mat' }] };
+        const hb = Buffer.from(JSON.stringify(header));
+        const at = (12 + hb.length + 3) & ~3;
+        const body = Buffer.alloc(at + 2 * positions.length * 4);
+        body.write('LBSC', 0, 'latin1');
+        body.writeUInt32LE(hb.length, 8);
+        hb.copy(body, 12);
+        for (let m = 0; m < 2; m++) {
+          const f = new Float32Array(positions);
+          Buffer.from(f.buffer, f.byteOffset, f.byteLength).copy(body, at + m * positions.length * 4);
+        }
+        writeFileSync(path, body);
+      };
+      const bake = {
+        header: { revision: 18, atlas: { width: 4, height: 4, sdfRadius: 3 } },
+        width: 4, height: 4, indirectWidth: 2, indirectHeight: 2,
+        bc: new Array(4 * 4 * 2).fill(255),
+        charts: [
+          4, 0, 0, 0, 0, 4, 0, 0, // static: world x,y -> atlas
+          4, 0, 0, 0, 0, 0, 4, 0, // decal: world x,z -> atlas
+        ],
+        triangleCharts: [0, 0, 1, 1],
+        validity: new Array(16).fill(1),
+      };
+      const meshes = [
+        { node: 'static', material: 'mat', kind: 'receiver' },
+        { node: 'shadow_floor', material: 'mat', kind: 'decal' },
+      ];
+      for (const variant of ['full', 'room', 'wall'] as const) {
+        const scenePath = join(lbDir, variant === 'full' ? 'desk-day.lbscene' : `desk-day-${variant}.lbscene`);
+        writeScene(scenePath);
+        const bakeDir = join(lbDir, `baked-day-${variant}`);
+        mkdirSync(bakeDir, { recursive: true });
+        writeFileSync(join(bakeDir, scenePath.split('/').pop()!.replace(/\.lbscene$/, '.lbake')), JSON.stringify(bake));
+        writeFileSync(join(lbDir, `lb-manifest-day${variant === 'full' ? '' : `-${variant}`}.json`),
+          JSON.stringify({ rig: 'day', variant, scene: scenePath, meshes }));
+      }
+
+      // 4x4 companion decal: top half is unwritten zero sentinel (mask 0), bottom half valid 0.75.
+      const decalData = new Float32Array(4 * 4 * 3);
+      const maskPixels = new Uint8Array(4 * 4 * 3);
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+        const i = y * 4 + x;
+        if (y >= 2) {
+          decalData[i * 3] = 0.75; decalData[i * 3 + 1] = 0.75; decalData[i * 3 + 2] = 0.75;
+          maskPixels[i * 3] = 255; maskPixels[i * 3 + 1] = 255; maskPixels[i * 3 + 2] = 255;
+        }
+      }
+      writePfm(join(passes, 'decal-srgb.pfm'), decalData, 4, 4);
+      writePpm(join(passes, 'decal-mask.ppm'), maskPixels, 4, 4);
+
+      const script = resolve('scripts/experiments/lightbaker-pipeline/composite-atlas.ts');
+      const res = spawnSync('bun', [
+        script, '--neutral', neutralPath, '--work-dir', work, '--out-dir', out, '--rigs', 'day',
+        '--size', '8', '--encode', 'off', '--production-manifest', join(dir, 'missing-manifest.json'),
+      ], {
+        encoding: 'utf8',
+        env: { ...process.env, LIGHTBAKER_SRC: fakeLb, PATH: `${join(dir, 'bin')}:${process.env.PATH}` },
+      });
+      expect(res.status, res.stderr).toBe(0);
+      const report = JSON.parse(readFileSync(join(out, 'compositor-report.json'), 'utf8'));
+      const rig = report.rigs.day;
+      expect(rig.checks.decalIslandsNeverSampleInvalidZero).toBe(true);
+      expect(rig.checks.decalMaskConsistent).toBe(true);
+      // Duplicate UV0 triangles must not inflate coverage or decal counters beyond unique texels.
+      expect(rig.comparison.coverageTexels).toBe(rig.luminanceCovered.n);
+      expect(rig.comparison.decalTexels).toBeGreaterThan(0);
+      expect(rig.comparison.decalMask.invalidSampleWeight).toBeGreaterThan(0);
+      expect(rig.comparison.decalMask.fallbackTexels).toBeGreaterThan(0);
+      expect(rig.comparison.decalMask.minSampledValue).toBeGreaterThan(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -19,13 +19,13 @@ machine-readable report are under the gitignored
   `export-neutral.py --unwrap` runs the untouched `scene/bake.py::unwrap` in memory before
   extracting. Result: 21 nodes (10 receivers), 25,882 triangles, **all 10 receivers have UV0**,
   receiver triangle UV area sum `0.262783` (0 out-of-range corners, 164 degenerate triangles in
-  `desk_baked`), 88 `legcol` faces in `static`. Neutral JSON is **4,312,431 B**, SHA-256
-  `57bf15bfd69deb044a446410e30dfd450e28f7b39d9f46e19099914e0dcf5ef5`; two consecutive exports in
+  `desk_baked`), 88 `legcol` faces in `static`. Neutral JSON is **4,312,435 B**, SHA-256
+  `cf40706e4bfd265b1f93996b1a898f6ebb0b9b568582b1fbbe4aaeaeaafa659c`; two consecutive exports in
   the same environment were byte-identical.
 - **All six production Lightbaker bakes complete.** Day/night × full/room/wall: atlas `4096×3580`
   (wall variant `4096×3556` after stripping 88 `legcol` faces), 2,484 charts (wall 2,468), validity
-  coverage **50.05% day / 50.03% night**. Raw `.lbake` sizes: full day 4,810,446 B / night 7,420,325 B
-  (matching the previous production run), room 4,181,664 / 6,833,523 B, wall 4,099,660 / 6,752,636 B.
+  coverage **50.05% day / 50.03% night**. Raw `.lbake` sizes: full day 4,810,430 B / night 7,420,349 B,
+  room 4,181,656 / 6,833,507 B, wall 4,099,739 / 6,752,591 B.
   Warnings remain geometry-related: 1 chart without a texel, 116 full / 33 room / 33 wall charts all
   inside solids, `vent` 36% full / 35% room / 34% wall of its texels inside solids.
 - **`shadow_wall` is verified as a receiver in both engines.** Neutral `shadow_wall` is `kind:"decal"`,
@@ -34,9 +34,9 @@ machine-readable report are under the gitignored
   finds 880,914 `shadow_wall` atlas texels (floor 462,771), and full/room chart layouts are identical.
 - **Matched room-surface radiance is close at production geometry.** On 64×64 floor + 64×64 back-wall
   world grids (4,096 pixels each): day floor MAE `0.005456` (relative MAE 7.41%, corr `0.860`), day
-  wall MAE `0.030161` (4.77%, corr `0.977`); night floor MAE `0.000432` (8.46%, corr `0.906`),
+  wall MAE `0.030162` (4.77%, corr `0.977`); night floor MAE `0.000432` (8.46%, corr `0.906`),
   night wall MAE `0.001219` (3.69%, corr `0.998`). Mean luminance agrees within ~2% (floor day
-  `0.074931` LB vs `0.073616` Cycles; wall day `0.623088` vs `0.632151`; night floor `0.005470` vs
+  `0.074931` LB vs `0.073616` Cycles; wall day `0.623088` vs `0.632146`; night floor `0.005470` vs
   `0.005112`; night wall `0.033166` vs `0.032994`). This is raw linear light before AO, fade or
   tonemap.
 - **Raw AO is not at parity at production scale.** Lightbaker raw AO (BC5 green inverted with
@@ -52,10 +52,10 @@ machine-readable report are under the gitignored
   applied to ramp flags) and elliptic fade match production `.bake.py` layout. Companion
   `lostBorderMax` day floor `0.01661` / night floor `0.02515` agrees with production bake log
   `0.017` / `0.025`; wall `0.10029` / `0.08193` vs production log `0.095` / `0.061`.
-- **Raw dual-bake decal ratios are close to Cycles.** Day floor MAE `0.008052`, mean ratio `0.895503`
-  vs Cycles `0.909428`, corr `0.762`; day wall MAE `0.005261`, `0.891642` vs `0.889695`, corr `0.980`.
-  Night floor MAE `0.013345`, `0.630547` vs `0.647936`, corr `0.877`; night wall MAE `0.010615`,
-  `0.849186` vs `0.838548`, corr `0.969`.
+- **Raw dual-bake decal ratios are close to Cycles.** Day floor MAE `0.008054`, mean ratio `0.895503`
+  vs Cycles `0.909456`, corr `0.762`; day wall MAE `0.005253`, `0.891642` vs `0.889720`, corr `0.980`.
+  Night floor MAE `0.013342`, `0.630547` vs `0.647941`, corr `0.877`; night wall MAE `0.010610`,
+  `0.849186` vs `0.838553`, corr `0.969`.
 - **Companion `color/pos/nrm/flag` passes match Cycles exactly on the wall grid** (`pos` MAE 6.6e-5;
   `color/nrm/flag` MAE 0) and to small sampling noise on the multi-triangle floor grid (`color`
   0.00037, `pos` 0.00268, `nrm/flag` 0.00339; p95 0; a few bilinear samples cross internal atlas
@@ -71,7 +71,7 @@ machine-readable report are under the gitignored
 | [`analyze-passes.ts`](../../scripts/experiments/lightbaker-pipeline/analyze-passes.ts) | Production per-decal companion: optional `--wall-manifest`/`--wall-bake`; per-decal denominator (floor room, wall `legcol`-stripped wall), per-decal eps/median/blur, `extend_down` for wall, glTF-aligned floor ramp flags, per-decal stats including `lostBorderMax`; keeps the single-decal prototype behavior when no wall bake is given. |
 | [`lib.ts`](../../scripts/experiments/lightbaker-pipeline/lib.ts) | Adds `extendDownRatios` (production `extend_down` profile extension) used by decal analysis. |
 | [`production-parity.ts`](../../scripts/experiments/lightbaker-pipeline/production-parity.ts) | Bounded production orchestrator: Lightbaker full/room/wall + Cycles full/room/wall per rig, pass analysis, world-grid radiance/AO/companion/decal metrics, UV/atlas/warning parsing, output sizes, checks and `report.json`; `--strict` exits non-zero if any check fails. |
-| [`tests/unit/lightbaker-pipeline.test.ts`](../../tests/unit/lightbaker-pipeline.test.ts) | Adds adapter/spawn and helper checks: wall `legcol` stripping and material index, separate Cycles `aoSamples`, wall/room decal denominator selection, glTF ramp flip, `extendDownRatios` interpolation/clamping/empty bands, warning contract and finite companion-pass/error stats (13 tests total in the file). |
+| [`tests/unit/lightbaker-pipeline.test.ts`](../../tests/unit/lightbaker-pipeline.test.ts) | Adds adapter/spawn and helper checks: wall `legcol` stripping and material index, separate Cycles `aoSamples`, wall/room decal denominator selection, glTF ramp flip, `extendDownRatios` interpolation/clamping/empty bands, warning contract and finite companion-pass/error stats (19 tests total in the file, including compositor mask/coverage checks). |
 
 ## 2. Environment and reproduce
 
@@ -99,7 +99,7 @@ nice -n 19 ionice -c 3 blender -b --factory-startup \
   --in "$PWD/$ART/blend/desk.blend" --out "$PWD/$ART/neutral.json" --unwrap
 
 # 2. Full bounded parity run (Lightbaker full/room/wall + Cycles full/room/wall, day and night).
-#    Measured wall time here: 3 m 34 s including all child bakes, analyses and metrics.
+#    Measured wall time here: ~3 m 50 s including all child bakes, analyses and metrics.
 nice -n 19 ionice -c 3 bun scripts/experiments/lightbaker-pipeline/production-parity.ts \
   --work-dir "$PWD/$ART" --neutral "$PWD/$ART/neutral.json" --rigs day,night --strict
 
@@ -112,7 +112,7 @@ The orchestrator defaults: Lightbaker `texelsPerMeter=352, tileSize=6, chartAngl
 atlasWidth=4096, sunSamples=16, aoRays=128, giRays=768, bounces=3, giFilter=2`; Cycles
 `resolution=512, samples=32, aoSamples=128, bounces=3, denoise=on, device=GPU` with OIDN
 `RTLightmap`. Per-variant Lightbaker/Cycles jobs, logs, PFMs and pass analysis are kept under
-`$ART` (gitignored); the report is `$ART/report.json` (114,584 B in this run).
+`$ART` (gitignored); the report is `$ART/report.json` (118,154 B in this run).
 
 ## 3. Production neutral input
 
@@ -122,7 +122,7 @@ nodes (10 receivers: `cat_body`, `cat_head`, `cat_tail`, `desk_baked`, `fan_blad
 
 | Field | Value |
 | --- | ---: |
-| Neutral JSON bytes / SHA-256 | 4,312,431 B / `57bf15bfd69deb044a446410e30dfd450e28f7b39d9f46e19099914e0dcf5ef5` |
+| Neutral JSON bytes / SHA-256 | 4,312,435 B / `cf40706e4bfd265b1f93996b1a898f6ebb0b9b568582b1fbbe4aaeaeaafa659c` |
 | Receiver nodes with UV0 / receiver triangles with UV0 | 10 / 10, 24,760 / 24,760 |
 | Receiver UV area sum (shoelace, fraction of atlas) | 0.262783 |
 | UV corners out of `[0,1]` / zero-area triangles | 0 / 164 (all in `desk_baked`) |
@@ -139,15 +139,15 @@ on the prototype in `lightbaker-integration.md`). Wall = room with `legcol` face
 
 | Rig / variant | Wall s | Peak RSS MiB | Scene B | Bake B | Tris | Charts | Atlas | Validity coverage | Warnings |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
-| day / full | 33.36 | 2400.2 | 944,756 | 4,810,446 | 25,884 | 2,484 | 4096×3580 | 50.05% | 1 no-texel, 116 inside-solids, vent 36% |
-| day / room | 19.37 | 2426.1 | 945,476 | 4,181,664 | 25,884 | 2,484 | 4096×3580 | 50.05% | 1 no-texel, 33 inside-solids, vent 35% |
-| day / wall | 18.40 | 2425.1 | 942,308 | 4,099,660 | 25,796 | 2,468 | 4096×3556 | 50.05% | 1 no-texel, 33 inside-solids, vent 34% |
-| night / full | 33.74 | 2412.4 | 945,540 | 7,420,325 | 25,896 | 2,484 | 4096×3580 | 50.03% | 1 no-texel, 116 inside-solids, vent 36% |
-| night / room | 18.63 | 2478.2 | 946,256 | 6,833,523 | 25,896 | 2,484 | 4096×3580 | 50.03% | 1 no-texel, 33 inside-solids, vent 35% |
-| night / wall | 18.20 | 2382.5 | 943,088 | 6,752,636 | 25,808 | 2,468 | 4096×3556 | 50.03% | 1 no-texel, 33 inside-solids, vent 34% |
+| day / full | 36.02 | 2376.6 | 944,756 | 4,810,430 | 25,884 | 2,484 | 4096×3580 | 50.05% | 1 no-texel, 116 inside-solids, vent 36% |
+| day / room | 18.91 | 2327.2 | 945,476 | 4,181,656 | 25,884 | 2,484 | 4096×3580 | 50.05% | 1 no-texel, 33 inside-solids, vent 35% |
+| day / wall | 19.11 | 2318.5 | 942,308 | 4,099,739 | 25,796 | 2,468 | 4096×3556 | 50.05% | 1 no-texel, 33 inside-solids, vent 34% |
+| night / full | 35.37 | 2355.8 | 945,540 | 7,420,349 | 25,896 | 2,484 | 4096×3580 | 50.03% | 1 no-texel, 116 inside-solids, vent 36% |
+| night / room | 21.02 | 2351.2 | 946,256 | 6,833,507 | 25,896 | 2,484 | 4096×3580 | 50.03% | 1 no-texel, 33 inside-solids, vent 35% |
+| night / wall | 20.98 | 2258.9 | 943,088 | 6,752,591 | 25,808 | 2,468 | 4096×3556 | 50.03% | 1 no-texel, 33 inside-solids, vent 34% |
 
-Bake SHA-256 prefixes: day full `1b215db0`, room `d7ea4ba9`, wall `b81b699b`; night full `19e50fe6`,
-room `704f63c7`, wall `ff29d535`. Night scene adds the 12-triangle emissive point cube
+Bake SHA-256 prefixes: day full `323c8282`, room `bb47e6f7`, wall `33fbcf46`; night full `94c8df15`,
+room `7f3dbb6e`, wall `ee9ca0d2`. Night scene adds the 12-triangle emissive point cube
 (`practical`) and an area quad (`street`); day has `fill_day` area quad. Lightbaker validity counts:
 day room `none 7,324,464 / centre 6,958,244 / offset 13,629 / pushed 226,703 / filled 140,640 /
 volume 0` (`7,339,216` valid texels); night room `7,327,768 / 6,945,753 / 13,926 / 229,451 /
@@ -172,12 +172,12 @@ semantics match production target sets); `wall` strips the 88 `legcol` faces.
 
 | Rig / variant | Wall s | Peak RSS MiB | Device | Receiver targets | Passes |
 | --- | ---: | ---: | --- | --- | --- |
-| day / full | 6.81 | 1155.0 | OPTIX | all 10 including `shadow_wall` | diffuse |
-| day / room | 7.88 | 1155.9 | OPTIX | `shadow_floor`, `shadow_wall`, `static` | diffuse, ao, color, pos, flag, nrm |
-| day / wall | 2.73 | 1149.1 | OPTIX | `shadow_floor`, `shadow_wall`, `static` | diffuse |
-| night / full | 5.96 | 1156.1 | OPTIX | all 10 including `shadow_wall` | diffuse |
-| night / room | 7.97 | 1149.1 | OPTIX | `shadow_floor`, `shadow_wall`, `static` | diffuse, ao, color, pos, flag, nrm |
-| night / wall | 2.48 | 1144.3 | OPTIX | `shadow_floor`, `shadow_wall`, `static` | diffuse |
+| day / full | 7.00 | 1153.9 | OPTIX | all 10 including `shadow_wall` | diffuse |
+| day / room | 8.04 | 1158.5 | OPTIX | `shadow_floor`, `shadow_wall`, `static` | diffuse, ao, color, pos, flag, nrm |
+| day / wall | 2.71 | 1149.7 | OPTIX | `shadow_floor`, `shadow_wall`, `static` | diffuse |
+| night / full | 7.18 | 1164.3 | OPTIX | all 10 including `shadow_wall` | diffuse |
+| night / room | 8.00 | 1161.7 | OPTIX | `shadow_floor`, `shadow_wall`, `static` | diffuse, ao, color, pos, flag, nrm |
+| night / wall | 3.03 | 1151.1 | OPTIX | `shadow_floor`, `shadow_wall`, `static` | diffuse |
 
 Each 512² RGBA PFM is 3,145,744 B (per pass); OIDN denoise reports `cuda` for diffuse passes.
 This is a matched-input reference, not a full production `scene/bake.py` 4096/512 bake (the prior
@@ -194,7 +194,7 @@ the `static` back wall (z = -0.35 m plane); 4,096 pixels each. No AO, fade or to
 | Rig / surface | Pixels | LB mean lum | Cycles mean lum | MAE | RMSE | Bias | Lum MAE | Lum p95 | Rel. MAE | Lum corr | Chroma MAE |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | day floor | 4,096 | 0.074931 | 0.073616 | 0.005456 | 0.013093 | +0.001278 | 0.005595 | 0.025156 | 7.41% | 0.860 | 0.020129 |
-| day wall | 4,096 | 0.623088 | 0.632151 | 0.030161 | 0.050796 | -0.008981 | 0.031060 | 0.109408 | 4.77% | 0.977 | 0.003961 |
+| day wall | 4,096 | 0.623088 | 0.632146 | 0.030162 | 0.050796 | -0.008979 | 0.031056 | 0.109408 | 4.77% | 0.977 | 0.003965 |
 | night floor | 4,096 | 0.005470 | 0.005112 | 0.000432 | 0.001074 | +0.000371 | 0.000417 | 0.002119 | 8.46% | 0.906 | 0.015275 |
 | night wall | 4,096 | 0.033166 | 0.032994 | 0.001219 | 0.002063 | +0.000185 | 0.001110 | 0.003575 | 3.69% | 0.998 | 0.012632 |
 
@@ -263,10 +263,10 @@ ramp or fade; not a post-processed decal reference):
 
 | Rig | Decal | Pixels | LB mean ratio | Cycles mean ratio | MAE | RMSE | Bias | p95 | Rel. MAE | Corr |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| day | `shadow_floor` | 4,096 | 0.895503 | 0.909428 | 0.008052 | 0.041019 | -0.004642 | 0.016773 | 4.16% | 0.762 |
-| day | `shadow_wall` | 4,096 | 0.891642 | 0.889695 | 0.005261 | 0.025994 | +0.000649 | 0.016455 | 2.78% | 0.980 |
-| night | `shadow_floor` | 4,096 | 0.630547 | 0.647936 | 0.013345 | 0.061331 | -0.005796 | 0.023683 | 9.69% | 0.877 |
-| night | `shadow_wall` | 4,096 | 0.849186 | 0.838548 | 0.010615 | 0.041649 | +0.003546 | 0.033148 | 5.95% | 0.969 |
+| day | `shadow_floor` | 4,096 | 0.895503 | 0.909456 | 0.008054 | 0.041027 | -0.004651 | 0.016975 | 4.17% | 0.762 |
+| day | `shadow_wall` | 4,096 | 0.891642 | 0.889720 | 0.005253 | 0.025991 | +0.000641 | 0.016454 | 2.78% | 0.980 |
+| night | `shadow_floor` | 4,096 | 0.630547 | 0.647941 | 0.013342 | 0.061324 | -0.005798 | 0.023666 | 9.69% | 0.877 |
+| night | `shadow_wall` | 4,096 | 0.849186 | 0.838553 | 0.010610 | 0.041629 | +0.003544 | 0.033203 | 5.95% | 0.969 |
 
 ## 7. Validation checks
 
@@ -287,7 +287,7 @@ ramp or fade; not a post-processed decal reference):
 | `metricsFinite` | true (all metric and companion error stats `n > 0` and finite) |
 | `companionPassesMatch` | true (non-empty finite companion error stats within tolerance) |
 
-Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 17/17;
+Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 19/19;
 `test_export_neutral.py` ok.
 
 ## 8. Limitations and remaining gaps
