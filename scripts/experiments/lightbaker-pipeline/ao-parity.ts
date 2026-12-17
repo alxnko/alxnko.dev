@@ -125,8 +125,27 @@ function analyzeSurface(
       cyMean: Number((sel.reduce((s, p) => s + p.cy, 0) / sel.length).toFixed(5)),
     });
   }
+  // Spatial quadrants are reported only as held-out validation regions (no calibration is fitted here).
+  const am = (a0 + a1) / 2, bm = (b0 + b1) / 2;
+  const regionDefs: [string, [number, number], [number, number], (p: AoPixel) => boolean][] = [
+    ['lowLow', [a0, am], [b0, bm], (p) => p.world[ia] < am && p.world[ib] < bm],
+    ['lowHigh', [a0, am], [bm, b1], (p) => p.world[ia] < am && p.world[ib] >= bm],
+    ['highLow', [am, a1], [b0, bm], (p) => p.world[ia] >= am && p.world[ib] < bm],
+    ['highHigh', [am, a1], [bm, b1], (p) => p.world[ia] >= am && p.world[ib] >= bm],
+  ];
+  const regions: Record<string, any> = {};
+  for (const [name, a, b, pred] of regionDefs) {
+    const rp = pixels.filter(pred);
+    regions[name] = {
+      bounds: { a, b },
+      all: summarize(rp),
+      visible: summarize(rp.filter((p) => !p.covered)),
+      hidden: summarize(rp.filter((p) => p.covered)),
+    };
+  }
   return {
     surface: label,
+    axes: [ia, ib],
     all: summarize(pixels),
     visible: summarize(visible),
     visibleLbValid: summarize(visibleNotInvalid),
@@ -134,6 +153,7 @@ function analyzeSurface(
     hiddenOrLbInvalid: summarize(hiddenOrInvalid),
     hiddenOverlap: pixels.filter((p) => p.covered && p.validity !== 1).length,
     visibleBinsByCyclesAo: bins,
+    regions,
   };
 }
 
