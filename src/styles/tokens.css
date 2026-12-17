@@ -64,6 +64,43 @@
   --d-slow: 600ms;
   --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
   --font-mark: "VT323", var(--font-mono);
+  --meow-color-bg: var(--c-bg);
+  --meow-color-surface: var(--c-surface);
+  --meow-color-surface-raised: var(--c-surface-raised);
+  --meow-color-fg: var(--c-fg);
+  --meow-color-fg-muted: var(--c-fg-muted);
+  --meow-color-line: var(--c-line);
+  --meow-color-accent: var(--c-accent-fill);
+  --meow-color-on-accent: var(--c-on-accent);
+  --meow-color-accent-text: var(--c-accent);
+  --meow-color-success: var(--c-ok);
+  --meow-color-warning: var(--c-warn);
+  --meow-color-danger: var(--c-danger);
+  --meow-color-info: var(--c-info);
+  --meow-color-focus: var(--c-focus);
+  --meow-color-scrim: var(--c-scrim);
+  --meow-space-1: var(--sp-1);
+  --meow-space-2: var(--sp-2);
+  --meow-space-3: var(--sp-3);
+  --meow-space-4: var(--sp-4);
+  --meow-space-5: var(--sp-5);
+  --meow-space-6: var(--sp-6);
+  --meow-space-7: var(--sp-7);
+  --meow-space-8: var(--sp-8);
+  --meow-radius-sm: var(--r-s);
+  --meow-radius-md: var(--r-m);
+  --meow-radius-lg: var(--r-l);
+  --meow-font-size-xs: var(--fs-1);
+  --meow-font-size-sm: var(--fs-2);
+  --meow-font-size-md: var(--fs-3);
+  --meow-font-size-base: var(--fs-4);
+  --meow-font-size-lg: var(--fs-5);
+  --meow-font-size-xl: var(--fs-6);
+  --meow-font-size-2xl: var(--fs-7);
+  --meow-font-weight-regular: 400;
+  --meow-font-weight-medium: 500;
+  --meow-font-weight-semibold: 600;
+  --meow-font-weight-bold: 700;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -88,6 +125,21 @@
   --c-info: #1d5fa8;
   --c-focus: var(--rgb-light, #0a6e3c);
   --c-scrim: rgba(20, 20, 22, 0.4);
+  --meow-color-bg: var(--c-bg);
+  --meow-color-surface: var(--c-surface);
+  --meow-color-surface-raised: var(--c-surface-raised);
+  --meow-color-fg: var(--c-fg);
+  --meow-color-fg-muted: var(--c-fg-muted);
+  --meow-color-line: var(--c-line);
+  --meow-color-accent: var(--c-accent-fill);
+  --meow-color-on-accent: var(--c-on-accent);
+  --meow-color-accent-text: var(--c-accent);
+  --meow-color-success: var(--c-ok);
+  --meow-color-warning: var(--c-warn);
+  --meow-color-danger: var(--c-danger);
+  --meow-color-info: var(--c-info);
+  --meow-color-focus: var(--c-focus);
+  --meow-color-scrim: var(--c-scrim);
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
@@ -113,6 +165,21 @@
     --c-info: #1d5fa8;
     --c-focus: var(--rgb-light, #0a6e3c);
     --c-scrim: rgba(20, 20, 22, 0.4);
+    --meow-color-bg: var(--c-bg);
+    --meow-color-surface: var(--c-surface);
+    --meow-color-surface-raised: var(--c-surface-raised);
+    --meow-color-fg: var(--c-fg);
+    --meow-color-fg-muted: var(--c-fg-muted);
+    --meow-color-line: var(--c-line);
+    --meow-color-accent: var(--c-accent-fill);
+    --meow-color-on-accent: var(--c-on-accent);
+    --meow-color-accent-text: var(--c-accent);
+    --meow-color-success: var(--c-ok);
+    --meow-color-warning: var(--c-warn);
+    --meow-color-danger: var(--c-danger);
+    --meow-color-info: var(--c-info);
+    --meow-color-focus: var(--c-focus);
+    --meow-color-scrim: var(--c-scrim);
     color-scheme: light;
   }
 }
