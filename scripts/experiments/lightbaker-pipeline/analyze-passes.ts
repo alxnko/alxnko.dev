@@ -189,6 +189,8 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
     throw new Error(`neutral passes.fade must use gltf-y-up, got ${fadeCfg.coordinateSystem}`);
   }
   const decalOut = new Float32Array(N * 3);
+  const decalMask = new Uint8Array(N);
+  let decalMaskTexels = 0;
   const srgb = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
   const smoothstep = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const median = (vals: number[]) => {
@@ -251,8 +253,9 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
     let nodeMaxDark = 0, nodeSumDark = 0, nodeLost = 0;
     for (const e of entries) {
       const h = e.h;
-      const idx = (h.y * W + h.x) * 3;
-      const rr = blurred[h.y * W + h.x];
+      const texel = h.y * W + h.x;
+      const idx = texel * 3;
+      const rr = blurred[texel];
       if (rr === undefined || Number.isNaN(rr)) continue;
       const pa = h.world[0];
       const pb = axes === 'xz' ? h.world[2] : h.world[1];
@@ -270,6 +273,7 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
       const out = Math.pow(clamp01(1 - dark), 1 / 2.2);
       const enc = srgb(out);
       decalOut[idx] = enc; decalOut[idx + 1] = enc; decalOut[idx + 2] = enc;
+      if (!decalMask[texel]) { decalMask[texel] = 1; decalMaskTexels++; }
       nodeMaxDark = Math.max(nodeMaxDark, dark); nodeSumDark += dark;
       maxDark = Math.max(maxDark, dark); sumDark += dark; nDec++;
     }
@@ -287,8 +291,16 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
   }
   const p = join(outDir, 'decal-srgb.pfm');
   writePfm(p, decalOut, W, H);
+  const maskPath = join(outDir, 'decal-mask.ppm');
+  const maskPixels = new Uint8Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    if (!decalMask[i]) continue;
+    maskPixels[i * 3] = 255; maskPixels[i * 3 + 1] = 255; maskPixels[i * 3 + 2] = 255;
+  }
+  writePpm(maskPath, maskPixels, W, H);
   decalSummary = {
-    file: p, native: false, chartsIdentical: chartsSame, decalTexels: nDec,
+    file: p, maskFile: maskPath, native: false, chartsIdentical: chartsSame, decalTexels: nDec,
+    maskTexels: decalMaskTexels,
     fadeCoordinateSystem: fadeCfg.coordinateSystem,
     eps: Object.values(decalSummaries)[0]?.eps ?? 0,
     medianRoom: Object.values(decalSummaries)[0]?.medianRoom ?? 0,
@@ -296,7 +308,7 @@ if (flags.decal && flags['room-bake'] && flags['room-manifest']) {
     maxDarkening: Number(maxDark.toFixed(5)), meanDarkening: nDec ? Number((sumDark / nDec).toFixed(5)) : 0,
     decals: decalSummaries,
     wallBakeUsed: flags['wall-manifest'] !== undefined,
-    note: 'Lightbaker has no decal output: companion dual-bake ratio with production box blur/ramp/fade; floor uses room den, wall uses legcol-stripped wall den + extend_down when provided. Simplified single-decal contribution per mesh, no runtime decal texture packing.',
+    note: 'Lightbaker has no decal output: companion dual-bake ratio with production box blur/ramp/fade; floor uses room den, wall uses legcol-stripped wall den + extend_down when provided. decal-mask.ppm marks written texels; unwritten PFM texels are zero sentinels, not ratios. Simplified single-decal contribution per mesh, no runtime decal texture packing.',
   };
 }
 

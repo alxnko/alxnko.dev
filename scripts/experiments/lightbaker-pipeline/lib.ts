@@ -158,6 +158,37 @@ export function writePpm(path: string, rgb: Uint8Array, w: number, h: number) {
   writeFileSync(path, Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`, 'ascii'), Buffer.from(rgb.buffer, rgb.byteOffset, rgb.byteLength)]));
 }
 
+/** Reads the binary P6 8-bit PPM files written by writePpm. */
+export function readPpm(path: string) {
+  const b = readFileSync(path);
+  let pos = 0;
+  const token = () => {
+    while (pos < b.length) {
+      const c = b[pos]!;
+      if (c === 0x23) { while (pos < b.length && b[pos] !== 0x0a) pos++; }
+      else if (c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d) pos++;
+      else break;
+    }
+    const start = pos;
+    while (pos < b.length) {
+      const c = b[pos]!;
+      if (c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d || c === 0x23) break;
+      pos++;
+    }
+    return b.toString('ascii', start, pos);
+  };
+  if (token() !== 'P6') throw new Error(`not P6 PPM: ${path}`);
+  const w = Number(token()), h = Number(token()), max = Number(token());
+  if (!w || !h || max !== 255) throw new Error(`bad PPM header: ${path}`);
+  if (pos >= b.length || !(b[pos] === 0x20 || b[pos] === 0x09 || b[pos] === 0x0a || b[pos] === 0x0d)) {
+    throw new Error(`bad PPM header terminator: ${path}`);
+  }
+  pos++;
+  const n = w * h * 3;
+  if (b.byteLength - pos < n) throw new Error(`truncated PPM body: ${path}`);
+  return { w, h, data: new Uint8Array(b.buffer, b.byteOffset + pos, n).slice() };
+}
+
 // ------------------------------------------------------------------ sampling
 
 export function sampleArray(data: ArrayLike<number>, w: number, h: number, stride: number, channel: number, u: number, v: number): number {
@@ -208,19 +239,28 @@ export function pointCubeFaces(center: Vec3, half: number): [Vec3, Vec3, Vec3, V
   return faces.map((f) => f.map(p) as [Vec3, Vec3, Vec3, Vec3]);
 }
 
-export function lbTexelRadiance(
-  dec: DecodedBake, u: number, v: number, albedo: Rgb, normal: Vec3,
+/** Lightbaker irradiance / pi (no albedo), matching Cycles DIFFUSE radiance, plus stored AO factor. */
+export function lbTexelLight(
+  dec: DecodedBake, u: number, v: number, normal: Vec3,
   sunDir: Vec3, sunIrr: Rgb, sdfRadius: number,
-): Rgb {
+): { light: Rgb; ao: number } {
   const sdf = sampleArray(dec.bc, dec.width, dec.height, 2, 0, u, v) / 255;
   const ao = sampleArray(dec.bc, dec.width, dec.height, 2, 1, u, v) / 255;
   const shadow = Math.max(0, Math.min(1, (sdf - 0.5) * 2 * sdfRadius + 0.5));
   const gi: Rgb = [0, 0, 0];
   for (let c = 0; c < 3; c++) gi[c] = sampleArray(dec.indirect, dec.indirectWidth, dec.indirectHeight, 3, c, u, v);
   const ndl = Math.max(0, normal[0] * sunDir[0] + normal[1] * sunDir[1] + normal[2] * sunDir[2]);
-  const out: Rgb = [0, 0, 0];
-  for (let c = 0; c < 3; c++) out[c] = (albedo[c] / Math.PI) * (sunIrr[c] * ndl * shadow + gi[c]);
-  return out;
+  const light: Rgb = [0, 0, 0];
+  for (let c = 0; c < 3; c++) light[c] = (sunIrr[c] * ndl * shadow + gi[c]) / Math.PI;
+  return { light, ao };
+}
+
+export function lbTexelRadiance(
+  dec: DecodedBake, u: number, v: number, albedo: Rgb, normal: Vec3,
+  sunDir: Vec3, sunIrr: Rgb, sdfRadius: number,
+): Rgb {
+  const { light } = lbTexelLight(dec, u, v, normal, sunDir, sunIrr, sdfRadius);
+  return [albedo[0] * light[0], albedo[1] * light[1], albedo[2] * light[2]];
 }
 
 export function lbUvAtBary(dec: DecodedBake, scene: { header: any; positions: Float32Array[] }, meshIndex: number, triIndex: number, bary: Vec3): [number, number] | null {
@@ -281,6 +321,88 @@ export interface RasterHit {
 }
 
 /** Rasterise every mapped receiver triangle into the Lightbaker chart atlas (top-left texel origin). */
+export function sampleSurfaceGrid(
+  neutralScene: any, nodeName: string, material: string, ia: 0 | 1 | 2, ib: 0 | 1 | 2,
+  a0: number, a1: number, b0: number, b1: number, W: number, H: number,
+  filterTri?: (tri: number) => boolean,
+) {
+  const node = neutralScene.nodes.find((n: any) => n.name === nodeName);
+  if (!node) return null;
+  const prim = node.primitives.find((p: any) => p.material === material);
+  if (!prim) return null;
+  const pos = prim.positions;
+  const get2 = (tri: number, corner: number): [number, number] => {
+    const base = tri * 9 + corner * 3;
+    return [pos[base + ia]!, pos[base + ib]!];
+  };
+  const tris: number[] = [];
+  for (let t = 0; t < prim.triangleCount; t++) if (!filterTri || filterTri(t)) tris.push(t);
+  const out: { px: number; py: number; tri: number; bary: Vec3; uv: [number, number]; world: Vec3 }[] = [];
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const a = a0 + (a1 - a0) * ((px + 0.5) / W);
+    const b = b0 + (b1 - b0) * ((py + 0.5) / H);
+    let found: { tri: number; bary: Vec3 } | null = null;
+    for (const t of tris) {
+      const A = get2(t, 0), B = get2(t, 1), C = get2(t, 2);
+      const det = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]);
+      if (Math.abs(det) < 1e-12) continue;
+      const l0 = ((B[1] - C[1]) * (a - C[0]) + (C[0] - B[0]) * (b - C[1])) / det;
+      const l1 = ((C[1] - A[1]) * (a - C[0]) + (A[0] - C[0]) * (b - C[1])) / det;
+      const l2 = 1 - l0 - l1;
+      if (l0 >= -1e-5 && l1 >= -1e-5 && l2 >= -1e-5) { found = { tri: t, bary: [l0, l1, l2] }; break; }
+    }
+    if (!found) continue;
+    const uv = neutralTriAttributes(prim, found.tri, found.bary).uv;
+    if (!uv) continue;
+    const base = found.tri * 9;
+    const p = prim.positions;
+    const world: Vec3 = [
+      p[base]! * found.bary[0] + p[base + 3]! * found.bary[1] + p[base + 6]! * found.bary[2],
+      p[base + 1]! * found.bary[0] + p[base + 4]! * found.bary[1] + p[base + 7]! * found.bary[2],
+      p[base + 2]! * found.bary[0] + p[base + 5]! * found.bary[1] + p[base + 8]! * found.bary[2],
+    ];
+    out.push({ px, py, tri: found.tri, bary: found.bary, uv, world });
+  }
+  return out;
+}
+
+/** True when a casting triangle (other than node/material) covers `point` within `maxDist` along `dir`. */
+export function coveredAlongRay(
+  neutralScene: any, nodeName: string, material: string, point: Vec3, dir: Vec3, maxDist: number,
+): boolean {
+  const ox = point[0] + dir[0] * 1e-4, oy = point[1] + dir[1] * 1e-4, oz = point[2] + dir[2] * 1e-4;
+  for (const node of neutralScene.nodes) {
+    if (node.casts === false || node.kind === 'decal') continue;
+    for (const prim of node.primitives) {
+      if (node.name === nodeName && prim.material === material) continue;
+      const pos = prim.positions;
+      for (let t = 0; t < prim.triangleCount; t++) {
+        const b = t * 9;
+        const x0 = pos[b]!, y0 = pos[b + 1]!, z0 = pos[b + 2]!;
+        const e1x = pos[b + 3]! - x0, e1y = pos[b + 4]! - y0, e1z = pos[b + 5]! - z0;
+        const e2x = pos[b + 6]! - x0, e2y = pos[b + 7]! - y0, e2z = pos[b + 8]! - z0;
+        const px = dir[1] * e2z - dir[2] * e2y;
+        const py = dir[2] * e2x - dir[0] * e2z;
+        const pz = dir[0] * e2y - dir[1] * e2x;
+        const det = e1x * px + e1y * py + e1z * pz;
+        if (Math.abs(det) < 1e-12) continue;
+        const inv = 1 / det;
+        const sx = ox - x0, sy = oy - y0, sz = oz - z0;
+        const u = (sx * px + sy * py + sz * pz) * inv;
+        if (u < 0 || u > 1) continue;
+        const qx = sy * e1z - sz * e1y;
+        const qy = sz * e1x - sx * e1z;
+        const qz = sx * e1y - sy * e1x;
+        const v = (dir[0] * qx + dir[1] * qy + dir[2] * qz) * inv;
+        if (v < 0 || u + v > 1) continue;
+        const tt = (e2x * qx + e2y * qy + e2z * qz) * inv;
+        if (tt > 1e-4 && tt <= maxDist) return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function rasterCharts(dec: DecodedBake, scene: { header: any; positions: Float32Array[] }, manifest: any): RasterHit[] {
   const hits: RasterHit[] = [];
   let first = 0;
@@ -436,6 +558,55 @@ export function extendDownRatios(samples: DecalTexelSample[], extZ: number, zSrc
     const b = Math.max(0, Math.min(nb - 1, Math.floor((s.world[0] - x0) / step)));
     s.ratio = prof[b]!;
   }
+}
+
+// ------------------------------------------------------------------ compositor colour helpers
+
+export function srgbEncode(c: number): number {
+  const v = clamp01(c);
+  return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+}
+
+/** Khronos PBR Neutral tone map, port of scene/bake.py::neutral_tonemap. */
+export function neutralTonemap(rgb: Rgb): Rgb {
+  const x = Math.min(rgb[0], rgb[1], rgb[2]);
+  const offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+  const c: Rgb = [rgb[0] - offset, rgb[1] - offset, rgb[2] - offset];
+  const peak = Math.max(c[0], c[1], c[2]);
+  const start = 0.76, d = 1 - start;
+  const newPeak = 1 - (d * d) / (peak + d - start);
+  if (peak < start) return [clamp01(c[0]), clamp01(c[1]), clamp01(c[2])];
+  const scale = newPeak / Math.max(peak, 1e-6);
+  const g = 1 - 1 / (0.15 * (peak - newPeak) + 1);
+  const out: Rgb = [0, 0, 0];
+  for (let i = 0; i < 3; i++) out[i] = clamp01(c[i] * scale * (1 - g) + newPeak * g);
+  return out;
+}
+
+export function smoothstep(a: number, b: number, x: number): number {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+}
+
+export function parseHexSrgb(hex: string): Rgb {
+  const h = hex.replace('#', '');
+  if (h.length !== 6) throw new Error(`bad hex colour: ${hex}`);
+  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+}
+
+/** scene/bake.py::fade_mask in neutral glTF coordinates (x, up y, depth z), weighted by room attr. */
+export function fadeMaskGltf(
+  pos: Vec3, fade: { center: number[]; axes: number[]; f0: Record<string, number>; f1: Record<string, number> },
+  rig: string, room: number,
+): number {
+  let d2 = 0;
+  for (let i = 0; i < 3; i++) d2 += ((pos[i]! - fade.center[i]!) / fade.axes[i]!) ** 2;
+  return smoothstep(fade.f0[rig]!, fade.f1[rig]!, Math.sqrt(d2)) * room;
+}
+
+/** scene/bake.py::wall_zone for a static room texel (glTF coordinates); rectGltf is [x0,x1,y0,y1]. */
+export function wallZoneGltf(pos: Vec3, rectGltf: number[], wallZ: number): boolean {
+  return pos[2] < wallZ + 0.001 && pos[0] > rectGltf[0]! && pos[0] < rectGltf[1]! && pos[1] < rectGltf[3]!;
 }
 
 // ------------------------------------------------------------------ production parity checks
