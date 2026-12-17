@@ -1,5 +1,5 @@
 {
-  "version": "66a53a5d",
+  "version": "fadec438",
   "deskBase": 0.74,
   "presets": [
     0.74,
@@ -138,7 +138,7 @@
     }
   },
   "files": {
-    "glb": "desk.66a53a5d.glb",
+    "glb": "desk.fadec438.glb",
     "atlas": {
       "day": {
         "1024": "atlas-day-1024.bbd0421f.webp",
@@ -674,8 +674,8 @@
     }
   },
   "stats": {
-    "tris": 19732,
-    "verts": 11504,
+    "tris": 21976,
+    "verts": 12626,
     "bytes": {
       "atlas-day-2048.c4b11a0e.webp": 163362,
       "atlas-day-1024.bbd0421f.webp": 72012,
@@ -690,7 +690,7 @@
       "poster-night-800.96c085fe.avif": 34812,
       "poster-night-800.f71147fa.webp": 30382,
       "../og.png": 681114,
-      "desk.66a53a5d.glb": 100396
+      "desk.fadec438.glb": 107548
     },
     "quality": {
       "atlas-day-2048": 82,

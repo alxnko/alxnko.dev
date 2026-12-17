@@ -41,6 +41,10 @@ bun scene/assembly/assemble.ts --sculta "$WORK/desk-raw.glb" \
 bun scene/assembly/parity.ts "public/scene/$PROD_GLB" public/scene/manifest.json \
   "$OUT" "$OUT/parity-report.json"
 
+# 5b. compositor-facing visual metadata prototype (weighted atlas allocation + blade/decal refs)
+bun scene/assembly/visual-metadata.ts --raw "$WORK/desk-raw.glb" \
+  --spec scene/assembly/desk.spec.json --out "$OUT/visual-metadata.json"
+
 # 6. optional headless clay comparison renders (Playwright Chromium software GL)
 ASM_GLB=$(bun -e "console.log(JSON.parse(await Bun.file('$OUT/manifest.json').text()).files.glb)")
 if [ "${SCULTA_SKIP_RENDER:-0}" != "1" ]; then

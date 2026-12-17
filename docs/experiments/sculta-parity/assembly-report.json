@@ -2,17 +2,17 @@
   "specVersion": 1,
   "sculta": "desk-raw.glb",
   "output": {
-    "glb": "desk.66a53a5d.glb",
-    "bytes": 100396,
-    "rawBytes": 910364,
-    "rawVerts": 27146,
-    "rawTris": 19780,
-    "hash": "66a53a5d",
+    "glb": "desk.fadec438.glb",
+    "bytes": 107548,
+    "rawBytes": 987808,
+    "rawVerts": 29314,
+    "rawTris": 22024,
+    "hash": "fadec438",
     "manifest": "manifest.json"
   },
   "stats": {
-    "tris": 19732,
-    "verts": 11504,
+    "tris": 21976,
+    "verts": 12626,
     "meshes": 30
   },
   "contract": {

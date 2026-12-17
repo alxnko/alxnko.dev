@@ -1,0 +1,4785 @@
+{
+  "version": 1,
+  "generator": "scene/assembly/visual-metadata.ts",
+  "atlas": {
+    "width": 4096,
+    "height": 3580,
+    "marginPx": 2,
+    "sizeBasis": "Lightbaker experiment atlas 4096x3580; production bake.py uses square 4096 master and finalize.py ships 2048/1024",
+    "method": "one square block per source part, weighted by surface area x build.py uvw weight, deterministic shelf pack",
+    "targetCoverage": 0.4,
+    "coverage": 0.400846,
+    "scalePxPerSqrtM2": 263.0928,
+    "partCount": 259,
+    "areaBasis": "Sculta triangle area; closed room slabs include hidden back faces while production room planes are single-sided",
+    "totalAreaM2": 87.768454,
+    "totalWeightedArea": 84.739345,
+    "exactGap": "not a per-triangle LSCM/seam UV unwrap; rects are part-level allocation metadata, no UVs written to the GLB",
+    "rects": [
+      {
+        "name": "cat_body",
+        "target": "cat_body",
+        "weight": 2.2,
+        "areaM2": 0.02933408,
+        "rectPx": [
+          144,
+          1952,
+          67,
+          67
+        ],
+        "rectUv": [
+          0.035156,
+          0.545251,
+          0.016357,
+          0.018715
+        ]
+      },
+      {
+        "name": "cat_chest",
+        "target": "cat_body",
+        "weight": 2.2,
+        "areaM2": 0.01503911,
+        "rectPx": [
+          1080,
+          1952,
+          48,
+          48
+        ],
+        "rectUv": [
+          0.263672,
+          0.545251,
+          0.011719,
+          0.013408
+        ]
+      },
+      {
+        "name": "cat_ear_0",
+        "target": "cat_head",
+        "weight": 2.4,
+        "areaM2": 0.00069477,
+        "rectPx": [
+          379,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.092529,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "cat_ear_1",
+        "target": "cat_head",
+        "weight": 2.4,
+        "areaM2": 0.00069477,
+        "rectPx": [
+          392,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.095703,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "cat_head",
+        "target": "cat_head",
+        "weight": 2.4,
+        "areaM2": 0.00754239,
+        "rectPx": [
+          2121,
+          1952,
+          36,
+          36
+        ],
+        "rectUv": [
+          0.517822,
+          0.545251,
+          0.008789,
+          0.010056
+        ]
+      },
+      {
+        "name": "cat_paw_0",
+        "target": "cat_body",
+        "weight": 2.2,
+        "areaM2": 0.002339,
+        "rectPx": [
+          3380,
+          1952,
+          19,
+          19
+        ],
+        "rectUv": [
+          0.825195,
+          0.545251,
+          0.004639,
+          0.005307
+        ]
+      },
+      {
+        "name": "cat_paw_1",
+        "target": "cat_body",
+        "weight": 2.2,
+        "areaM2": 0.002339,
+        "rectPx": [
+          3401,
+          1952,
+          19,
+          19
+        ],
+        "rectUv": [
+          0.830322,
+          0.545251,
+          0.004639,
+          0.005307
+        ]
+      },
+      {
+        "name": "cat_rump",
+        "target": "cat_body",
+        "weight": 2.2,
+        "areaM2": 0.03107032,
+        "rectPx": [
+          3983,
+          1491,
+          69,
+          69
+        ],
+        "rectUv": [
+          0.972412,
+          0.41648,
+          0.016846,
+          0.019274
+        ]
+      },
+      {
+        "name": "cat_tail",
+        "target": "cat_tail",
+        "weight": 1.6,
+        "areaM2": 0.00558493,
+        "rectPx": [
+          2938,
+          1952,
+          25,
+          25
+        ],
+        "rectUv": [
+          0.717285,
+          0.545251,
+          0.006104,
+          0.006983
+        ]
+      },
+      {
+        "name": "clips",
+        "target": "static",
+        "weight": 0.2,
+        "areaM2": 0.01181858,
+        "rectPx": [
+          96,
+          2021,
+          13,
+          13
+        ],
+        "rectUv": [
+          0.023438,
+          0.564525,
+          0.003174,
+          0.003631
+        ]
+      },
+      {
+        "name": "collar_1",
+        "target": "desk_baked",
+        "weight": 0.4,
+        "areaM2": 0.01509541,
+        "rectPx": [
+          3244,
+          1952,
+          21,
+          21
+        ],
+        "rectUv": [
+          0.791992,
+          0.545251,
+          0.005127,
+          0.005866
+        ]
+      },
+      {
+        "name": "collar_m1",
+        "target": "desk_baked",
+        "weight": 0.4,
+        "areaM2": 0.01509541,
+        "rectPx": [
+          3267,
+          1952,
+          21,
+          21
+        ],
+        "rectUv": [
+          0.797607,
+          0.545251,
+          0.005127,
+          0.005866
+        ]
+      },
+      {
+        "name": "conduit",
+        "target": "static",
+        "weight": 0.35,
+        "areaM2": 0.21792322,
+        "rectPx": [
+          3762,
+          1491,
+          73,
+          73
+        ],
+        "rectUv": [
+          0.918457,
+          0.41648,
+          0.017822,
+          0.020391
+        ]
+      },
+      {
+        "name": "crossbar",
+        "target": "desk_baked",
+        "weight": 0.4,
+        "areaM2": 0.16905475,
+        "rectPx": [
+          2,
+          1952,
+          69,
+          69
+        ],
+        "rectUv": [
+          0.000488,
+          0.545251,
+          0.016846,
+          0.019274
+        ]
+      },
+      {
+        "name": "desk_top",
+        "target": "desk_baked",
+        "weight": 2,
+        "areaM2": 1.52983838,
+        "rectPx": [
+          2,
+          1491,
+          461,
+          461
+        ],
+        "rectUv": [
+          0.000488,
+          0.41648,
+          0.112549,
+          0.128771
+        ]
+      },
+      {
+        "name": "fan_arm_1",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00799556,
+        "rectPx": [
+          2624,
+          1952,
+          27,
+          27
+        ],
+        "rectUv": [
+          0.640625,
+          0.545251,
+          0.006592,
+          0.007542
+        ]
+      },
+      {
+        "name": "fan_arm_m1",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00799556,
+        "rectPx": [
+          2653,
+          1952,
+          27,
+          27
+        ],
+        "rectUv": [
+          0.647705,
+          0.545251,
+          0.006592,
+          0.007542
+        ]
+      },
+      {
+        "name": "fan_bezel",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.01610153,
+        "rectPx": [
+          1883,
+          1952,
+          39,
+          39
+        ],
+        "rectUv": [
+          0.459717,
+          0.545251,
+          0.009521,
+          0.010894
+        ]
+      },
+      {
+        "name": "fan_blade_0",
+        "target": "fan_blades",
+        "weight": 0.9,
+        "areaM2": 0.0044572,
+        "rectPx": [
+          3644,
+          1952,
+          17,
+          17
+        ],
+        "rectUv": [
+          0.889648,
+          0.545251,
+          0.00415,
+          0.004749
+        ]
+      },
+      {
+        "name": "fan_blade_1",
+        "target": "fan_blades",
+        "weight": 0.9,
+        "areaM2": 0.00445717,
+        "rectPx": [
+          3701,
+          1952,
+          17,
+          17
+        ],
+        "rectUv": [
+          0.903564,
+          0.545251,
+          0.00415,
+          0.004749
+        ]
+      },
+      {
+        "name": "fan_blade_2",
+        "target": "fan_blades",
+        "weight": 0.9,
+        "areaM2": 0.00445719,
+        "rectPx": [
+          3663,
+          1952,
+          17,
+          17
+        ],
+        "rectUv": [
+          0.894287,
+          0.545251,
+          0.00415,
+          0.004749
+        ]
+      },
+      {
+        "name": "fan_blade_3",
+        "target": "fan_blades",
+        "weight": 0.9,
+        "areaM2": 0.00445719,
+        "rectPx": [
+          3682,
+          1952,
+          17,
+          17
+        ],
+        "rectUv": [
+          0.898926,
+          0.545251,
+          0.00415,
+          0.004749
+        ]
+      },
+      {
+        "name": "fan_blade_4",
+        "target": "fan_blades",
+        "weight": 0.9,
+        "areaM2": 0.00445717,
+        "rectPx": [
+          3720,
+          1952,
+          17,
+          17
+        ],
+        "rectUv": [
+          0.908203,
+          0.545251,
+          0.00415,
+          0.004749
+        ]
+      },
+      {
+        "name": "fan_bracket_bottom",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.01565202,
+        "rectPx": [
+          2004,
+          1952,
+          38,
+          38
+        ],
+        "rectUv": [
+          0.489258,
+          0.545251,
+          0.009277,
+          0.010615
+        ]
+      },
+      {
+        "name": "fan_button",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00009893,
+        "rectPx": [
+          1070,
+          2021,
+          3,
+          3
+        ],
+        "rectUv": [
+          0.26123,
+          0.564525,
+          0.000732,
+          0.000838
+        ]
+      },
+      {
+        "name": "fan_cap",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00768872,
+        "rectPx": [
+          2711,
+          1952,
+          27,
+          27
+        ],
+        "rectUv": [
+          0.661865,
+          0.545251,
+          0.006592,
+          0.007542
+        ]
+      },
+      {
+        "name": "fan_disc",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.0039932,
+        "rectPx": [
+          3359,
+          1952,
+          19,
+          19
+        ],
+        "rectUv": [
+          0.820068,
+          0.545251,
+          0.004639,
+          0.005307
+        ]
+      },
+      {
+        "name": "fan_gr_0",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00079667,
+        "rectPx": [
+          727,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.17749,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "fan_gr_1",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.0009233,
+        "rectPx": [
+          626,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.152832,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "fan_gr_2",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.0010499,
+        "rectPx": [
+          506,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.123535,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "fan_gr_3",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00117652,
+        "rectPx": [
+          418,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.102051,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "fan_gr_4",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00130313,
+        "rectPx": [
+          366,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.089355,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "fan_gr_5",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00142974,
+        "rectPx": [
+          271,
+          2021,
+          12,
+          12
+        ],
+        "rectUv": [
+          0.066162,
+          0.564525,
+          0.00293,
+          0.003352
+        ]
+      },
+      {
+        "name": "fan_gr_6",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00155636,
+        "rectPx": [
+          215,
+          2021,
+          12,
+          12
+        ],
+        "rectUv": [
+          0.05249,
+          0.564525,
+          0.00293,
+          0.003352
+        ]
+      },
+      {
+        "name": "fan_gr_7",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00168299,
+        "rectPx": [
+          186,
+          2021,
+          13,
+          13
+        ],
+        "rectUv": [
+          0.04541,
+          0.564525,
+          0.003174,
+          0.003631
+        ]
+      },
+      {
+        "name": "fan_gr_8",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00180959,
+        "rectPx": [
+          111,
+          2021,
+          13,
+          13
+        ],
+        "rectUv": [
+          0.0271,
+          0.564525,
+          0.003174,
+          0.003631
+        ]
+      },
+      {
+        "name": "fan_housing",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.11579031,
+        "rectPx": [
+          2209,
+          1491,
+          103,
+          103
+        ],
+        "rectUv": [
+          0.539307,
+          0.41648,
+          0.025146,
+          0.028771
+        ]
+      },
+      {
+        "name": "fan_lip_back",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.01079509,
+        "rectPx": [
+          2370,
+          1952,
+          32,
+          32
+        ],
+        "rectUv": [
+          0.578613,
+          0.545251,
+          0.007813,
+          0.008939
+        ]
+      },
+      {
+        "name": "fan_motor",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.0089011,
+        "rectPx": [
+          2563,
+          1952,
+          29,
+          29
+        ],
+        "rectUv": [
+          0.625732,
+          0.545251,
+          0.00708,
+          0.008101
+        ]
+      },
+      {
+        "name": "fan_pin_1",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.002802,
+        "rectPx": [
+          3831,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.935303,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "fan_pin_m1",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.002802,
+        "rectPx": [
+          3849,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.939697,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "fan_pivot_1",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00149068,
+        "rectPx": [
+          243,
+          2021,
+          12,
+          12
+        ],
+        "rectUv": [
+          0.059326,
+          0.564525,
+          0.00293,
+          0.003352
+        ]
+      },
+      {
+        "name": "fan_pivot_m1",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00149068,
+        "rectPx": [
+          257,
+          2021,
+          12,
+          12
+        ],
+        "rectUv": [
+          0.062744,
+          0.564525,
+          0.00293,
+          0.003352
+        ]
+      },
+      {
+        "name": "fan_plate",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.03603988,
+        "rectPx": [
+          803,
+          1952,
+          57,
+          57
+        ],
+        "rectUv": [
+          0.196045,
+          0.545251,
+          0.013916,
+          0.015922
+        ]
+      },
+      {
+        "name": "fan_rear",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.04540829,
+        "rectPx": [
+          485,
+          1952,
+          64,
+          64
+        ],
+        "rectUv": [
+          0.118408,
+          0.545251,
+          0.015625,
+          0.017877
+        ]
+      },
+      {
+        "name": "fan_rgr_003",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.0011565,
+        "rectPx": [
+          431,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.105225,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "fan_rgr_0055",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00212034,
+        "rectPx": [
+          4009,
+          1952,
+          14,
+          14
+        ],
+        "rectUv": [
+          0.97876,
+          0.545251,
+          0.003418,
+          0.003911
+        ]
+      },
+      {
+        "name": "fan_rgr_0075",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00289142,
+        "rectPx": [
+          3758,
+          1952,
+          17,
+          17
+        ],
+        "rectUv": [
+          0.91748,
+          0.545251,
+          0.00415,
+          0.004749
+        ]
+      },
+      {
+        "name": "fan_spoke_0",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00042408,
+        "rectPx": [
+          868,
+          2021,
+          7,
+          7
+        ],
+        "rectUv": [
+          0.211914,
+          0.564525,
+          0.001709,
+          0.001955
+        ]
+      },
+      {
+        "name": "fan_spoke_1",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00042408,
+        "rectPx": [
+          877,
+          2021,
+          7,
+          7
+        ],
+        "rectUv": [
+          0.214111,
+          0.564525,
+          0.001709,
+          0.001955
+        ]
+      },
+      {
+        "name": "fan_spoke_2",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00042408,
+        "rectPx": [
+          886,
+          2021,
+          7,
+          7
+        ],
+        "rectUv": [
+          0.216309,
+          0.564525,
+          0.001709,
+          0.001955
+        ]
+      },
+      {
+        "name": "fan_spoke_3",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.00042408,
+        "rectPx": [
+          895,
+          2021,
+          7,
+          7
+        ],
+        "rectUv": [
+          0.218506,
+          0.564525,
+          0.001709,
+          0.001955
+        ]
+      },
+      {
+        "name": "floor",
+        "target": "static",
+        "weight": 1,
+        "areaM2": 32.01599976,
+        "rectPx": [
+          2,
+          2,
+          1489,
+          1489
+        ],
+        "rectUv": [
+          0.000488,
+          0.000559,
+          0.363525,
+          0.415922
+        ]
+      },
+      {
+        "name": "foot_1",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.11992951,
+        "rectPx": [
+          3837,
+          1491,
+          71,
+          71
+        ],
+        "rectUv": [
+          0.936768,
+          0.41648,
+          0.017334,
+          0.019832
+        ]
+      },
+      {
+        "name": "foot_m1",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.11992951,
+        "rectPx": [
+          3910,
+          1491,
+          71,
+          71
+        ],
+        "rectUv": [
+          0.95459,
+          0.41648,
+          0.017334,
+          0.019832
+        ]
+      },
+      {
+        "name": "gp_body",
+        "target": "desk_baked",
+        "weight": 1.6,
+        "areaM2": 0.0378751,
+        "rectPx": [
+          351,
+          1952,
+          65,
+          65
+        ],
+        "rectUv": [
+          0.085693,
+          0.545251,
+          0.015869,
+          0.018156
+        ]
+      },
+      {
+        "name": "gp_btn_well",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00223417,
+        "rectPx": [
+          4025,
+          1952,
+          14,
+          14
+        ],
+        "rectUv": [
+          0.982666,
+          0.545251,
+          0.003418,
+          0.003911
+        ]
+      },
+      {
+        "name": "gp_btns",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00104009,
+        "rectPx": [
+          566,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.138184,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "gp_dpad_h",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00050163,
+        "rectPx": [
+          832,
+          2021,
+          7,
+          7
+        ],
+        "rectUv": [
+          0.203125,
+          0.564525,
+          0.001709,
+          0.001955
+        ]
+      },
+      {
+        "name": "gp_dpad_v",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00050163,
+        "rectPx": [
+          841,
+          2021,
+          7,
+          7
+        ],
+        "rectUv": [
+          0.205322,
+          0.564525,
+          0.001709,
+          0.001955
+        ]
+      },
+      {
+        "name": "gp_dpad_well",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00200625,
+        "rectPx": [
+          66,
+          2021,
+          13,
+          13
+        ],
+        "rectUv": [
+          0.016113,
+          0.564525,
+          0.003174,
+          0.003631
+        ]
+      },
+      {
+        "name": "gp_l1_1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.0009632,
+        "rectPx": [
+          650,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.158691,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "gp_l1_m1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.0009632,
+        "rectPx": [
+          661,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.161377,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "gp_l2_1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00117714,
+        "rectPx": [
+          482,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.117676,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "gp_l2_m1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00117714,
+        "rectPx": [
+          494,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.120605,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "gp_lightbar",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00059908,
+        "rectPx": [
+          822,
+          2021,
+          8,
+          8
+        ],
+        "rectUv": [
+          0.200684,
+          0.564525,
+          0.001953,
+          0.002235
+        ]
+      },
+      {
+        "name": "gp_opt1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00012697,
+        "rectPx": [
+          1058,
+          2021,
+          4,
+          4
+        ],
+        "rectUv": [
+          0.258301,
+          0.564525,
+          0.000977,
+          0.001117
+        ]
+      },
+      {
+        "name": "gp_optm1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00012697,
+        "rectPx": [
+          1064,
+          2021,
+          4,
+          4
+        ],
+        "rectUv": [
+          0.259766,
+          0.564525,
+          0.000977,
+          0.001117
+        ]
+      },
+      {
+        "name": "gp_stick_cap_1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00095037,
+        "rectPx": [
+          672,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.164063,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "gp_stick_cap_m1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00095037,
+        "rectPx": [
+          683,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.166748,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "gp_stick_dish_1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00047932,
+        "rectPx": [
+          850,
+          2021,
+          7,
+          7
+        ],
+        "rectUv": [
+          0.20752,
+          0.564525,
+          0.001709,
+          0.001955
+        ]
+      },
+      {
+        "name": "gp_stick_dish_m1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00047932,
+        "rectPx": [
+          859,
+          2021,
+          7,
+          7
+        ],
+        "rectUv": [
+          0.209717,
+          0.564525,
+          0.001709,
+          0.001955
+        ]
+      },
+      {
+        "name": "gp_stick_stem_1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00037307,
+        "rectPx": [
+          1000,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.244141,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "gp_stick_stem_m1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00037307,
+        "rectPx": [
+          1008,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.246094,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "gp_stick_well_1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00121704,
+        "rectPx": [
+          444,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.108398,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "gp_stick_well_m1",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00121704,
+        "rectPx": [
+          457,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.111572,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "gp_touch_gap",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.0039481,
+        "rectPx": [
+          3485,
+          1952,
+          19,
+          19
+        ],
+        "rectUv": [
+          0.85083,
+          0.545251,
+          0.004639,
+          0.005307
+        ]
+      },
+      {
+        "name": "gp_touchpad",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00377901,
+        "rectPx": [
+          3506,
+          1952,
+          18,
+          18
+        ],
+        "rectUv": [
+          0.855957,
+          0.545251,
+          0.004395,
+          0.005028
+        ]
+      },
+      {
+        "name": "hinge",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.01101013,
+        "rectPx": [
+          2267,
+          1952,
+          33,
+          33
+        ],
+        "rectUv": [
+          0.553467,
+          0.545251,
+          0.008057,
+          0.009218
+        ]
+      },
+      {
+        "name": "hp_band",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.021,
+        "rectPx": [
+          1592,
+          1952,
+          40,
+          40
+        ],
+        "rectUv": [
+          0.388672,
+          0.545251,
+          0.009766,
+          0.011173
+        ]
+      },
+      {
+        "name": "hp_cup1",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.02016383,
+        "rectPx": [
+          1676,
+          1952,
+          40,
+          40
+        ],
+        "rectUv": [
+          0.40918,
+          0.545251,
+          0.009766,
+          0.011173
+        ]
+      },
+      {
+        "name": "hp_cupm1",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.02016383,
+        "rectPx": [
+          1718,
+          1952,
+          40,
+          40
+        ],
+        "rectUv": [
+          0.419434,
+          0.545251,
+          0.009766,
+          0.011173
+        ]
+      },
+      {
+        "name": "hp_cush1",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.01891117,
+        "rectPx": [
+          1924,
+          1952,
+          38,
+          38
+        ],
+        "rectUv": [
+          0.469727,
+          0.545251,
+          0.009277,
+          0.010615
+        ]
+      },
+      {
+        "name": "hp_cushm1",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.01891117,
+        "rectPx": [
+          1964,
+          1952,
+          38,
+          38
+        ],
+        "rectUv": [
+          0.479492,
+          0.545251,
+          0.009277,
+          0.010615
+        ]
+      },
+      {
+        "name": "hp_pad",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00927095,
+        "rectPx": [
+          2682,
+          1952,
+          27,
+          27
+        ],
+        "rectUv": [
+          0.654785,
+          0.545251,
+          0.006592,
+          0.007542
+        ]
+      },
+      {
+        "name": "hp_slider1",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00264164,
+        "rectPx": [
+          3975,
+          1952,
+          15,
+          15
+        ],
+        "rectUv": [
+          0.970459,
+          0.545251,
+          0.003662,
+          0.00419
+        ]
+      },
+      {
+        "name": "hp_sliderm1",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00264164,
+        "rectPx": [
+          3992,
+          1952,
+          15,
+          15
+        ],
+        "rectUv": [
+          0.974609,
+          0.545251,
+          0.003662,
+          0.00419
+        ]
+      },
+      {
+        "name": "kbd_case",
+        "target": "desk_baked",
+        "weight": 1.3,
+        "areaM2": 0.13344733,
+        "rectPx": [
+          2097,
+          1491,
+          110,
+          110
+        ],
+        "rectUv": [
+          0.511963,
+          0.41648,
+          0.026855,
+          0.030726
+        ]
+      },
+      {
+        "name": "kbd_keys_0",
+        "target": "kbd_accent",
+        "weight": 1.1,
+        "areaM2": 0.00119752,
+        "rectPx": [
+          518,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.126465,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "kbd_keys_1",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00958014,
+        "rectPx": [
+          2594,
+          1952,
+          28,
+          28
+        ],
+        "rectUv": [
+          0.633301,
+          0.545251,
+          0.006836,
+          0.007821
+        ]
+      },
+      {
+        "name": "kbd_keys_10",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00183459,
+        "rectPx": [
+          229,
+          2021,
+          12,
+          12
+        ],
+        "rectUv": [
+          0.055908,
+          0.564525,
+          0.00293,
+          0.003352
+        ]
+      },
+      {
+        "name": "kbd_keys_11",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.01509796,
+        "rectPx": [
+          2196,
+          1952,
+          34,
+          34
+        ],
+        "rectUv": [
+          0.536133,
+          0.545251,
+          0.008301,
+          0.009497
+        ]
+      },
+      {
+        "name": "kbd_keys_12",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00233873,
+        "rectPx": [
+          2,
+          2021,
+          14,
+          14
+        ],
+        "rectUv": [
+          0.000488,
+          0.564525,
+          0.003418,
+          0.003911
+        ]
+      },
+      {
+        "name": "kbd_keys_13",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00107842,
+        "rectPx": [
+          638,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.155762,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "kbd_keys_14",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.0023753,
+        "rectPx": [
+          4041,
+          1952,
+          14,
+          14
+        ],
+        "rectUv": [
+          0.986572,
+          0.545251,
+          0.003418,
+          0.003911
+        ]
+      },
+      {
+        "name": "kbd_keys_15",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.0142727,
+        "rectPx": [
+          2232,
+          1952,
+          33,
+          33
+        ],
+        "rectUv": [
+          0.544922,
+          0.545251,
+          0.008057,
+          0.009218
+        ]
+      },
+      {
+        "name": "kbd_keys_16",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00186432,
+        "rectPx": [
+          201,
+          2021,
+          12,
+          12
+        ],
+        "rectUv": [
+          0.049072,
+          0.564525,
+          0.00293,
+          0.003352
+        ]
+      },
+      {
+        "name": "kbd_keys_17",
+        "target": "kbd_accent",
+        "weight": 1.1,
+        "areaM2": 0.0010979,
+        "rectPx": [
+          602,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.146973,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "kbd_keys_18",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.0010979,
+        "rectPx": [
+          614,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.149902,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "kbd_keys_19",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00409458,
+        "rectPx": [
+          3526,
+          1952,
+          18,
+          18
+        ],
+        "rectUv": [
+          0.86084,
+          0.545251,
+          0.004395,
+          0.005028
+        ]
+      },
+      {
+        "name": "kbd_keys_2",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00598759,
+        "rectPx": [
+          3150,
+          1952,
+          22,
+          22
+        ],
+        "rectUv": [
+          0.769043,
+          0.545251,
+          0.005371,
+          0.006145
+        ]
+      },
+      {
+        "name": "kbd_keys_20",
+        "target": "kbd_accent",
+        "weight": 1.1,
+        "areaM2": 0.00650853,
+        "rectPx": [
+          3125,
+          1952,
+          23,
+          23
+        ],
+        "rectUv": [
+          0.762939,
+          0.545251,
+          0.005615,
+          0.006425
+        ]
+      },
+      {
+        "name": "kbd_keys_21",
+        "target": "kbd_accent",
+        "weight": 1.1,
+        "areaM2": 0.00332311,
+        "rectPx": [
+          3813,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.930908,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "kbd_keys_22",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00213644,
+        "rectPx": [
+          126,
+          2021,
+          13,
+          13
+        ],
+        "rectUv": [
+          0.030762,
+          0.564525,
+          0.003174,
+          0.003631
+        ]
+      },
+      {
+        "name": "kbd_keys_23",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.002117,
+        "rectPx": [
+          171,
+          2021,
+          13,
+          13
+        ],
+        "rectUv": [
+          0.041748,
+          0.564525,
+          0.003174,
+          0.003631
+        ]
+      },
+      {
+        "name": "kbd_keys_24",
+        "target": "kbd_accent",
+        "weight": 1.1,
+        "areaM2": 0.00213375,
+        "rectPx": [
+          141,
+          2021,
+          13,
+          13
+        ],
+        "rectUv": [
+          0.034424,
+          0.564525,
+          0.003174,
+          0.003631
+        ]
+      },
+      {
+        "name": "kbd_keys_3",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.01530545,
+        "rectPx": [
+          2159,
+          1952,
+          35,
+          35
+        ],
+        "rectUv": [
+          0.5271,
+          0.545251,
+          0.008545,
+          0.009777
+        ]
+      },
+      {
+        "name": "kbd_keys_4",
+        "target": "kbd_accent",
+        "weight": 1.1,
+        "areaM2": 0.00225496,
+        "rectPx": [
+          50,
+          2021,
+          14,
+          14
+        ],
+        "rectUv": [
+          0.012207,
+          0.564525,
+          0.003418,
+          0.003911
+        ]
+      },
+      {
+        "name": "kbd_keys_5",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00588671,
+        "rectPx": [
+          3174,
+          1952,
+          22,
+          22
+        ],
+        "rectUv": [
+          0.774902,
+          0.545251,
+          0.005371,
+          0.006145
+        ]
+      },
+      {
+        "name": "kbd_keys_6",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00162212,
+        "rectPx": [
+          299,
+          2021,
+          12,
+          12
+        ],
+        "rectUv": [
+          0.072998,
+          0.564525,
+          0.00293,
+          0.003352
+        ]
+      },
+      {
+        "name": "kbd_keys_7",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.01772323,
+        "rectPx": [
+          2044,
+          1952,
+          37,
+          37
+        ],
+        "rectUv": [
+          0.499023,
+          0.545251,
+          0.009033,
+          0.010335
+        ]
+      },
+      {
+        "name": "kbd_keys_8",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00162212,
+        "rectPx": [
+          313,
+          2021,
+          12,
+          12
+        ],
+        "rectUv": [
+          0.076416,
+          0.564525,
+          0.00293,
+          0.003352
+        ]
+      },
+      {
+        "name": "kbd_keys_9",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00443081,
+        "rectPx": [
+          3422,
+          1952,
+          19,
+          19
+        ],
+        "rectUv": [
+          0.835449,
+          0.545251,
+          0.004639,
+          0.005307
+        ]
+      },
+      {
+        "name": "kbd_rim_b",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.01061348,
+        "rectPx": [
+          2532,
+          1952,
+          29,
+          29
+        ],
+        "rectUv": [
+          0.618164,
+          0.545251,
+          0.00708,
+          0.008101
+        ]
+      },
+      {
+        "name": "kbd_rim_f",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.01077529,
+        "rectPx": [
+          2501,
+          1952,
+          29,
+          29
+        ],
+        "rectUv": [
+          0.610596,
+          0.545251,
+          0.00708,
+          0.008101
+        ]
+      },
+      {
+        "name": "kbd_rim_l",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00321884,
+        "rectPx": [
+          3885,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.948486,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "kbd_rim_r",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00321884,
+        "rectPx": [
+          3903,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.952881,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "knob_big",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00113557,
+        "rectPx": [
+          554,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.135254,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "knob_plate",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00328531,
+        "rectPx": [
+          3867,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.944092,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "knobs_small",
+        "target": "desk_baked",
+        "weight": 1.1,
+        "areaM2": 0.00032982,
+        "rectPx": [
+          1016,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.248047,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "lap_base",
+        "target": "desk_baked",
+        "weight": 2,
+        "areaM2": 0.22182482,
+        "rectPx": [
+          759,
+          1491,
+          176,
+          176
+        ],
+        "rectUv": [
+          0.185303,
+          0.41648,
+          0.042969,
+          0.049162
+        ]
+      },
+      {
+        "name": "lap_grille",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.01505118,
+        "rectPx": [
+          1842,
+          1952,
+          39,
+          39
+        ],
+        "rectUv": [
+          0.449707,
+          0.545251,
+          0.009521,
+          0.010894
+        ]
+      },
+      {
+        "name": "lap_grille_ribs",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00238428,
+        "rectPx": [
+          3957,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.966064,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "lap_keys_0",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.03264031,
+        "rectPx": [
+          862,
+          1952,
+          57,
+          57
+        ],
+        "rectUv": [
+          0.210449,
+          0.545251,
+          0.013916,
+          0.015922
+        ]
+      },
+      {
+        "name": "lap_keys_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00311234,
+        "rectPx": [
+          3586,
+          1952,
+          18,
+          18
+        ],
+        "rectUv": [
+          0.875488,
+          0.545251,
+          0.004395,
+          0.005028
+        ]
+      },
+      {
+        "name": "lap_keys_10",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00167118,
+        "rectPx": [
+          156,
+          2021,
+          13,
+          13
+        ],
+        "rectUv": [
+          0.038086,
+          0.564525,
+          0.003174,
+          0.003631
+        ]
+      },
+      {
+        "name": "lap_keys_2",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00272496,
+        "rectPx": [
+          3739,
+          1952,
+          17,
+          17
+        ],
+        "rectUv": [
+          0.912842,
+          0.545251,
+          0.00415,
+          0.004749
+        ]
+      },
+      {
+        "name": "lap_keys_3",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00122318,
+        "rectPx": [
+          353,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.086182,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "lap_keys_4",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.0016907,
+        "rectPx": [
+          81,
+          2021,
+          13,
+          13
+        ],
+        "rectUv": [
+          0.019775,
+          0.564525,
+          0.003174,
+          0.003631
+        ]
+      },
+      {
+        "name": "lap_keys_5",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00128615,
+        "rectPx": [
+          285,
+          2021,
+          12,
+          12
+        ],
+        "rectUv": [
+          0.06958,
+          0.564525,
+          0.00293,
+          0.003352
+        ]
+      },
+      {
+        "name": "lap_keys_6",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00065643,
+        "rectPx": [
+          782,
+          2021,
+          8,
+          8
+        ],
+        "rectUv": [
+          0.190918,
+          0.564525,
+          0.001953,
+          0.002235
+        ]
+      },
+      {
+        "name": "lap_keys_7",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00954879,
+        "rectPx": [
+          2437,
+          1952,
+          31,
+          31
+        ],
+        "rectUv": [
+          0.594971,
+          0.545251,
+          0.007568,
+          0.008659
+        ]
+      },
+      {
+        "name": "lap_keys_8",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00109396,
+        "rectPx": [
+          405,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.098877,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "lap_keys_9",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00653567,
+        "rectPx": [
+          2910,
+          1952,
+          26,
+          26
+        ],
+        "rectUv": [
+          0.710449,
+          0.545251,
+          0.006348,
+          0.007263
+        ]
+      },
+      {
+        "name": "lap_vents_rear",
+        "target": "desk_baked",
+        "weight": 5,
+        "areaM2": 0.00423359,
+        "rectPx": [
+          1801,
+          1952,
+          39,
+          39
+        ],
+        "rectUv": [
+          0.439697,
+          0.545251,
+          0.009521,
+          0.010894
+        ]
+      },
+      {
+        "name": "lap_vents_side",
+        "target": "desk_baked",
+        "weight": 5,
+        "areaM2": 0.0024192,
+        "rectPx": [
+          2470,
+          1952,
+          29,
+          29
+        ],
+        "rectUv": [
+          0.603027,
+          0.545251,
+          0.00708,
+          0.008101
+        ]
+      },
+      {
+        "name": "lap_well",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.07256945,
+        "rectPx": [
+          2781,
+          1491,
+          84,
+          84
+        ],
+        "rectUv": [
+          0.678955,
+          0.41648,
+          0.020508,
+          0.023464
+        ]
+      },
+      {
+        "name": "levelers",
+        "target": "static",
+        "weight": 0.3,
+        "areaM2": 0.00472099,
+        "rectPx": [
+          470,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.114746,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "lid",
+        "target": "desk_baked",
+        "weight": 2,
+        "areaM2": 0.18467932,
+        "rectPx": [
+          1281,
+          1491,
+          160,
+          160
+        ],
+        "rectUv": [
+          0.312744,
+          0.41648,
+          0.039063,
+          0.044693
+        ]
+      },
+      {
+        "name": "lid_panel",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.06840585,
+        "rectPx": [
+          3035,
+          1491,
+          82,
+          82
+        ],
+        "rectUv": [
+          0.740967,
+          0.41648,
+          0.02002,
+          0.022905
+        ]
+      },
+      {
+        "name": "lower_1",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.13534258,
+        "rectPx": [
+          3608,
+          1491,
+          75,
+          75
+        ],
+        "rectUv": [
+          0.880859,
+          0.41648,
+          0.018311,
+          0.02095
+        ]
+      },
+      {
+        "name": "lower_m1",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.13534258,
+        "rectPx": [
+          3685,
+          1491,
+          75,
+          75
+        ],
+        "rectUv": [
+          0.899658,
+          0.41648,
+          0.018311,
+          0.02095
+        ]
+      },
+      {
+        "name": "ls_bolt_a0_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          904,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.220703,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_a0_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          912,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.222656,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_a1_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          920,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.224609,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_a1_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          928,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.226563,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_b0_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          936,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.228516,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_b0_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          944,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.230469,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_b1_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          952,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.232422,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_b1_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          960,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.234375,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_hf_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          968,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.236328,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_hf_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          976,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.238281,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_x_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          984,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.240234,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bolt_x_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00037142,
+        "rectPx": [
+          992,
+          2021,
+          6,
+          6
+        ],
+        "rectUv": [
+          0.242188,
+          0.564525,
+          0.001465,
+          0.001676
+        ]
+      },
+      {
+        "name": "ls_bot_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00713133,
+        "rectPx": [
+          2740,
+          1952,
+          27,
+          27
+        ],
+        "rectUv": [
+          0.668945,
+          0.545251,
+          0.006592,
+          0.007542
+        ]
+      },
+      {
+        "name": "ls_bot_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00713133,
+        "rectPx": [
+          2769,
+          1952,
+          27,
+          27
+        ],
+        "rectUv": [
+          0.676025,
+          0.545251,
+          0.006592,
+          0.007542
+        ]
+      },
+      {
+        "name": "ls_feet_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00093563,
+        "rectPx": [
+          530,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.129395,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "ls_feet_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00093563,
+        "rectPx": [
+          542,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.132324,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "ls_hinge_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00080875,
+        "rectPx": [
+          694,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.169434,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "ls_hinge_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00080875,
+        "rectPx": [
+          705,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.172119,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "ls_lip_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00123959,
+        "rectPx": [
+          327,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.079834,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "ls_lip_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00123959,
+        "rectPx": [
+          340,
+          2021,
+          11,
+          11
+        ],
+        "rectUv": [
+          0.083008,
+          0.564525,
+          0.002686,
+          0.003073
+        ]
+      },
+      {
+        "name": "ls_lipr_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00052307,
+        "rectPx": [
+          802,
+          2021,
+          8,
+          8
+        ],
+        "rectUv": [
+          0.195801,
+          0.564525,
+          0.001953,
+          0.002235
+        ]
+      },
+      {
+        "name": "ls_lipr_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00052307,
+        "rectPx": [
+          812,
+          2021,
+          8,
+          8
+        ],
+        "rectUv": [
+          0.198242,
+          0.564525,
+          0.001953,
+          0.002235
+        ]
+      },
+      {
+        "name": "ls_pad_1",
+        "target": "desk_baked",
+        "weight": 0.6,
+        "areaM2": 0.00580401,
+        "rectPx": [
+          3921,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.957275,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "ls_pad_m1",
+        "target": "desk_baked",
+        "weight": 0.6,
+        "areaM2": 0.00580401,
+        "rectPx": [
+          3939,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.96167,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "ls_top_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00695132,
+        "rectPx": [
+          2798,
+          1952,
+          26,
+          26
+        ],
+        "rectUv": [
+          0.683105,
+          0.545251,
+          0.006348,
+          0.007263
+        ]
+      },
+      {
+        "name": "ls_top_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00695132,
+        "rectPx": [
+          2826,
+          1952,
+          26,
+          26
+        ],
+        "rectUv": [
+          0.689941,
+          0.545251,
+          0.006348,
+          0.007263
+        ]
+      },
+      {
+        "name": "ls_tube_front",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00627105,
+        "rectPx": [
+          2965,
+          1952,
+          25,
+          25
+        ],
+        "rectUv": [
+          0.723877,
+          0.545251,
+          0.006104,
+          0.006983
+        ]
+      },
+      {
+        "name": "ls_tube_rear",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00627105,
+        "rectPx": [
+          2992,
+          1952,
+          25,
+          25
+        ],
+        "rectUv": [
+          0.730469,
+          0.545251,
+          0.006104,
+          0.006983
+        ]
+      },
+      {
+        "name": "ls_xa_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00436048,
+        "rectPx": [
+          3198,
+          1952,
+          21,
+          21
+        ],
+        "rectUv": [
+          0.780762,
+          0.545251,
+          0.005127,
+          0.005866
+        ]
+      },
+      {
+        "name": "ls_xa_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00436048,
+        "rectPx": [
+          3221,
+          1952,
+          21,
+          21
+        ],
+        "rectUv": [
+          0.786377,
+          0.545251,
+          0.005127,
+          0.005866
+        ]
+      },
+      {
+        "name": "ls_xb_1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00414184,
+        "rectPx": [
+          3313,
+          1952,
+          21,
+          21
+        ],
+        "rectUv": [
+          0.808838,
+          0.545251,
+          0.005127,
+          0.005866
+        ]
+      },
+      {
+        "name": "ls_xb_m1",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.00414184,
+        "rectPx": [
+          3336,
+          1952,
+          21,
+          21
+        ],
+        "rectUv": [
+          0.814453,
+          0.545251,
+          0.005127,
+          0.005866
+        ]
+      },
+      {
+        "name": "mon_back",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.35980665,
+        "rectPx": [
+          937,
+          1491,
+          173,
+          173
+        ],
+        "rectUv": [
+          0.22876,
+          0.41648,
+          0.042236,
+          0.048324
+        ]
+      },
+      {
+        "name": "mon_led",
+        "target": "desk_baked",
+        "weight": 0.2,
+        "areaM2": 0.0000225,
+        "rectPx": [
+          1081,
+          2021,
+          1,
+          1
+        ],
+        "rectUv": [
+          0.263916,
+          0.564525,
+          0.000244,
+          0.000279
+        ]
+      },
+      {
+        "name": "mon_panel",
+        "target": "desk_baked",
+        "weight": 2,
+        "areaM2": 0.61275834,
+        "rectPx": [
+          465,
+          1491,
+          292,
+          292
+        ],
+        "rectUv": [
+          0.113525,
+          0.41648,
+          0.071289,
+          0.081564
+        ]
+      },
+      {
+        "name": "motor_1",
+        "target": "desk_baked",
+        "weight": 0.3,
+        "areaM2": 0.02553916,
+        "rectPx": [
+          3073,
+          1952,
+          24,
+          24
+        ],
+        "rectUv": [
+          0.750244,
+          0.545251,
+          0.005859,
+          0.006704
+        ]
+      },
+      {
+        "name": "motor_m1",
+        "target": "desk_baked",
+        "weight": 0.3,
+        "areaM2": 0.02553916,
+        "rectPx": [
+          3099,
+          1952,
+          24,
+          24
+        ],
+        "rectUv": [
+          0.756592,
+          0.545251,
+          0.005859,
+          0.006704
+        ]
+      },
+      {
+        "name": "mouse_base",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.01529559,
+        "rectPx": [
+          2083,
+          1952,
+          36,
+          36
+        ],
+        "rectUv": [
+          0.508545,
+          0.545251,
+          0.008789,
+          0.010056
+        ]
+      },
+      {
+        "name": "mouse_shell",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.0232751,
+        "rectPx": [
+          1321,
+          1952,
+          44,
+          44
+        ],
+        "rectUv": [
+          0.32251,
+          0.545251,
+          0.010742,
+          0.012291
+        ]
+      },
+      {
+        "name": "mouse_wheel",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.00062206,
+        "rectPx": [
+          792,
+          2021,
+          8,
+          8
+        ],
+        "rectUv": [
+          0.193359,
+          0.564525,
+          0.001953,
+          0.002235
+        ]
+      },
+      {
+        "name": "pad",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.19570621,
+        "rectPx": [
+          1595,
+          1491,
+          138,
+          138
+        ],
+        "rectUv": [
+          0.389404,
+          0.41648,
+          0.033691,
+          0.038547
+        ]
+      },
+      {
+        "name": "paddle",
+        "target": "desk_baked",
+        "weight": 1.2,
+        "areaM2": 0.01919733,
+        "rectPx": [
+          1634,
+          1952,
+          40,
+          40
+        ],
+        "rectUv": [
+          0.398926,
+          0.545251,
+          0.009766,
+          0.011173
+        ]
+      },
+      {
+        "name": "paddle_btns",
+        "target": "desk_baked",
+        "weight": 6,
+        "areaM2": 0.00226297,
+        "rectPx": [
+          2404,
+          1952,
+          31,
+          31
+        ],
+        "rectUv": [
+          0.586914,
+          0.545251,
+          0.007568,
+          0.008659
+        ]
+      },
+      {
+        "name": "plab_1",
+        "target": "paddle_glyphs",
+        "weight": 6,
+        "areaM2": 0.0000355,
+        "rectPx": [
+          1052,
+          2021,
+          4,
+          4
+        ],
+        "rectUv": [
+          0.256836,
+          0.564525,
+          0.000977,
+          0.001117
+        ]
+      },
+      {
+        "name": "plab_2",
+        "target": "paddle_glyphs",
+        "weight": 6,
+        "areaM2": 0.00005242,
+        "rectPx": [
+          1024,
+          2021,
+          5,
+          5
+        ],
+        "rectUv": [
+          0.25,
+          0.564525,
+          0.001221,
+          0.001397
+        ]
+      },
+      {
+        "name": "plab_3",
+        "target": "paddle_glyphs",
+        "weight": 6,
+        "areaM2": 0.00005209,
+        "rectPx": [
+          1031,
+          2021,
+          5,
+          5
+        ],
+        "rectUv": [
+          0.251709,
+          0.564525,
+          0.001221,
+          0.001397
+        ]
+      },
+      {
+        "name": "plab_down",
+        "target": "paddle_glyphs",
+        "weight": 6,
+        "areaM2": 0.00004484,
+        "rectPx": [
+          1038,
+          2021,
+          5,
+          5
+        ],
+        "rectUv": [
+          0.253418,
+          0.564525,
+          0.001221,
+          0.001397
+        ]
+      },
+      {
+        "name": "plab_up",
+        "target": "paddle_glyphs",
+        "weight": 6,
+        "areaM2": 0.00004484,
+        "rectPx": [
+          1045,
+          2021,
+          5,
+          5
+        ],
+        "rectUv": [
+          0.255127,
+          0.564525,
+          0.001221,
+          0.001397
+        ]
+      },
+      {
+        "name": "rad_pipe_high",
+        "target": "static",
+        "weight": 0.25,
+        "areaM2": 0.05721117,
+        "rectPx": [
+          2302,
+          1952,
+          32,
+          32
+        ],
+        "rectUv": [
+          0.562012,
+          0.545251,
+          0.007813,
+          0.008939
+        ]
+      },
+      {
+        "name": "rad_pipe_low",
+        "target": "static",
+        "weight": 0.25,
+        "areaM2": 0.05721117,
+        "rectPx": [
+          2336,
+          1952,
+          32,
+          32
+        ],
+        "rectUv": [
+          0.570313,
+          0.545251,
+          0.007813,
+          0.008939
+        ]
+      },
+      {
+        "name": "radiator_fins",
+        "target": "static",
+        "weight": 0.35,
+        "areaM2": 1.14884296,
+        "rectPx": [
+          1112,
+          1491,
+          167,
+          167
+        ],
+        "rectUv": [
+          0.271484,
+          0.41648,
+          0.040771,
+          0.046648
+        ]
+      },
+      {
+        "name": "rail_1",
+        "target": "desk_baked",
+        "weight": 0.5,
+        "areaM2": 0.05065481,
+        "rectPx": [
+          1504,
+          1952,
+          42,
+          42
+        ],
+        "rectUv": [
+          0.367188,
+          0.545251,
+          0.010254,
+          0.011732
+        ]
+      },
+      {
+        "name": "rail_m1",
+        "target": "desk_baked",
+        "weight": 0.5,
+        "areaM2": 0.05065481,
+        "rectPx": [
+          1548,
+          1952,
+          42,
+          42
+        ],
+        "rectUv": [
+          0.37793,
+          0.545251,
+          0.010254,
+          0.011732
+        ]
+      },
+      {
+        "name": "rev_l",
+        "target": "static",
+        "weight": 0.12,
+        "areaM2": 0.53084,
+        "rectPx": [
+          213,
+          1952,
+          67,
+          67
+        ],
+        "rectUv": [
+          0.052002,
+          0.545251,
+          0.016357,
+          0.018715
+        ]
+      },
+      {
+        "name": "rev_r",
+        "target": "static",
+        "weight": 0.12,
+        "areaM2": 0.53084,
+        "rectPx": [
+          282,
+          1952,
+          67,
+          67
+        ],
+        "rectUv": [
+          0.068848,
+          0.545251,
+          0.016357,
+          0.018715
+        ]
+      },
+      {
+        "name": "rev_t",
+        "target": "static",
+        "weight": 0.12,
+        "areaM2": 0.39823493,
+        "rectPx": [
+          743,
+          1952,
+          58,
+          58
+        ],
+        "rectUv": [
+          0.181396,
+          0.545251,
+          0.01416,
+          0.016201
+        ]
+      },
+      {
+        "name": "sill",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.48135919,
+        "rectPx": [
+          1979,
+          1491,
+          116,
+          116
+        ],
+        "rectUv": [
+          0.483154,
+          0.41648,
+          0.02832,
+          0.032402
+        ]
+      },
+      {
+        "name": "skirt_b",
+        "target": "static",
+        "weight": 0.3,
+        "areaM2": 0.68971194,
+        "rectPx": [
+          1857,
+          1491,
+          120,
+          120
+        ],
+        "rectUv": [
+          0.453369,
+          0.41648,
+          0.029297,
+          0.03352
+        ]
+      },
+      {
+        "name": "skirt_l",
+        "target": "static",
+        "weight": 0.3,
+        "areaM2": 0.68971222,
+        "rectPx": [
+          1735,
+          1491,
+          120,
+          120
+        ],
+        "rectUv": [
+          0.423584,
+          0.41648,
+          0.029297,
+          0.03352
+        ]
+      },
+      {
+        "name": "slide0_eye_1",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00046532,
+        "rectPx": [
+          738,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.180176,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "slide0_eye_m1",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00046532,
+        "rectPx": [
+          749,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.182861,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "slide0_fin",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00207819,
+        "rectPx": [
+          3606,
+          1952,
+          17,
+          17
+        ],
+        "rectUv": [
+          0.880371,
+          0.545251,
+          0.00415,
+          0.004749
+        ]
+      },
+      {
+        "name": "slide0_head",
+        "target": "static",
+        "weight": 0.9,
+        "areaM2": 0.02974197,
+        "rectPx": [
+          1367,
+          1952,
+          44,
+          44
+        ],
+        "rectUv": [
+          0.33374,
+          0.545251,
+          0.010742,
+          0.012291
+        ]
+      },
+      {
+        "name": "slide0_mouth",
+        "target": "static",
+        "weight": 0.9,
+        "areaM2": 0.01027828,
+        "rectPx": [
+          2854,
+          1952,
+          26,
+          26
+        ],
+        "rectUv": [
+          0.696777,
+          0.545251,
+          0.006348,
+          0.007263
+        ]
+      },
+      {
+        "name": "slide0_pfin_1",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00223886,
+        "rectPx": [
+          3546,
+          1952,
+          18,
+          18
+        ],
+        "rectUv": [
+          0.865723,
+          0.545251,
+          0.004395,
+          0.005028
+        ]
+      },
+      {
+        "name": "slide0_pfin_m1",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00184115,
+        "rectPx": [
+          3777,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.922119,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "slide0_sole",
+        "target": "static",
+        "weight": 0.9,
+        "areaM2": 0.05847213,
+        "rectPx": [
+          617,
+          1952,
+          61,
+          61
+        ],
+        "rectUv": [
+          0.150635,
+          0.545251,
+          0.014893,
+          0.017039
+        ]
+      },
+      {
+        "name": "slide0_tail",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00125848,
+        "rectPx": [
+          18,
+          2021,
+          14,
+          14
+        ],
+        "rectUv": [
+          0.004395,
+          0.564525,
+          0.003418,
+          0.003911
+        ]
+      },
+      {
+        "name": "slide0_teeth",
+        "target": "static",
+        "weight": 0.9,
+        "areaM2": 0.00134627,
+        "rectPx": [
+          578,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.141113,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "slide1_eye_1",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00046532,
+        "rectPx": [
+          760,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.185547,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "slide1_eye_m1",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00046532,
+        "rectPx": [
+          771,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.188232,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "slide1_fin",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00207819,
+        "rectPx": [
+          3625,
+          1952,
+          17,
+          17
+        ],
+        "rectUv": [
+          0.88501,
+          0.545251,
+          0.00415,
+          0.004749
+        ]
+      },
+      {
+        "name": "slide1_head",
+        "target": "static",
+        "weight": 0.9,
+        "areaM2": 0.02974197,
+        "rectPx": [
+          1413,
+          1952,
+          44,
+          44
+        ],
+        "rectUv": [
+          0.344971,
+          0.545251,
+          0.010742,
+          0.012291
+        ]
+      },
+      {
+        "name": "slide1_mouth",
+        "target": "static",
+        "weight": 0.9,
+        "areaM2": 0.01027828,
+        "rectPx": [
+          2882,
+          1952,
+          26,
+          26
+        ],
+        "rectUv": [
+          0.703613,
+          0.545251,
+          0.006348,
+          0.007263
+        ]
+      },
+      {
+        "name": "slide1_pfin_1",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00223886,
+        "rectPx": [
+          3566,
+          1952,
+          18,
+          18
+        ],
+        "rectUv": [
+          0.870605,
+          0.545251,
+          0.004395,
+          0.005028
+        ]
+      },
+      {
+        "name": "slide1_pfin_m1",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00184115,
+        "rectPx": [
+          3795,
+          1952,
+          16,
+          16
+        ],
+        "rectUv": [
+          0.926514,
+          0.545251,
+          0.003906,
+          0.004469
+        ]
+      },
+      {
+        "name": "slide1_sole",
+        "target": "static",
+        "weight": 0.9,
+        "areaM2": 0.05847213,
+        "rectPx": [
+          680,
+          1952,
+          61,
+          61
+        ],
+        "rectUv": [
+          0.166016,
+          0.545251,
+          0.014893,
+          0.017039
+        ]
+      },
+      {
+        "name": "slide1_tail",
+        "target": "static",
+        "weight": 2,
+        "areaM2": 0.00125848,
+        "rectPx": [
+          34,
+          2021,
+          14,
+          14
+        ],
+        "rectUv": [
+          0.008301,
+          0.564525,
+          0.003418,
+          0.003911
+        ]
+      },
+      {
+        "name": "slide1_teeth",
+        "target": "static",
+        "weight": 0.9,
+        "areaM2": 0.00134627,
+        "rectPx": [
+          590,
+          2021,
+          10,
+          10
+        ],
+        "rectUv": [
+          0.144043,
+          0.564525,
+          0.002441,
+          0.002793
+        ]
+      },
+      {
+        "name": "sock_h_1",
+        "target": "static",
+        "weight": 0.1,
+        "areaM2": 0.00008126,
+        "rectPx": [
+          1075,
+          2021,
+          1,
+          1
+        ],
+        "rectUv": [
+          0.262451,
+          0.564525,
+          0.000244,
+          0.000279
+        ]
+      },
+      {
+        "name": "sock_h_m1",
+        "target": "static",
+        "weight": 0.1,
+        "areaM2": 0.00008126,
+        "rectPx": [
+          1078,
+          2021,
+          1,
+          1
+        ],
+        "rectUv": [
+          0.263184,
+          0.564525,
+          0.000244,
+          0.000279
+        ]
+      },
+      {
+        "name": "socket",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.01504185,
+        "rectPx": [
+          3290,
+          1952,
+          21,
+          21
+        ],
+        "rectUv": [
+          0.803223,
+          0.545251,
+          0.005127,
+          0.005866
+        ]
+      },
+      {
+        "name": "srv_bay_0",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.01456056,
+        "rectPx": [
+          3019,
+          1952,
+          25,
+          25
+        ],
+        "rectUv": [
+          0.737061,
+          0.545251,
+          0.006104,
+          0.006983
+        ]
+      },
+      {
+        "name": "srv_bay_1",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.01456056,
+        "rectPx": [
+          3046,
+          1952,
+          25,
+          25
+        ],
+        "rectUv": [
+          0.743652,
+          0.545251,
+          0.006104,
+          0.006983
+        ]
+      },
+      {
+        "name": "srv_bayh_0",
+        "target": "static",
+        "weight": 4,
+        "areaM2": 0.000648,
+        "rectPx": [
+          4057,
+          1952,
+          14,
+          14
+        ],
+        "rectUv": [
+          0.990479,
+          0.545251,
+          0.003418,
+          0.003911
+        ]
+      },
+      {
+        "name": "srv_bayh_1",
+        "target": "static",
+        "weight": 4,
+        "areaM2": 0.000648,
+        "rectPx": [
+          4073,
+          1952,
+          14,
+          14
+        ],
+        "rectUv": [
+          0.994385,
+          0.545251,
+          0.003418,
+          0.003911
+        ]
+      },
+      {
+        "name": "srv_body",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.53861107,
+        "rectPx": [
+          1443,
+          1491,
+          150,
+          150
+        ],
+        "rectUv": [
+          0.352295,
+          0.41648,
+          0.036621,
+          0.041899
+        ]
+      },
+      {
+        "name": "srv_ear_1",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.00803641,
+        "rectPx": [
+          3443,
+          1952,
+          19,
+          19
+        ],
+        "rectUv": [
+          0.840576,
+          0.545251,
+          0.004639,
+          0.005307
+        ]
+      },
+      {
+        "name": "srv_ear_m1",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.00803641,
+        "rectPx": [
+          3464,
+          1952,
+          19,
+          19
+        ],
+        "rectUv": [
+          0.845703,
+          0.545251,
+          0.004639,
+          0.005307
+        ]
+      },
+      {
+        "name": "srv_front",
+        "target": "static",
+        "weight": 0.6,
+        "areaM2": 0.1452245,
+        "rectPx": [
+          3528,
+          1491,
+          78,
+          78
+        ],
+        "rectUv": [
+          0.861328,
+          0.41648,
+          0.019043,
+          0.021788
+        ]
+      },
+      {
+        "name": "srv_power",
+        "target": "static",
+        "weight": 4,
+        "areaM2": 0.00027423,
+        "rectPx": [
+          716,
+          2021,
+          9,
+          9
+        ],
+        "rectUv": [
+          0.174805,
+          0.564525,
+          0.002197,
+          0.002514
+        ]
+      },
+      {
+        "name": "srv_slots",
+        "target": "static",
+        "weight": 4,
+        "areaM2": 0.0150624,
+        "rectPx": [
+          418,
+          1952,
+          65,
+          65
+        ],
+        "rectUv": [
+          0.102051,
+          0.545251,
+          0.015869,
+          0.018156
+        ]
+      },
+      {
+        "name": "stand_base",
+        "target": "desk_baked",
+        "weight": 0.9,
+        "areaM2": 0.09887999,
+        "rectPx": [
+          3447,
+          1491,
+          79,
+          79
+        ],
+        "rectUv": [
+          0.841553,
+          0.41648,
+          0.019287,
+          0.022067
+        ]
+      },
+      {
+        "name": "stand_bracket",
+        "target": "desk_baked",
+        "weight": 0.8,
+        "areaM2": 0.02688941,
+        "rectPx": [
+          1760,
+          1952,
+          39,
+          39
+        ],
+        "rectUv": [
+          0.429688,
+          0.545251,
+          0.009521,
+          0.010894
+        ]
+      },
+      {
+        "name": "stand_neck",
+        "target": "desk_baked",
+        "weight": 1,
+        "areaM2": 0.06711737,
+        "rectPx": [
+          73,
+          1952,
+          69,
+          69
+        ],
+        "rectUv": [
+          0.017822,
+          0.545251,
+          0.016846,
+          0.019274
+        ]
+      },
+      {
+        "name": "touchpad",
+        "target": "desk_baked",
+        "weight": 1.4,
+        "areaM2": 0.022054,
+        "rectPx": [
+          1130,
+          1952,
+          47,
+          47
+        ],
+        "rectUv": [
+          0.275879,
+          0.545251,
+          0.011475,
+          0.013128
+        ]
+      },
+      {
+        "name": "tray_b",
+        "target": "desk_baked",
+        "weight": 0.3,
+        "areaM2": 0.19567365,
+        "rectPx": [
+          551,
+          1952,
+          64,
+          64
+        ],
+        "rectUv": [
+          0.134521,
+          0.545251,
+          0.015625,
+          0.017877
+        ]
+      },
+      {
+        "name": "tray_f",
+        "target": "desk_baked",
+        "weight": 0.3,
+        "areaM2": 0.12335684,
+        "rectPx": [
+          921,
+          1952,
+          51,
+          51
+        ],
+        "rectUv": [
+          0.224854,
+          0.545251,
+          0.012451,
+          0.014246
+        ]
+      },
+      {
+        "name": "tray_k",
+        "target": "desk_baked",
+        "weight": 0.3,
+        "areaM2": 0.08730902,
+        "rectPx": [
+          1459,
+          1952,
+          43,
+          43
+        ],
+        "rectUv": [
+          0.356201,
+          0.545251,
+          0.010498,
+          0.012011
+        ]
+      },
+      {
+        "name": "upper_1",
+        "target": "desk_baked",
+        "weight": 0.8,
+        "areaM2": 0.13254582,
+        "rectPx": [
+          2605,
+          1491,
+          86,
+          86
+        ],
+        "rectUv": [
+          0.635986,
+          0.41648,
+          0.020996,
+          0.024022
+        ]
+      },
+      {
+        "name": "upper_m1",
+        "target": "desk_baked",
+        "weight": 0.8,
+        "areaM2": 0.13254582,
+        "rectPx": [
+          2693,
+          1491,
+          86,
+          86
+        ],
+        "rectUv": [
+          0.657471,
+          0.41648,
+          0.020996,
+          0.024022
+        ]
+      },
+      {
+        "name": "wall_back",
+        "target": "static",
+        "weight": 1,
+        "areaM2": 21.61340114,
+        "rectPx": [
+          1493,
+          2,
+          1224,
+          1224
+        ],
+        "rectUv": [
+          0.364502,
+          0.000559,
+          0.298828,
+          0.341899
+        ]
+      },
+      {
+        "name": "wall_left",
+        "target": "static",
+        "weight": 1,
+        "areaM2": 19.45760176,
+        "rectPx": [
+          2719,
+          2,
+          1161,
+          1161
+        ],
+        "rectUv": [
+          0.663818,
+          0.000559,
+          0.283447,
+          0.324302
+        ]
+      },
+      {
+        "name": "wf_b",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.24194234,
+        "rectPx": [
+          2867,
+          1491,
+          82,
+          82
+        ],
+        "rectUv": [
+          0.699951,
+          0.41648,
+          0.02002,
+          0.022905
+        ]
+      },
+      {
+        "name": "wf_l",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.31192878,
+        "rectPx": [
+          2415,
+          1491,
+          93,
+          93
+        ],
+        "rectUv": [
+          0.5896,
+          0.41648,
+          0.022705,
+          0.025978
+        ]
+      },
+      {
+        "name": "wf_m",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.34748862,
+        "rectPx": [
+          2314,
+          1491,
+          99,
+          99
+        ],
+        "rectUv": [
+          0.564941,
+          0.41648,
+          0.02417,
+          0.027654
+        ]
+      },
+      {
+        "name": "wf_r",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.31192878,
+        "rectPx": [
+          2510,
+          1491,
+          93,
+          93
+        ],
+        "rectUv": [
+          0.612793,
+          0.41648,
+          0.022705,
+          0.025978
+        ]
+      },
+      {
+        "name": "wf_t",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.24194234,
+        "rectPx": [
+          2951,
+          1491,
+          82,
+          82
+        ],
+        "rectUv": [
+          0.720459,
+          0.41648,
+          0.02002,
+          0.022905
+        ]
+      },
+      {
+        "name": "ws_bar",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.07621077,
+        "rectPx": [
+          1179,
+          1952,
+          46,
+          46
+        ],
+        "rectUv": [
+          0.287842,
+          0.545251,
+          0.01123,
+          0.012849
+        ]
+      },
+      {
+        "name": "wsl_b",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.09177769,
+        "rectPx": [
+          974,
+          1952,
+          51,
+          51
+        ],
+        "rectUv": [
+          0.237793,
+          0.545251,
+          0.012451,
+          0.014246
+        ]
+      },
+      {
+        "name": "wsl_l",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.22619612,
+        "rectPx": [
+          3119,
+          1491,
+          80,
+          80
+        ],
+        "rectUv": [
+          0.761475,
+          0.41648,
+          0.019531,
+          0.022346
+        ]
+      },
+      {
+        "name": "wsl_r",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.22619612,
+        "rectPx": [
+          3201,
+          1491,
+          80,
+          80
+        ],
+        "rectUv": [
+          0.781494,
+          0.41648,
+          0.019531,
+          0.022346
+        ]
+      },
+      {
+        "name": "wsl_t",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.09177769,
+        "rectPx": [
+          1027,
+          1952,
+          51,
+          51
+        ],
+        "rectUv": [
+          0.250732,
+          0.545251,
+          0.012451,
+          0.014246
+        ]
+      },
+      {
+        "name": "wsr_b",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.07077769,
+        "rectPx": [
+          1227,
+          1952,
+          45,
+          45
+        ],
+        "rectUv": [
+          0.299561,
+          0.545251,
+          0.010986,
+          0.01257
+        ]
+      },
+      {
+        "name": "wsr_l",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.22619612,
+        "rectPx": [
+          3283,
+          1491,
+          80,
+          80
+        ],
+        "rectUv": [
+          0.801514,
+          0.41648,
+          0.019531,
+          0.022346
+        ]
+      },
+      {
+        "name": "wsr_r",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.22619612,
+        "rectPx": [
+          3365,
+          1491,
+          80,
+          80
+        ],
+        "rectUv": [
+          0.821533,
+          0.41648,
+          0.019531,
+          0.022346
+        ]
+      },
+      {
+        "name": "wsr_t",
+        "target": "static",
+        "weight": 0.4,
+        "areaM2": 0.07077769,
+        "rectPx": [
+          1274,
+          1952,
+          45,
+          45
+        ],
+        "rectUv": [
+          0.311035,
+          0.545251,
+          0.010986,
+          0.01257
+        ]
+      }
+    ]
+  },
+  "blades": {
+    "node": "fan_blades",
+    "parent": "desk_rig",
+    "nodeTranslation": [
+      -0.48658186197280884,
+      0.10600000619888306,
+      0.25397807359695435
+    ],
+    "axisLocal": [
+      0,
+      0,
+      1
+    ],
+    "worldHub": [
+      -0.486582,
+      0.846,
+      0.253978
+    ],
+    "worldAxis": [
+      0.104528,
+      0,
+      0.994522
+    ],
+    "step": 0.0015,
+    "faceRule": "dot(normal, fanAxis) > 0.5 -> front(2), < -0.5 -> back(0), else rim(1)",
+    "note": "radial_average() in scene/bake.py: average light over equal-radius bins per facing; no pass arrays exist in this geometry-only experiment",
+    "exactGap": "pass light/pos/normal arrays are not produced by the Sculta geometry stage; radialAverageLight() is ready and tested for the compositor"
+  },
+  "decals": {
+    "shadow_floor": {
+      "rect": [
+        -1.384,
+        1.5,
+        -0.95,
+        0.346
+      ],
+      "axes": "xy",
+      "ramp": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "strength": 0.5,
+      "parent": null
+    },
+    "shadow_wall": {
+      "rect": [
+        -1.3995,
+        1.5,
+        -0.5,
+        1.95
+      ],
+      "axes": "xz",
+      "ramp": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "strength": 0.75,
+      "parent": "desk_rig"
+    },
+    "strength": 1,
+    "rampWidth": 0.15,
+    "blurRadius": 3,
+    "extendDownBelowZ": 0.004,
+    "extendDownSourceZ": [
+      0.006,
+      0.03
+    ],
+    "encoding": "srgb(power(1 - dark, 1 / 2.2))",
+    "denominator": {
+      "shadow_floor": "room light",
+      "shadow_wall": "legcol-stripped wall light"
+    },
+    "fade": {
+      "center": [
+        -0.25,
+        -0.15,
+        0.95
+      ],
+      "axes": [
+        2,
+        1.6,
+        1.3
+      ],
+      "f0": {
+        "day": 0.62,
+        "night": 0.42
+      },
+      "f1": {
+        "day": 1.05,
+        "night": 0.98
+      }
+    },
+    "windowFade": {
+      "day": 0.2449,
+      "night": 0.6548
+    },
+    "exactGap": "no baked with/room/wall radiance passes, no per-texel decal content written to the production atlas format; ratio/ramp/blur/encode functions are tested"
+  }
+}

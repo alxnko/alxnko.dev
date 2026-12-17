@@ -1,0 +1,248 @@
+// Tests for the Sculta visual-metadata prototype: weighted atlas allocation, radial blade
+// averaging and shadow-decal content math ported from scene/bake.py.
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { Vector3 } from 'three';
+import { worldMatrices, type Spec } from '../../../scene/assembly/lib';
+import {
+  boxBlurValid,
+  decalContentValue,
+  decalRamp,
+  decalRatio,
+  fadeAt,
+  packAtlas,
+  partLightmapWeight,
+  radialAverageLight,
+  smoothstep,
+  srgb,
+} from '../../../scene/assembly/visual-metadata';
+
+const expDir = fileURLToPath(new URL('../../../docs/experiments/sculta-parity/', import.meta.url));
+const spec = JSON.parse(readFileSync(fileURLToPath(new URL('../../../scene/assembly/desk.spec.json', import.meta.url)), 'utf8')) as Spec;
+const meta = JSON.parse(readFileSync(expDir + 'visual-metadata.json', 'utf8'));
+
+describe('radial fan-blade averaging (scene/bake.py::radial_average port)', () => {
+  it('averages selected samples per (radius bin, facing) and leaves other samples untouched', () => {
+    // hub at origin, axis +Z; all four samples at radius 0.03 from the axis.
+    const pos = new Float32Array([
+      0.03, 0, 0,
+      0, 0.03, 0.01, // same radius (projected off-axis), front
+      0.03, 0, 0, // back
+      0.03, 0, 0, // rim
+      0.05, 0, 0, // unselected
+    ]);
+    const nrm = new Float32Array([
+      0, 0, 1,
+      0, 0, 1,
+      0, 0, -1,
+      1, 0, 0,
+      0, 0, 1,
+    ]);
+    const sel = new Uint8Array([1, 1, 1, 1, 0]);
+    const light = new Float32Array([
+      0.2, 0.1, 0.3,
+      0.8, 0.5, 0.7,
+      0.4, 0.2, 0.6,
+      0.9, 0.8, 0.7,
+      3.0, 2.0, 1.0,
+    ]);
+    const out = radialAverageLight(light, 3, pos, nrm, sel, [0, 0, 0], [0, 0, 1], 0.0015);
+    // front pair averaged
+    for (const i of [0, 1]) {
+      expect(out[i * 3]).toBeCloseTo(0.5, 6);
+      expect(out[i * 3 + 1]).toBeCloseTo(0.3, 6);
+      expect(out[i * 3 + 2]).toBeCloseTo(0.5, 6);
+    }
+    // back/rim singleton bins unchanged
+    expect([...out.slice(6, 9)].map((x) => +x.toFixed(6))).toEqual([0.4, 0.2, 0.6]);
+    expect([...out.slice(9, 12)].map((x) => +x.toFixed(6))).toEqual([0.9, 0.8, 0.7]);
+    // unselected untouched; input not mutated
+    expect([...out.slice(12, 15)].map((x) => +x.toFixed(6))).toEqual([3, 2, 1]);
+    expect(light[0]).toBeCloseTo(0.2, 6);
+  });
+
+  it('uses floor(radius / step) bins and face thresholds at +-0.5', () => {
+    const pos = new Float32Array([0.0301, 0, 0, 0.0314, 0, 0, 0.033, 0, 0]);
+    const nrm = new Float32Array([0, 0, 0.5, 0, 0, 0.4, 0, 0, -0.5]);
+    const sel = new Uint8Array([1, 1, 1]);
+    const light = new Float32Array([1, 3, 5]);
+    const out = radialAverageLight(light, 1, pos, nrm, sel, [0, 0, 0], [0, 0, 1], 0.0015);
+    // 0.030 and 0.0314 are both bin 20; 0.033 is bin 22; 0.5 dot is rim (not front), -0.5 is rim (not back)
+    expect(out[0]).toBeCloseTo(2, 6);
+    expect(out[1]).toBeCloseTo(2, 6);
+    expect(out[2]).toBeCloseTo(5, 6);
+  });
+});
+
+describe('shadow-decal content helpers (scene/bake.py decal_values port)', () => {
+  it('smoothstep and fadeAt match production FADE constants', () => {
+    expect(smoothstep(0, 1, -1)).toBe(0);
+    expect(smoothstep(0, 1, 0.5)).toBeCloseTo(0.5, 9);
+    expect(smoothstep(0, 1, 2)).toBe(1);
+    expect(fadeAt([-0.25, -0.15, 0.95], 'day')).toBe(0);
+    expect(fadeAt([10, 10, 10], 'night')).toBe(1);
+    expect(fadeAt([-1.52, -0.4, 1.45], 'day')).toBeCloseTo(0.2449, 3);
+    expect(fadeAt([-1.52, -0.4, 1.45], 'night')).toBeCloseTo(0.6548, 3);
+  });
+
+  it('ramps only fading borders and respects decal axis selection', () => {
+    const pos = new Float32Array([
+      0, 0.5, 0, // floor x=a0 border -> fade
+      0.5, 0.5, 0, // interior
+      0.5, 1.0, 0, // b1 border, flag 3 is off -> no fade
+      0.05, 0.5, 0.5,
+    ]);
+    const floor = decalRamp(pos, [0, 1, 0, 1], 'xy', [1, 1, 1, 0], 0.15);
+    expect(floor[0]).toBe(0);
+    expect(floor[1]).toBe(1);
+    expect(floor[2]).toBe(1);
+    expect(floor[3]).toBeCloseTo(smoothstep(0, 0.15, 0.05), 6);
+    // wall uses x/z; y variation is ignored
+    const wall = decalRamp(new Float32Array([0.5, 99, 0.5]), [0, 1, 0, 1], 'xz', [1, 1, 1, 1], 0.15);
+    expect(wall[0]).toBe(1);
+  });
+
+  it('blurs over valid samples only and preserves invalid values', () => {
+    const img = new Float32Array([0, 0, 0, 0, 3, 0, 0, 0, 0]);
+    const all = new Uint8Array(9).fill(1);
+    const out = boxBlurValid(img, all, 3, 3, 1, 1);
+    expect(out[4]).toBeCloseTo(3 / 9, 6);
+    expect(out[0]).toBeCloseTo(3 / 9, 6);
+    const valid = new Uint8Array([1, 1, 1, 1, 0, 1, 1, 1, 1]);
+    const out2 = boxBlurValid(img, valid, 3, 3, 1, 1);
+    expect(out2[4]).toBe(3); // invalid sample keeps its own value
+    // valid neighbours exclude the center invalid sample -> 0 around
+    expect(out2[0]).toBeCloseTo(0, 6);
+    // convolution uses convolved weights: one nonzero valid neighbor beside the invalid hole
+    // spreads to all valid texels over 8 valid weights (toroidal 3x3), matching bake.py
+    const holeImg = new Float32Array([0, 1, 0, 0, 3, 0, 0, 0, 0]);
+    const holeValid = new Uint8Array([1, 1, 1, 1, 0, 1, 1, 1, 1]);
+    const holeOut = boxBlurValid(holeImg, holeValid, 3, 3, 1, 1);
+    expect(holeOut[1]).toBeCloseTo(0.125, 6);
+    expect(holeOut[4]).toBe(3);
+  });
+
+  it('computes decal ratio, darkening and display encoding', () => {
+    expect(decalRatio(0.5, 1, 0)).toBeCloseTo(0.5, 6);
+    expect(decalRatio(2, 1, 0)).toBe(1);
+    expect(decalRatio(0, 1, 0)).toBe(0);
+    expect(srgb(0)).toBe(0);
+    expect(srgb(0.0031308)).toBeCloseTo(0.04045, 4);
+    expect(decalContentValue(1, 1, 1)).toBeCloseTo(1, 12);
+    expect(decalContentValue(0, 1, 1)).toBe(0);
+    expect(decalContentValue(0.5, 1, 1)).toBeCloseTo(0.8702076, 6);
+    expect(decalContentValue(0.5, 1, 1)).toBeCloseTo(srgb(Math.pow(0.5, 1 / 2.2)), 9);
+    expect(decalContentValue(0, 0, 1)).toBeCloseTo(1, 12);
+    expect(decalContentValue(0, 1, 0)).toBeCloseTo(1, 12);
+  });
+});
+
+describe('weighted lightmap atlas allocation prototype', () => {
+  it('maps production build.py uvw weights by part name', () => {
+    expect(partLightmapWeight('desk_top')).toBe(2.0);
+    expect(partLightmapWeight('paddle_btns')).toBe(6.0);
+    expect(partLightmapWeight('cat_head')).toBe(2.4);
+    expect(partLightmapWeight('cat_tail')).toBe(1.6);
+    expect(partLightmapWeight('fan_blade_0')).toBe(0.9);
+    expect(partLightmapWeight('fan_blade_3')).toBe(0.9);
+    expect(partLightmapWeight('fan_housing')).toBe(1.3);
+    expect(partLightmapWeight('srv_slots')).toBe(4.0);
+    expect(partLightmapWeight('srv_bayh_0')).toBe(4.0);
+    expect(partLightmapWeight('srv_bayh_1')).toBe(4.0);
+    expect(partLightmapWeight('srv_power')).toBe(4.0);
+    expect(partLightmapWeight('srv_bay_0')).toBe(0.6);
+    expect(partLightmapWeight('srv_body')).toBe(0.6);
+    expect(partLightmapWeight('stand_bracket')).toBe(0.8);
+    expect(partLightmapWeight('stand_base')).toBe(0.9);
+    expect(partLightmapWeight('slide0_fin')).toBe(2.0);
+    expect(partLightmapWeight('slide0_sole')).toBe(0.9);
+    expect(partLightmapWeight('conduit')).toBe(0.35);
+    expect(partLightmapWeight('unknown_part')).toBe(1.0);
+  });
+
+  it('packs deterministically without overlap and preserves weighted proportions', () => {
+    const items = [
+      { name: 'a', target: 't', areaM2: 0.01, weight: 1, weightedArea: 0.01 },
+      { name: 'b', target: 't', areaM2: 0.01, weight: 4, weightedArea: 0.04 },
+      { name: 'c', target: 't', areaM2: 0.005, weight: 2, weightedArea: 0.01 },
+    ];
+    const p1 = packAtlas(items, 512, 512, 2);
+    const p2 = packAtlas(items, 512, 512, 2);
+    expect(p1).toEqual(p2);
+    expect(p1.rects).toHaveLength(3);
+    expect(p1.coverage).toBeGreaterThan(0.1);
+    expect(p1.coverage).toBeLessThan(0.8);
+    for (const r of p1.rects) {
+      expect(r.x).toBeGreaterThanOrEqual(2);
+      expect(r.y).toBeGreaterThanOrEqual(2);
+      expect(r.x + r.w).toBeLessThanOrEqual(512 - 2 + 1);
+      expect(r.y + r.h).toBeLessThanOrEqual(512 - 2 + 1);
+    }
+    for (let i = 0; i < p1.rects.length; i++) {
+      for (let j = i + 1; j < p1.rects.length; j++) {
+        const a = p1.rects[i], b = p1.rects[j];
+        const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        expect(overlap).toBe(false);
+      }
+    }
+    const byName = Object.fromEntries(p1.rects.map((r) => [r.name, r]));
+    expect(byName.b.w * byName.b.h).toBeGreaterThan(byName.a.w * byName.a.h);
+  });
+
+  it('committed visual-metadata.json is deterministic, complete and path-free', () => {
+    expect(meta.version).toBe(1);
+    expect(meta.atlas.width).toBe(4096);
+    expect(meta.atlas.height).toBe(3580);
+    expect(meta.atlas.rects).toHaveLength(meta.atlas.partCount);
+    expect(meta.atlas.partCount).toBe(259);
+    const atlasTargets = Object.entries(spec.nodes).filter(([, n]) => n.kind === 'mesh' && n.uv === 'atlas').map(([n]) => n);
+    const expectedParts = atlasTargets
+      .filter((t) => spec.assembly.sourceMap[t])
+      .flatMap((t) => spec.assembly.sourceMap[t])
+      .sort();
+    expect(meta.atlas.rects.map((r: any) => r.name).sort()).toEqual(expectedParts);
+    const seen = new Set<string>();
+    const rects = meta.atlas.rects as { name: string; rectPx: number[] }[];
+    for (const r of rects) {
+      expect(seen.has(r.name)).toBe(false);
+      seen.add(r.name);
+      const [x, y, w, h] = r.rectPx;
+      expect(w).toBeGreaterThan(0);
+      expect(h).toBeGreaterThan(0);
+      expect(x).toBeGreaterThanOrEqual(2);
+      expect(y).toBeGreaterThanOrEqual(2);
+      expect(x + w).toBeLessThanOrEqual(4096 - 2 + 1);
+      expect(y + h).toBeLessThanOrEqual(3580 - 2 + 1);
+    }
+    for (let i = 0; i < rects.length; i++) {
+      const [ax, ay, aw, ah] = rects[i].rectPx;
+      for (let j = i + 1; j < rects.length; j++) {
+        const [bx, by, bw, bh] = rects[j].rectPx;
+        expect(ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah).toBe(false);
+      }
+    }
+    expect(meta.atlas.coverage).toBeGreaterThan(0.2);
+    expect(meta.atlas.coverage).toBeLessThan(0.6);
+    expect(meta.blades.axisLocal).toEqual([0, 0, 1]);
+    expect(meta.blades.parent).toBe('desk_rig');
+    expect(meta.blades.step).toBe(0.0015);
+    const bladeWorld = worldMatrices(spec).get('fan_blades')!;
+    const hub = new Vector3(0, 0, 0).applyMatrix4(bladeWorld);
+    const axis = new Vector3(0, 0, 1).transformDirection(bladeWorld);
+    for (const [i, v] of [hub.x, hub.y, hub.z].entries()) expect(meta.blades.worldHub[i]).toBeCloseTo(v, 6);
+    for (const [i, v] of [axis.x, axis.y, axis.z].entries()) expect(meta.blades.worldAxis[i]).toBeCloseTo(v, 6);
+    expect(meta.atlas.sizeBasis).toContain('4096x3580');
+    expect(meta.atlas.sizeBasis).toContain('4096');
+    expect(meta.decals.shadow_floor.axes).toBe('xy');
+    expect(meta.decals.shadow_floor.parent).toBeNull();
+    expect(meta.decals.shadow_wall.axes).toBe('xz');
+    expect(meta.decals.shadow_wall.parent).toBe('desk_rig');
+    expect(meta.decals.shadow_floor.parent_map).toBeUndefined();
+    expect(meta.decals.shadow_wall.parent_map).toBeUndefined();
+    expect(meta.decals.windowFade.day).toBeGreaterThan(0);
+    expect(meta.decals.windowFade.night).toBeGreaterThan(meta.decals.windowFade.day);
+    const text = JSON.stringify(meta);
+    expect(text).not.toMatch(/\/tmp|sculta-assembly-|\/home\/alxnko/);
+  });
+});
