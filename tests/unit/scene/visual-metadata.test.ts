@@ -81,7 +81,7 @@ describe('rotating cat part axial averaging (scene/bake.py axial_average port)',
     const R = 0.03, Z = 0.02;
     const pos = new Float32Array([
       R, 0, Z, // 0 deg, outward radial normal -> r bin 3, z bin 0, (nz=0,nr=1)
-      0, R, Z + 0.02, // 90 deg, different axial height (z bin 1) -> separate singleton
+      0, R, Z + 0.10, // 90 deg, different axial height -> separate singleton
       -R, 0, Z, // 180 deg, outward radial normal (-1,0,0) -> same invariant bin as sample 0
       0, -R, Z, // unselected sample in the same bin range
     ]);
@@ -95,6 +95,66 @@ describe('rotating cat part axial averaging (scene/bake.py axial_average port)',
     // the raised 90 deg sample stays in its own height bin
     expect(out[3]).toBeCloseTo(0.8, 5);
     expect(out[9]).toBeCloseTo(0.9, 5); // unselected untouched
+  });
+
+  it('bins relative to the per-selection radial/axial minima like bake.py', () => {
+    // Two samples whose absolute z/dz floors differ (3 vs 4) but which share bin 0 after
+    // subtracting the selection's minimum axial coordinate, as scene/bake.py does.
+    const pos = new Float32Array([
+      0.03, 0, 0.039,
+      0.03, 0, 0.041,
+    ]);
+    const nrm = new Float32Array([1, 0, 0, 1, 0, 0]);
+    const sel = new Uint8Array([1, 1]);
+    const light = new Float32Array([0.2, 0.2, 0.2, 0.6, 0.6, 0.6]);
+    const out = axialAverageLight(light, 3, pos, nrm, sel, [0, 0, 0], [0, 0, 1], 0.01, 0.01, 0.3, 0);
+    expect(out[0]).toBeCloseTo(0.4, 6);
+    expect(out[3]).toBeCloseTo(0.4, 6);
+  });
+
+  it('does not wrap axial or normal boundary bins when smoothing with radius 1', () => {
+    // Axial min/max bins far apart: no wrap from the top of the grid into the bottom.
+    const pos = new Float32Array([0.03, 0, 0, 0.03, 0, 1]);
+    const nrm = new Float32Array([1, 0, 0, 1, 0, 0]);
+    const sel = new Uint8Array([1, 1]);
+    const light = new Float32Array([0.2, 0.2, 0.2, 0.8, 0.8, 0.8]);
+    const out = axialAverageLight(light, 3, pos, nrm, sel, [0, 0, 0], [0, 0, 1], 0.01, 0.01, 0.3, 1);
+    expect(out[0]).toBeCloseTo(0.2, 6);
+    expect(out[3]).toBeCloseTo(0.8, 6);
+
+    // Normal radial extremes (+1 / -1): bins 8 and 0 must not mix across the grid seam.
+    const posN = new Float32Array([0.03, 0, 0.01, 0.03, 0, 0.01]);
+    const nrmN = new Float32Array([1, 0, 0, -1, 0, 0]);
+    const lightN = new Float32Array([0.25, 0.25, 0.25, 0.75, 0.75, 0.75]);
+    const outN = axialAverageLight(lightN, 3, posN, nrmN, sel, [0, 0, 0], [0, 0, 1], 0.01, 0.01, 0.24, 1);
+    expect(outN[0]).toBeCloseTo(0.25, 6);
+    expect(outN[3]).toBeCloseTo(0.75, 6);
+  });
+
+  it('smooth=1 averages count-weighted neighbours and clips at the axial lower bound', () => {
+    // z0=.01, dz=.01: values .01/.021/.032 land in bins 0/1/2 without boundary rounding
+    const pos = new Float32Array([
+      0.03, 0, 0.01,
+      0.03, 0, 0.01,
+      0.03, 0, 0.021,
+      0.03, 0, 0.032,
+    ]);
+    const nrm = new Float32Array([1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0]);
+    const sel = new Uint8Array([1, 1, 1, 1]);
+    const light = new Float32Array([
+      0.2, 0.2, 0.2,
+      0.2, 0.2, 0.2,
+      0.8, 0.8, 0.8,
+      0.9, 0.9, 0.9,
+    ]);
+    const out = axialAverageLight(light, 3, pos, nrm, sel, [0, 0, 0], [0, 0, 1], 0.01, 0.01, 0.24, 1);
+    // z0 sees only bins 0 and 1 (bin -1 clipped): (0.2 + 0.2 + 0.8) / 3
+    expect(out[0]).toBeCloseTo(0.4, 6);
+    expect(out[3]).toBeCloseTo(0.4, 6);
+    // z1 sees bins 0, 1 and 2: (0.2 + 0.2 + 0.8 + 0.9) / 4
+    expect(out[6]).toBeCloseTo(0.525, 6);
+    // z2 sees bins 1 and 2: (0.8 + 0.9) / 2
+    expect(out[9]).toBeCloseTo(0.85, 6);
   });
 
   it('makes lighting identical under yaw rotation and preserves mean of the bin', () => {

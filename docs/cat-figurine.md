@@ -55,20 +55,25 @@ rotation-invariant bake:
   `cat_head` / `cat_tail` texel with the mean light/AO of all texels in the same
   rotation-invariant bin: radial distance from the node's vertical pivot axis, axial
   height, normal axial component and normal radial component (`dr=dz=0.003 m`,
-  `dn=nr=0.24`, 4D box smoothing radius 1). Yawing the part about the pivot therefore
-  maps every texel into the same invariant field; no rest-pose azimuthal shadow can
-  rotate with it. Local shape/crease variation and bottom contact remain through the
+  `dn=nr=0.24`, 4D box smoothing radius 1). The bin origin is the per-selection
+  radial/axial minimum, and the 4D smoothing is zero-padded: bins outside the grid
+  contribute nothing, so radial-min/max, axial-min/max and opposite-normal boundary
+  bins never wrap into each other. Yawing the part about the pivot therefore maps
+  every texel into the same invariant field; no rest-pose azimuthal shadow can rotate
+  with it. Local shape/crease variation and bottom contact remain through the
   radial/axial/normal dimensions and are averaged across angle only.
 - `fan_blades` keeps the existing `radial_average()` around the fan hub (0.0015 m
   radius/facing bins).
 - `bake-info.json` and `manifest.bake.movingLight` record the mode, axis, nodes,
   grid, and per-rig texel/bin counts plus before/after within-bin luminance spread.
-  Release run (4096 atlas): day head spread `0.23592 → 3e-8`, tail `0.05653 → 2e-8`;
-  night head `0.05761 → 1e-8`, tail `0.01726 → 0`. `bake.py` asserts non-empty masks and
-  zero post-average spread.
+  Release run (4096 atlas): day head spread `0.23644 → 4e-8`, tail `0.05658 → 2e-8`;
+  night head `0.0577 → 1e-8`, tail `0.01726 → 0`. `bake.py` asserts non-empty masks
+  and a post-average residual below `1e-5`.
 - Unit guards: `tests/unit/scene/cat-figurine.test.ts` checks the manifest metadata;
-  `scene/assembly/visual-metadata.ts::axialAverageLight` is a tested port with a
-  synthetic yaw-invariance test in `tests/unit/scene/visual-metadata.test.ts`.
+  `scene/assembly/visual-metadata.ts::axialAverageLight` is an exact port (per-selection
+  `r0`/`z0` bin origin plus zero-padded, non-wrapping smoothing) with synthetic
+  boundary-bin (`r`/`z`/normal extremes, `smooth=1`) and origin-parity tests in
+  `tests/unit/scene/visual-metadata.test.ts`.
 
 ## Props polish
 
@@ -78,10 +83,13 @@ rotation-invariant bake:
   thick oval-ring cushions with inner baffles. 2,920 tris vs the old 1,392-tri smooth
   blob; 24-segment smooth silhouettes. `rest_pose()` now prefers well-supported convex-hull
   faces (COM margin >= 5% of the contact patch radius) so tiny off-axis hull slivers from
-  rounded parts cannot win over the broad resting face; the headphones settle laid flat on
-  the desk (up ≈ `(0, 0.986, -0.168)`, 4 hull vertices on the desk, 8.4 cm tall vs 14.4 cm
-  for the old upright stack), with the slimmed trim ring flush so the cushions and band
-  contact the desk. Guarded by `tests/unit/scene/headphones.test.ts`.
+  rounded parts cannot win over the broad resting face; the COM is an unweighted vertex
+  average (tessellation-biased approximation of the true volume centroid, documented in
+  `rest_pose`) and the function asserts that at least one stable face exists. The
+  headphones settle laid flat on the desk (up ≈ `(0, 0.986, -0.168)`, 4 hull vertices on
+  the desk, 8.4 cm tall vs 14.4 cm for the old upright stack), with the slimmed trim ring
+  flush so the cushions and band contact the desk. Guarded by
+  `tests/unit/scene/headphones.test.ts`.
 - **Gamepad**: same DS4-style body, now 3,050 tris with smoother sticks/caps, welled
   D-pad with centre hub, 14-segment face buttons with index dots, 20-segment wells,
   bevelled shoulders and light bar; small over-beveled parts were simplified to free
@@ -102,24 +110,29 @@ rotation-invariant bake:
 ## Production pipeline and budgets (release profile)
 
 `SCENE_PROFILE=release bash scene/run.sh` (OptiX Cycles 4096/512, OIDN CUDA, day/night
-atlases, posters, `og.png`, check/publish) passes. Budget changes needed to fit the
-richer geometry with no visible atlas shift: `scene/bake.py` raises rest smart-project
-angle 66° → 85° and cat angle 88° → 89° (fewer UV seam splits) and `scene/optimize.ts`
-quantises UVs to 9 bits (max ~4 texels at the 2048 runtime atlas, ~2 at 1024, with
-extended bake margins); positions remain 14-bit.
+atlases, posters, `og.png`, check/publish) passes. Budget changes for the richer geometry:
+`scene/bake.py` raises rest smart-project angle to 89.8° (and cat to 89°) so near-coplanar
+faces share projections and UV seams split fewer vertices (desk_baked 20,285 → 17,495,
+total 30,180 → 27,330 verts). `scene/optimize.ts` ships full 10-bit UVs (1/1024 grid:
+≤ 2 runtime texels at the 2048 atlas, ≤ 1 at 1024) instead of 9-bit, which had collapsed
+cat/prop UV triangles (cat_head 252/1,440 vs 108/1,440 at 10-bit); positions remain
+14-bit. `manifest.stats.uv` records raw vs quantised UV area and zero-area counts per key
+primitive; `tests/unit/scene/uv-fidelity.test.ts` checks the 10-bit grid, area retention
+(≥ 95% on key surfaces) and collapse bounds while accounting for raw pre-existing
+degenerate UVs (`desk_baked` rawZero 180).
 
 | Asset / stat | v1 smooth (2026-12-18 redesign) | v2 scene polish (release) |
 | --- | ---: | ---: |
-| `desk.<hash>.glb` bytes (budget 256,000) | 252,740 | 254,316 |
+| `desk.<hash>.glb` bytes (budget 256,000) | 252,740 | 242,348 |
 | Total unique-mesh tris (budget 40,000) | 29,160 | 30,534 |
-| Total verts | 29,186 | 30,180 |
+| Total verts | 29,186 | 27,330 |
 | Cat tris (body / head / tail) | 2,824 (1,650 / 936 / 238) | 3,700 (2,042 / 1,440 / 218) |
 | Cat optimized verts (body / head / tail) | 1,133 / 711 / 193 | 1,687 / 1,155 / 165 |
-| Atlas day 2048 / 1024 WebP | 171,196 / 75,638 | 185,866 / 79,412 |
-| Atlas night 2048 / 1024 WebP | 426,264 / 122,844 | 430,808 / 121,464 |
-| Poster day 1600 / 800 AVIF | 81,631 / 43,382 | 82,721 / 43,554 |
-| Poster night 1600 / 800 AVIF | 71,247 / 34,001 | 72,266 / 34,238 |
-| `og.png` | 679,504 | 682,470 |
+| Atlas day 2048 / 1024 WebP | 171,196 / 75,638 | 172,002 / 74,194 |
+| Atlas night 2048 / 1024 WebP | 426,264 / 122,844 | 437,006 / 114,810 |
+| Poster day 1600 / 800 AVIF | 81,631 / 43,382 | 82,737 / 43,859 |
+| Poster night 1600 / 800 AVIF | 71,247 / 34,001 | 71,918 / 34,284 |
+| `og.png` | 679,504 | 681,977 |
 
 ## Sculta experiment
 
@@ -127,7 +140,9 @@ extended bake margins); positions remain 14-bit.
 tail and fan-blade definitions were updated to the fuller tail controls and 4×4
 cambered blade grid. `bash scene/sculta/run.sh` regenerates committed artifacts +
 `scene/assembly/desk.spec.json`; strict eval remains 265/265 watertight and parity has
-0 contract issues; max world-AABB delta 2.4 mm (`cat_body` lobe approximation), tail
+0 contract issues; production reference is now 242,348 B / 27,330 verts and assembled
+Sculta is 119,876 B / 25,132 manifest tris / 14,206 verts (49.5% bytes, 82.3% tris,
+52.0% verts). Max world-AABB delta 2.4 mm (`cat_body` lobe approximation), tail
 2.2 mm, head 0.37 mm, `desk_baked` 0.37 mm, `static` 1.02 mm. Cat head/body remain
 Sculta approximations (see `docs/experiments/sculta-parity.md`).
 
@@ -135,14 +150,17 @@ Sculta approximations (see `docs/experiments/sculta-parity.md`).
 
 - `python3 -m py_compile scene/*.py ...`
 - `SCENE_PROFILE=release bash scene/run.sh` — build/bake/export/optimize/screens/
-  posters/finalize/check/publish pass; OptiX RTX 5050, cycles+denoise 362.7 s (512
+  posters/finalize/check/publish pass; OptiX RTX 5050, cycles+denoise 362.6 s (512
   samples, 4096 atlas), `_cat_check` verifies every shell.
-- `bash scene/sculta/run.sh` — strict eval + parity + metadata regenerated.
-- `bun run test`, `bun run lint`, `bun run build`, `bun run budget`,
-  `bunx playwright test tests/e2e/cat.spec.ts --workers=1`.
-- Visual review: `docs/audit-assets/2026-12-18-scene-polish-v2/` (`compare-clay-cat.jpg`,
-  `compare-clay-props.jpg`, before/after closeups, baked day/night including
-  `after-baked-headphones-{day,night}.jpg`, desktop/mobile in-app rest/extreme shots).
+- `bash scene/sculta/run.sh` — strict eval + parity + metadata regenerated (issues []).
+- `bun run test` (520 tests / 39 files), `bun run lint` (0 errors, 0 warnings, 1
+  pre-existing hint), `bun run build`, `bun run budget` (desk.glb 236.7 KB, lazy 3D
+  169.4/170.0 KB), `bunx playwright test tests/e2e/cat.spec.ts --workers=1` (17 passed,
+  1 intentional mobile skip).
+- Visual review: `docs/audit-assets/2026-12-18-scene-polish-v2/` refreshed after the
+  smoothing/UV/rest-pose re-bake (`compare-clay-cat.jpg`, `compare-clay-props.jpg`,
+  baked day/night closeups from the new release posters, refreshed live-GPU desktop/
+  mobile rest/extreme app shots).
 
 ## Limitations / notes
 
@@ -151,9 +169,11 @@ Sculta approximations (see `docs/experiments/sculta-parity.md`).
   (not pure black) and stay dark in `rgb off` (own cat colour).
 - `face="sleep"` is the default detailed face; `--cat-face smooth` omits the nose,
   mouth, eye/lash and eyelid reliefs (muzzle pads/ears remain) for the faceless variant.
-- Axisymmetric averaging is exact for yaw around the vertical pivot; small runtime
-  head tilt about the gaze axis still rotates the local shading field by that small
-  angle, matching a rigid baked figurine without any static-pose band.
+- Axisymmetric averaging is exact only for yaw about the vertical pivot (`constrainGaze`
+  allows ±40° yaw, +6°/-14° elevation pitch). Runtime pitch and the meow's up to 14°
+  tilt/roll about the gaze axis change the axial-height/normal bins, so they leave a
+  bounded shading residual (local baked light shifts instead of a static-pose shadow
+  band rotating with the part).
 - Sculta remains a geometry/contract approximation: its cat uses primitive lobes,
   simple inner-ear/horn forms and no baked atlas; parity deltas are measured in the
   committed parity report.

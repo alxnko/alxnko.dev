@@ -280,7 +280,7 @@ def build_manifest(version, files, info, bake, crop, stats, sizes, quality):
                  "fade": bake["fade"], "bg": {"day": T["semantic"]["light"]["bg"], "night": T["semantic"]["dark"]["bg"]},
                  **({"movingLight": bake["movingLight"]} if "movingLight" in bake else {})},
         "stats": {"tris": stats["tris"], "verts": stats["verts"], "bytes": {k: v for k, v in sizes.items()},
-                  "quality": quality},
+                  "quality": quality, **({"uv": stats["uv"]} if "uv" in stats else {})},
     }
 
 

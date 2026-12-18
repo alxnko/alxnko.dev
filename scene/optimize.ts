@@ -14,6 +14,39 @@ if (!input || !output) throw new Error('usage: optimize.ts in.glb out.glb [check
 
 
 const LIT = new Set(['screen_laptop', 'screen_monitor', 'fan_display']);
+const UV_BITS = 10;
+const UV_KEY_NODES = ['cat_body', 'cat_head', 'cat_tail', 'desk_baked', 'static', 'fan_blades', 'kbd_accent', 'paddle_glyphs'];
+
+type UvNodeStats = { tris: number; zero: number; area: number };
+function uvStats(doc: Awaited<ReturnType<NodeIO['read']>>, keyNodes: Set<string>): Record<string, UvNodeStats> {
+  const out: Record<string, UvNodeStats> = {};
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    const name = node.getName().replace(/__geo$/, '');
+    if (!keyNodes.has(name)) continue;
+    let tris = 0, zero = 0, area = 0;
+    for (const prim of mesh.listPrimitives()) {
+      const uv = prim.getAttribute('TEXCOORD_0');
+      if (!uv) continue;
+      const idx = prim.getIndices();
+      const ia = idx ? idx.getArray()! : null;
+      const ua = uv.getArray()!;
+      const tCount = idx ? idx.getCount() / 3 : uv.getCount() / 3;
+      for (let t = 0; t < tCount; t++) {
+        const a = ia ? ia[t * 3] : t * 3, b = ia ? ia[t * 3 + 1] : t * 3 + 1, c = ia ? ia[t * 3 + 2] : t * 3 + 2;
+        const ax = ua[a * 2], ay = ua[a * 2 + 1], bx = ua[b * 2], by = ua[b * 2 + 1], cx = ua[c * 2], cy = ua[c * 2 + 1];
+        const ar = Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) / 2;
+        if (ar === 0) zero++;
+        area += ar;
+        tris++;
+      }
+    }
+    if (!tris) continue;
+    out[name] = { tris, zero, area: +area.toFixed(8) };
+  }
+  return out;
+}
 
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
@@ -22,6 +55,8 @@ const io = new NodeIO()
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
 const doc = await io.read(input);
+const uvKeys = new Set(UV_KEY_NODES);
+const rawUv = uvStats(doc, uvKeys);
 const root = doc.getRoot();
 const unlit = doc.createExtension(KHRMaterialsUnlit);
 
@@ -66,10 +101,9 @@ await doc.transform(
   // materials carry no textures: keep TEXCOORD_0 / NORMAL explicitly
   prune({ keepLeaves: true, keepAttributes: true }),
   reorder({ encoder: MeshoptEncoder, target: 'size' }),
-  // 9-bit UVs (8-texel step on the 4096 atlas = <=4 texels at the 2048 runtime atlas, <=2 at
-  // 1024; bake margins are extended): keeps the polished geometry inside the 250 KiB GLB
-  // budget with no visible atlas shift (quantised positions stay 14-bit).
-  quantize({ quantizePosition: 14, quantizeTexcoord: 9, quantizeNormal: 8 }),
+  // 10-bit UVs (1/1024 grid: ~4 master-texel step = <=2 at the 2048 runtime atlas,
+  // <=1 at 1024) preserve UV triangles; 9-bit collapsed cat/prop triangles. Positions 14-bit.
+  quantize({ quantizePosition: 14, quantizeTexcoord: UV_BITS, quantizeNormal: 8 }),
 );
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({
   method: EXTMeshoptCompression.EncoderMethod.QUANTIZE,
@@ -87,14 +121,23 @@ for (const mesh of root.listMeshes()) {
   }
 }
 const bytes = (await Bun.file(output).arrayBuffer()).byteLength;
-const stats = { glb: output, bytes, kb: +(bytes / 1024).toFixed(1), tris, verts, meshes: root.listMeshes().length };
+// decoded copy (no meshopt, no quantisation) for the Blender re-import check; also the
+// source of the shipped quantised-UV fidelity report (raw vs 10-bit quantised, per key node)
+const dec = await io.read(output);
+await dec.transform(dequantize());
+const quantUv = uvStats(dec, uvKeys);
+const uvNodes: Record<string, Record<string, number>> = {};
+for (const name of UV_KEY_NODES) {
+  const r = rawUv[name], q = quantUv[name];
+  if (!r || !q) continue;
+  uvNodes[name] = { tris: q.tris, rawZero: r.zero, rawArea: r.area, quantZero: q.zero, quantArea: q.area };
+}
+const stats = { glb: output, bytes, kb: +(bytes / 1024).toFixed(1), tris, verts, meshes: root.listMeshes().length,
+  uv: { bits: UV_BITS, nodes: uvNodes } };
 console.log(JSON.stringify(stats));
 await Bun.write(output.replace(/[^/]+$/, 'glb-stats.json'), JSON.stringify(stats, null, 1));
 
-// decoded copy (no meshopt, no quantisation) for the Blender re-import check
 if (check) {
-  const dec = await io.read(output);
-  await dec.transform(dequantize());
   for (const ext of dec.getRoot().listExtensionsUsed()) {
     if (ext.extensionName === 'EXT_meshopt_compression' || ext.extensionName === 'KHR_mesh_quantization') ext.dispose();
   }

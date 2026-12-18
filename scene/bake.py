@@ -183,11 +183,18 @@ def axial_average(light, pos, nrm, sel, pivot, axis, dr=0.0030, dz=0.0030, dn=0.
     sums = np.stack([np.bincount(flat, weights=vals[:, c], minlength=total).reshape(dims) for c in range(3)], axis=-1)
 
     def box4(a, rad):
+        # zero-padded box filter: bins outside the grid contribute nothing, so boundary bins
+        # (radial min/max, axial min/max, inverted/opposite normals) never wrap into each other.
         out = a.astype(np.float64)
         for dim_ in range(4):
+            pad = [(0, 0)] * out.ndim
+            pad[dim_] = (rad, rad)
+            padded = np.pad(out, pad, mode="constant", constant_values=0.0)
             acc = np.zeros_like(out)
-            for k in range(-rad, rad + 1):
-                acc += np.roll(out, k, axis=dim_)
+            for k in range(2 * rad + 1):
+                sl = [slice(None)] * out.ndim
+                sl[dim_] = slice(k, k + out.shape[dim_])
+                acc += padded[tuple(sl)]
             out = acc / (2 * rad + 1)
         return out
     cnt_s = box4(cnt, smooth)
@@ -206,6 +213,7 @@ def axial_average(light, pos, nrm, sel, pivot, axis, dr=0.0030, dz=0.0030, dn=0.
     field = avg[ri, zi, nzi, nri]
     lum_f = 0.2126 * field[:, 0] + 0.7152 * field[:, 1] + 0.0722 * field[:, 2]
     spread_after = float(np.sqrt(np.mean((lum_a - lum_f) ** 2)))
+    assert spread_after < 1e-5, f"axial_average residual {spread_after:.3e} (expected rotation-invariant)"
     stats = {"texels": n_sel, "bins": int((cnt > 0).sum()), "spreadBefore": round(spread_before, 5),
              "spreadAfter": round(spread_after, 8), "mean": round(float(lum_a.mean()), 4)}
     return out, stats
@@ -304,6 +312,7 @@ def apply_fixed_uvs(o, fixed):
 
 CAT_SUBSET = {"cat_body", "cat_head", "cat_tail"}
 CAT_ANGLE = 89.0   # smooth cat: fewer UV seams -> fewer split verts in the GLB budget
+REST_ANGLE = 89.8  # rest of the desk: near-coplanar faces share projections (10-bit UV budget)
 
 
 def smart_project(subset, angle):
@@ -331,7 +340,7 @@ def unwrap(objs):
     rest = [o for o in objs if o.name not in CAT_SUBSET]
     cats = [o for o in objs if o.name in CAT_SUBSET]
     if rest:
-        smart_project(rest, 85.0)
+        smart_project(rest, REST_ANGLE)
     if cats:
         smart_project(cats, CAT_ANGLE)
     ctx = bpy.context

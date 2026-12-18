@@ -72,26 +72,31 @@ added so a bad frame cannot silently remove the head.
 
 ## Verification (2026-12-18 scene polish v2)
 
-- `bun run test` — 513 tests passed (37 files), including scene-polish v2 cat counts,
-  shell manifold/outward checks, moving-light metadata, props, Sculta parity and visual metadata.
+- `bun run test` — 520 tests passed (39 files), including scene-polish v2 cat counts,
+  shell manifold/outward checks, moving-light metadata, boundary-bin/non-wrapping
+  smoothing and TS/Python origin-parity checks, UV fidelity guards, props, Sculta parity
+  and visual metadata.
 - `bun run lint` — 0 errors, 0 warnings, 1 pre-existing hint in `src/term/lazy.ts`.
-- `bun run build` and `bun run budget` — passed; lazy 3D JS 169.4 / 170.0 KB.
+- `bun run build` and `bun run budget` — passed; desk.glb 236.7 KB; lazy 3D JS 169.4 / 170.0 KB.
 - `bunx playwright test tests/e2e/cat.spec.ts --workers=1` — 17 passed, 1 intentional
   desktop rapid-pointer/mobile skip; 9 tests × desktop/mobile on SwiftShader.
 - `SCENE_PROFILE=release bash scene/run.sh` — full build/bake (OptiX RTX 5050, 4096/512,
-  cycles+denoise 378.7 s)/export/optimize/screens/posters/finalize/check/publish passed.
+  cycles+denoise 362.6 s)/export/optimize/screens/posters/finalize/check/publish passed.
 - `bash scene/sculta/run.sh` — strict eval 265/265 watertight, parity 0 contract issues,
   artifacts refreshed.
 - Live GPU (NVIDIA RTX 5050 ANGLE OpenGL) in-app screenshots day/night desktop/mobile at
-  rest and stare+meow extreme are in `docs/audit-assets/2026-12-18-scene-polish-v2/`;
-  no missing head/tail, no static shadow band rotates with them, and body/head/tail
-  brightness stays continuous at the seams.
+  rest and stare+meow extreme are in `docs/audit-assets/2026-12-18-scene-polish-v2/`
+  (refreshed after the smoothing/UV/rest-pose re-bake); no missing head/tail, no static
+  shadow band rotates with them, and body/head/tail brightness stays continuous at the
+  seams.
 
 ## Residual risk
 
 - Headless Chromium in e2e runs on SwiftShader; the separate hardware-GPU screenshot pass
   above covers the live rendering path but not the user's exact browser/device.
-- Moving-part lighting is axisymmetric about the vertical pivot (exact for yaw); the small
-  runtime head tilt rotates the local baked shading with the body by that tilt angle.
+- Moving-part lighting is axisymmetric about the vertical pivot (exact for pure yaw,
+  ±40°). Runtime gaze also allows +6°/-14° elevation pitch and meow adds up to 14°
+  tilt/roll about the gaze axis; pitch/roll changes the axial-height/normal bins, leaving
+  a bounded local shading residual rather than a static-pose band rotating with the head.
 - Dark cat details are neutral albedo darkened in the same atlas, so under the tint they
   read as deep tinted shades (not pure black), and `face=smooth` omits them by design.

@@ -2108,7 +2108,11 @@ def rest_pose(parts, up_want, yaw, at):
     on the plane at `at` (x, y = centre of the footprint, z = the surface). Several hull
     vertices end up exactly on the surface: real contacts, no hover, no intersection.
     Prefer well-supported faces (centre of mass away from the support edge) so a tiny
-    off-axis hull sliver from rounded parts cannot win over a broad resting face."""
+    off-axis hull sliver from rounded parts cannot win over a broad resting face.
+
+    `com` below is an unweighted average of the part vertices: a stable, tessellation-
+    biased approximation of the true volume centroid, not an exact centre of mass. The
+    support-margin preference keeps the chosen resting face robust to that approximation."""
     pts = [p.matrix_world @ v.co for p in parts for v in p.data.vertices]
     com = sum(pts, Vector()) / len(pts)
     bm = bmesh.new()
@@ -2160,6 +2164,7 @@ def rest_pose(parts, up_want, yaw, at):
         if best is None or key > best[0]:
             best = (key, n.copy())
     bm.free()
+    assert best is not None, "rest_pose: no stable convex-hull face supports the centre of mass"
     Rq = (-best[1]).rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
     Rz = Matrix.Rotation(R(yaw), 4, "Z")
     placed = [Rz @ Rq @ q for q in pts]
