@@ -6,17 +6,17 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
-    "@remotion/cli": "4.0.527",
-    "@remotion/fonts": "4.0.527",
-    "@remotion/media": "4.0.527",
-    "@remotion/transitions": "4.0.527",
+    "@remotion/cli": "4.0.550",
+    "@remotion/fonts": "4.0.550",
+    "@remotion/media": "4.0.550",
+    "@remotion/transitions": "4.0.550",
     "playwright": "^1.63.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "remotion": "4.0.527"
+    "remotion": "4.0.550"
   },
   "devDependencies": {
-    "@remotion/eslint-config-flat": "4.0.527",
+    "@remotion/eslint-config-flat": "4.0.550",
     "@types/bun": "^1.4.2",
     "@types/react": "19.2.7",
     "@types/web": "0.0.166",
