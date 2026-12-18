@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export type InventoryStatus = 'passed' | 'skipped' | 'failed';
+export type InventoryStatus = 'passed' | 'skipped';
 
 export interface InventoryTest {
   id: string;
@@ -83,6 +83,38 @@ export interface VerifyVerdict {
 }
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+// Reviewed runtime-dependent skips: Playwright --list cannot evaluate project/fixture
+// conditions, so these known project:specId identities are the only ones allowed to skip
+// at execution time. Update only with an intentional test change (and non-empty skip/fixme
+// annotation); any other skipped test fails CI.
+export const ALLOWED_RUNTIME_SKIPS: ReadonlySet<string> = new Set([
+  'desktop:3aa4c5b91f4bbc99f382-63dc556997baecf85750',
+  'desktop:3aa4c5b91f4bbc99f382-6a4528099e6ecaf21496',
+  'desktop:3aa4c5b91f4bbc99f382-e8152fe2dcdd8ee158f9',
+  'desktop:3aa4c5b91f4bbc99f382-eec25ccaf474ec3833b8',
+  'desktop:aa3ad05f8c0e05077efb-a757909012f492bb8701',
+  'desktop:aa3ad05f8c0e05077efb-ee28bc763164628d9f4e',
+  'mobile:3aa4c5b91f4bbc99f382-2b7832847b4e3d26cc94',
+  'mobile:3aa4c5b91f4bbc99f382-7b1be27d38f0695508a4',
+  'mobile:3aa4c5b91f4bbc99f382-b5af8b30cb120ed51534',
+  'mobile:c7378edede57f49f8d5c-336c157defef356c5d3b',
+  'mobile:dcd1d160ad6ece6e2517-06d657fdeb9377d3e0d5',
+  'mobile:f3986e67d50a5ed8c69e-33ce7053b3728b1fd1cb',
+  'mobile:f3986e67d50a5ed8c69e-3be465e543528f50606b',
+  'mobile:f3986e67d50a5ed8c69e-4ffcae626b4b24e0b48b',
+  'mobile:f3986e67d50a5ed8c69e-50cb82765d18e3d601b3',
+  'mobile:f3986e67d50a5ed8c69e-510cec5ee2a33ba2d798',
+  'mobile:f3986e67d50a5ed8c69e-67e65e717a6b47c75b51',
+  'mobile:f3986e67d50a5ed8c69e-6a073e11663b6e13b9d6',
+  'mobile:f3986e67d50a5ed8c69e-6a1a8082286a4984ffb2',
+  'mobile:f3986e67d50a5ed8c69e-71fc5a753639f98f6ce2',
+  'mobile:f3986e67d50a5ed8c69e-ac8816fa89e8c89a99cc',
+  'mobile:f3986e67d50a5ed8c69e-b361c39656fb0ccebad3',
+  'mobile:f3986e67d50a5ed8c69e-da7139c45846ff38870c',
+  'mobile:f3986e67d50a5ed8c69e-dcdd04170c01eec60446',
+  'mobile:f3986e67d50a5ed8c69e-f0b8df9bc922b6d29359',
+]);
 
 type JsonObject = Record<string, unknown>;
 
@@ -183,7 +215,8 @@ export function parsePlaywrightReport(report: unknown): ParsedReport {
 }
 
 const inventoryStatus = (raw: string): InventoryStatus => {
-  if (raw === 'passed' || raw === 'skipped' || raw === 'failed') return raw;
+  if (raw === 'passed' || raw === 'skipped') return raw;
+  if (raw === 'failed') throw new Error('Expected failures (test.fail) are not allowed in the CI inventory');
   throw new Error(`Unsupported Playwright expectedStatus in inventory: ${raw}`);
 };
 
@@ -289,7 +322,7 @@ export function validateInventoryShape(value: unknown): string[] {
     }
     if (seen.has(id)) errors.push(`duplicate inventory test id: ${id}`);
     seen.add(id);
-    if (!['passed', 'skipped', 'failed'].includes(expectedStatus)) {
+    if (!['passed', 'skipped'].includes(expectedStatus)) {
       errors.push(`tests[${index}] has unsupported expectedStatus: ${expectedStatus}`);
     } else if (expectedStatus === 'skipped') {
       skippedTests++;
@@ -336,7 +369,11 @@ export function parseInventory(value: unknown): Inventory {
   return value as Inventory;
 }
 
-export function validateResults(inventory: Inventory, report: unknown): ValidationResult {
+export function validateResults(
+  inventory: Inventory,
+  report: unknown,
+  allowedRuntimeSkips: ReadonlySet<string> = ALLOWED_RUNTIME_SKIPS,
+): ValidationResult {
   const errors: string[] = [];
   const inventoryErrors = validateInventoryShape(inventory);
   for (const error of inventoryErrors) errors.push(`inventory: ${error}`);
@@ -406,12 +443,17 @@ export function validateResults(inventory: Inventory, report: unknown): Validati
       const declaredRuntimeSkip =
         actual.status === 'skipped' &&
         actual.expectedStatus === 'skipped' &&
+        allowedRuntimeSkips.has(actual.id) &&
         actual.annotations.some(
-          (annotation) => annotation.type === 'skip' || annotation.type === 'fixme',
+          (annotation) =>
+            (annotation.type === 'skip' || annotation.type === 'fixme') &&
+            typeof annotation.description === 'string' &&
+            annotation.description.trim().length > 0,
         );
       if (declaredRuntimeSkip) {
         // Playwright --list cannot evaluate project/fixture-dependent test.skip() calls; accept only
-        // skips that the executed report explicitly records as declared expected skips.
+        // reviewed allowlisted identities whose executed report records a non-empty skip/fixme
+        // annotation.
         if (actual.results.some((result) => result.status !== 'skipped')) {
           errors.push(`declared runtime skip has non-skipped result: ${actual.id}`);
         }
@@ -424,13 +466,6 @@ export function validateResults(inventory: Inventory, report: unknown): Validati
         if (actual.results.some((result) => result.status !== 'passed')) {
           errors.push(`test has a non-passed result: ${actual.id}`);
         }
-      }
-    } else if (expected.expectedStatus === 'failed') {
-      if (actual.status !== 'expected') {
-        errors.push(`expected failure but got status=${actual.status || 'unknown'}: ${actual.id}`);
-      }
-      if (actual.results.some((result) => result.status !== 'failed')) {
-        errors.push(`expected failed result for ${actual.id}`);
       }
     }
   }

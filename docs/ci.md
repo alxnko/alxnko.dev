@@ -19,7 +19,7 @@ Shards never rebuild: each downloads the shared `ci-artifacts/` artifact, moves 
 `dist/` into place, and runs `scripts/ci-inventory.ts verify-build --dist dist --info
 ci-artifacts/build-info.json --git-sha "$(git rev-parse HEAD)"` before starting Playwright.
 `include-hidden-files: true` matches the directory hash, which includes every file in
-`dist/`, including `_headers` and `_redirects`. Build and blob uploads set `overwrite: true`
+`dist/`, including the hidden `.well-known/` directory (`_headers`/`_redirects` are regular files that are also included). Build and blob uploads set `overwrite: true`
 so rerunning a workflow attempt does not collide with artifact names.
 
 The Playwright browser cache stores `~/.cache/ms-playwright` under
@@ -51,11 +51,13 @@ test launches headed Chromium.
 
 One nuance from the current suite: `playwright test --list` cannot evaluate conditional
 `test.skip()` calls whose condition uses project fixtures. Those tests appear as expected
-`passed` in the inventory but are skipped at runtime. The merged report records such skips
-with `expectedStatus: "skipped"` and a Playwright `skip`/`fixme` annotation; validation
-accepts only that declared runtime-skip form and still fails an undeclared skip (or a skip
-with a non-skipped result). All other identities, counts, results and stats must match
-exactly.
+`passed` in the inventory but are skipped at runtime. `scripts/ci-inventory.ts` pins the 25
+reviewed runtime-skip identities (`ALLOWED_RUNTIME_SKIPS`, `project:specId`) and requires
+both an allowlisted identity and a non-empty Playwright `skip`/`fixme` annotation; any new
+or unannotated runtime skip fails CI and must be added deliberately with an intentional test
+change. The inventory also rejects `test.fail()` / expected failures outright, so a failing
+test cannot be declared expected by the same commit that introduced it. All other
+identities, counts, results and stats must match exactly.
 
 Action pins used by the workflow:
 

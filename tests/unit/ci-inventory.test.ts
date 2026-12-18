@@ -289,27 +289,27 @@ describe('result validation', () => {
     });
   });
 
-  it('accepts expected failures declared in inventory with failed results', () => {
-    const expectedFailures = fixtureTests.map((entry) =>
-      entry.id === 'a' ? { ...entry, expectedStatus: 'failed', status: 'expected', results: [{ status: 'failed' }] } : entry,
-    );
-    const inventory = inventoryFromReport(listReport(expectedFailures), 'expected-failure');
-    const result = validateResults(inventory, actualReport(expectedFailures));
-    expect(result.ok, result.errors.join('\n')).toBe(true);
-    expect(result.summary.failed).toBeLessThanOrEqual(0);
-  });
-
-  it('rejects an expected failure that unexpectedly passed', () => {
+  it('rejects expected failures (test.fail) instead of allowing hidden failures', () => {
     const expectedFailures = fixtureTests.map((entry) =>
       entry.id === 'a' ? { ...entry, expectedStatus: 'failed' } : entry,
     );
-    const inventory = inventoryFromReport(listReport(expectedFailures), 'expected-failure');
-    const tests = expectedFailures.map((entry) =>
-      entry.id === 'a' ? { ...entry, status: 'expected', results: [{ status: 'passed' }] } : entry,
+    expect(() => inventoryFromReport(listReport(expectedFailures), 'expected-failure')).toThrow(
+      'Expected failures (test.fail) are not allowed',
+    );
+    const inventory = fixtureInventory();
+    const withFailure = {
+      ...inventory,
+      tests: inventory.tests.map((entry, index) =>
+        index === 0 ? { ...entry, expectedStatus: 'failed' } : entry,
+      ),
+    } as unknown as Inventory;
+    expect(validateInventoryShape(withFailure).join('\n')).toContain('unsupported expectedStatus');
+    const tests = fixtureTests.map((entry) =>
+      entry.id === 'a' ? { ...entry, status: 'expected', results: [{ status: 'failed' }] } : entry,
     );
     const result = validateResults(inventory, actualReport(tests));
     expect(result.ok).toBe(false);
-    expect(result.errors.join('\n')).toContain('expected failed result for chromium:a');
+    expect(result.errors.join('\n')).toContain('non-passed result');
   });
 
   it('rejects unexpected skips when inventory expects execution', () => {
@@ -321,7 +321,7 @@ describe('result validation', () => {
     expect(result.errors.join('\n')).toContain('unexpected skip: chromium:a');
   });
 
-  it('accepts runtime conditional skips only when Playwright records a skip annotation', () => {
+  it('accepts runtime conditional skips only for allowlisted identities with non-empty annotations', () => {
     const entries = fixtureTests.map((entry) =>
       entry.id === 'a' ? { ...entry, status: 'skipped', results: [{ status: 'skipped' }] } : entry,
     );
@@ -336,12 +336,23 @@ describe('result validation', () => {
     if (!test) return;
     test['expectedStatus'] = 'skipped';
     test['annotations'] = [{ type: 'skip', description: 'desktop only' }];
-    const result = validateResults(fixtureInventory(), report);
+    const noAllowlist = validateResults(fixtureInventory(), report);
+    expect(noAllowlist.ok).toBe(false);
+    expect(noAllowlist.errors.join('\n')).toContain('unexpected skip: chromium:a');
+
+    const allowlist = new Set(['chromium:a']);
+    const result = validateResults(fixtureInventory(), report, allowlist);
     expect(result.ok, result.errors.join('\n')).toBe(true);
     expect(result.summary).toMatchObject({ expected: 3, actual: 3, passed: 1, skipped: 2 });
 
+    test['annotations'] = [{ type: 'skip', description: '   ' }];
+    const blankDescription = validateResults(fixtureInventory(), report, allowlist);
+    expect(blankDescription.ok).toBe(false);
+    expect(blankDescription.errors.join('\n')).toContain('unexpected skip: chromium:a');
+
+    test['annotations'] = [{ type: 'skip', description: 'desktop only' }];
     test['expectedStatus'] = 'passed';
-    const undeclared = validateResults(fixtureInventory(), report);
+    const undeclared = validateResults(fixtureInventory(), report, allowlist);
     expect(undeclared.ok).toBe(false);
     expect(undeclared.errors.join('\n')).toContain('unexpected skip: chromium:a');
   });
