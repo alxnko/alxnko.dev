@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
+import { POSTER, skyGradient } from './contracts.ts';
 
 const flags: Record<string, string> = {};
 {
@@ -92,16 +93,15 @@ function makeScreenTexture(kind, rig) {
   return tex;
 }
 
-function makeSkyTexture(rig) {
+function makeSkyTexture(sky, flipY) {
   const c = document.createElement('canvas'); c.width = 32; c.height = 128;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 128, 0, 0);
-  if (rig === 'day') { grad.addColorStop(0, '#dfe8ef'); grad.addColorStop(1, '#a9bfd3'); }
-  else { grad.addColorStop(0, '#101726'); grad.addColorStop(1, '#05070c'); }
+  grad.addColorStop(0, sky.bottom); grad.addColorStop(1, sky.top);
   g.fillStyle = grad; g.fillRect(0, 0, 32, 128);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.flipY = false;
+  tex.flipY = flipY;
   return tex;
 }
 
@@ -136,7 +136,21 @@ async function main() {
   gltf.scene.updateMatrixWorld(true);
   const [atlasDay, atlasNight] = await Promise.all([makeAtlasTexture('/atlas-day.png'), makeAtlasTexture('/atlas-night.png')]);
   const atlases = { day: atlasDay, night: atlasNight };
-  const skyTex = { day: makeSkyTexture('day'), night: makeSkyTexture('night') };
+  const skyTex = { day: makeSkyTexture(cfg.sky.day, cfg.poster.skyFlipY), night: makeSkyTexture(cfg.sky.night, cfg.poster.skyFlipY) };
+  const backlightMat = (rig) => new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0x2fd47a) }, uIntensity: { value: cfg.poster.backlight[rig] } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uIntensity; varying vec2 vUv;' +
+      'void main() {' +
+      'vec2 e = min(vUv, 1.0 - vUv);' +
+      'float edge = min(e.x, e.y);' +
+      'float t = clamp(edge / ' + cfg.poster.glowEdge.toFixed(3) + ', 0.0, 1.0);' +
+      'float a = t * t * (3.0 - 2.0 * t) * uIntensity;' +
+      'gl_FragColor = vec4(uColor * a, a);' +
+      '#include <colorspace_fragment>' +
+      '}',
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  });
   const screenTex = {
     day: { laptop: makeScreenTexture('laptop', 'day'), monitor: makeScreenTexture('monitor', 'day'), fan: makeScreenTexture('laptop', 'day') },
     night: { laptop: makeScreenTexture('laptop', 'night'), monitor: makeScreenTexture('monitor', 'night'), fan: makeScreenTexture('laptop', 'night') },
@@ -174,7 +188,7 @@ async function main() {
       return m;
     }
     if (owner === 'kbd_glow' || owner === 'laptop_kbd_glow') {
-      return new THREE.MeshBasicMaterial({ map: atlas, transparent: true, opacity: rig === 'night' ? 0.55 : 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, color: 0x2fd47a });
+      return backlightMat(rig);
     }
     if (owner === 'fan_ring' || owner === 'ring') {
       return new THREE.MeshBasicMaterial({ color: owner === 'fan_ring' ? 0x14995a : 0x1b1b1d, side: THREE.DoubleSide });
@@ -247,7 +261,12 @@ const atlasFiles: Record<string, Buffer> = {};
 for (const rig of ['day', 'night']) atlasFiles[`atlas-${rig}.png`] = readFileSync(join(atlasDir, `atlas-${rig}-2048.png`));
 const manifestBytes = Buffer.from(JSON.stringify(manifest));
 const portraitYfov = manifest.posters?.portrait?.yfovDeg ?? 60.4745;
-const config = { rgb: rgbPresets, portraitYfov };
+const config = {
+  rgb: rgbPresets,
+  portraitYfov,
+  sky: { day: skyGradient('day'), night: skyGradient('night') },
+  poster: { glowEdge: POSTER.glowEdge, backlight: POSTER.backlight, skyFlipY: POSTER.skyFlipY },
+};
 
 const server = Bun.serve({
   port: 0,

@@ -197,6 +197,7 @@ const outDir = resolve(flags['out-dir'] ?? join(workDir, 'composite'));
 const rigs = (flags.rigs ?? 'day,night').split(',').map((s) => s.trim()).filter(Boolean);
 const SIZE = Number(flags.size ?? 2048);
 const DILATE = Math.round(Number(flags.dilate ?? 48));
+const DILATE_RINGS = Math.max(1, Math.round((DILATE * SIZE) / 4096));
 const ENCODE = (flags.encode ?? 'on') !== 'off';
 const PROCEDURAL = (flags.procedural ?? 'off') === 'on';
 const ATLAS_COMPARE = (flags['atlas-compare'] ?? 'on') !== 'off';
@@ -308,13 +309,14 @@ const limitations = [
     ? 'fan_blades radial_average is applied using neutral.blades metadata; no production dither, no 4096 master supersampling (rasterized directly at --size).'
     : 'No fan_blades radial_average, no production dither, no 4096 master supersampling (rasterized directly at --size).',
   'Decal overlay resamples the companion decal-srgb PFM through decal-mask.ppm: masked-out unwritten zero texels are excluded, valid bilinear weights renormalized, and all-invalid samples fall back to white (no darkening). Decal ratio stays raw dual-bake (no AO multiply into the ratio) and no runtime decal texture packing.',
+  `Dilation rings are scaled from the 4096 master width to the raster size (${DILATE} requested at 4096 = ${DILATE_RINGS} effective at ${SIZE}) to match production effective bleed; no 4096 master supersampling.`,
   'No production public/scene assets are modified; outputs are experiment artifacts only.',
 ];
 const report: any = {
   version: 1,
   prototype: 'Lightbaker .lbake -> runtime UV atlas (experimental; flat/procedural neutral materials)',
   neutral: neutralPath, neutralSha256: sha256File(neutralPath),
-  size: SIZE, dilateRings: DILATE,
+  size: SIZE, dilateRings: DILATE, dilateRingsEffective: DILATE_RINGS,
   proceduralMaterials: PROCEDURAL, radialBlades: RADIAL,
   rigs: {},
   limitations,
@@ -521,7 +523,7 @@ for (const rig of rigs) {
     }
     radialAveragedTexels = n;
   }
-  dilate(img, covered, SIZE, SIZE, DILATE);
+  dilate(img, covered, SIZE, SIZE, DILATE_RINGS);
 
   // 8-bit output (round; production adds +-1 LSB triangular dither, omitted in this prototype)
   const rgb8 = new Uint8Array(N * 3);

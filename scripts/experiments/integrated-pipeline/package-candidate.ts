@@ -5,12 +5,13 @@
 // Usage:
 //   bun scripts/experiments/integrated-pipeline/package-candidate.ts \
 //     --glb <candidate glb> --atlas-dir <composite dir> --poster-dir <posters dir> \
-//     --base-manifest public/scene/manifest.json --out-dir <runtime dir> \
-//     --report <package-report.json> [--glb-stats <glb-stats.json>] [--fonts <fonts dir>]
+//     --base-manifest public/scene/manifest.json --glb-stats <glb-stats.json> \
+//     --out-dir <runtime dir> --report <package-report.json> [--fonts <fonts dir>]
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { candidateManifestBake } from './contracts';
 
 const flags: Record<string, string> = {};
 {
@@ -21,7 +22,7 @@ const flags: Record<string, string> = {};
     if (next && !next.startsWith('--')) { flags[k] = next; i++; } else flags[k] = 'true';
   }
 }
-for (const req of ['glb', 'atlas-dir', 'poster-dir', 'base-manifest', 'out-dir', 'report']) {
+for (const req of ['glb', 'atlas-dir', 'poster-dir', 'base-manifest', 'glb-stats', 'out-dir', 'report']) {
   if (!flags[req]) throw new Error(`--${req} is required`);
 }
 const glbSrc = resolve(flags.glb!);
@@ -31,6 +32,12 @@ const baseManifestPath = resolve(flags['base-manifest']!);
 const outDir = resolve(flags['out-dir']!);
 const reportPath = resolve(flags.report!);
 const fontsDir = resolve(flags.fonts ?? join(process.env.ALXNKO_SCENE_WORK ?? '/var/tmp/alxnko-scene', 'fonts'));
+const statsPath = resolve(flags['glb-stats']!);
+if (!existsSync(statsPath)) throw new Error(`missing --glb-stats file: ${statsPath}`);
+const glbStats: any = JSON.parse(readFileSync(statsPath, 'utf8'));
+if (!Number.isInteger(glbStats.tris) || glbStats.tris <= 0 || !Number.isInteger(glbStats.verts) || glbStats.verts <= 0) {
+  throw new Error(`invalid glb stats in ${statsPath}: tris=${glbStats.tris} verts=${glbStats.verts}`);
+}
 const workTmp = join(outDir, '.enc');
 mkdirSync(join(outDir, 'scene'), { recursive: true });
 mkdirSync(workTmp, { recursive: true });
@@ -159,14 +166,11 @@ const baseManifest = JSON.parse(readFileSync(baseManifestPath, 'utf8'));
 const manifest = structuredClone(baseManifest);
 manifest.version = version;
 manifest.files = { glb: files.glb, atlas: files.atlas, poster: files.poster, og: '/og.png' };
-let glbStats: any = {};
-const statsPath = flags['glb-stats'] ? resolve(flags['glb-stats']!) : '';
-if (statsPath && existsSync(statsPath)) glbStats = JSON.parse(readFileSync(statsPath, 'utf8'));
 const qualityBase = baseManifest.stats?.quality ?? {};
 manifest.stats = {
   ...(baseManifest.stats ?? {}),
-  tris: glbStats.tris ?? baseManifest.stats?.tris,
-  verts: glbStats.verts ?? baseManifest.stats?.verts,
+  tris: glbStats.tris,
+  verts: glbStats.verts,
   bytes: sizes,
   quality: {
     ...qualityBase,
@@ -185,17 +189,7 @@ if (flags['compositor-report'] && existsSync(resolve(flags['compositor-report']!
     }
   }
 }
-manifest.bake = {
-  ...baseManifest.bake,
-  size: 2048,
-  samples: 128,
-  experiment: {
-    pipeline: 'integrated-candidate',
-    source: 'Sculta canonical scene + weighted LSCM atlas',
-    lighting: 'Lightbaker AO surface patch (aoLift=0.001, aoFalloff=0, aoValidity=surface)',
-    compositor: 'offline composite-atlas procedural/radial/decals; 2048 master',
-  },
-};
+manifest.bake = candidateManifestBake(baseManifest.bake ?? {});
 manifest.experiment = {
   name: 'integrated-candidate',
   isolated: true,

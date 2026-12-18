@@ -1,6 +1,6 @@
 {
  "source": {
-  "description": "Production day/night rigs, flat material albedo definitions and bake pass settings extracted from export-neutral.py output (production desk.blend at 48f0f31). Geometry omitted; used as reference metadata for the Blender-free experiment."
+  "description": "Production day/night rigs, flat material albedo definitions and bake pass settings extracted from export-neutral.py output (production desk.blend at 385c08a). Geometry omitted; used as reference metadata for the Blender-free experiment."
  },
  "materials": {
   "alu": {

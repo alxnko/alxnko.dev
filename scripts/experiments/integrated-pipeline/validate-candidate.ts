@@ -8,6 +8,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { errorStats, type Rgb } from '../lightbaker-pipeline/lib.ts';
+import {
+  compositorChecksErrors, compositorProceduralErrors, glbGeometryStats,
+  neutralContractErrors, uvPackContractErrors,
+} from './contracts';
 
 const flags: Record<string, string> = {};
 {
@@ -70,18 +74,21 @@ checks.glbAtlasUvNodes = atlasNodes.every((n) => {
   return !!p && p.attributes.TEXCOORD_0 !== undefined;
 });
 checks.trisCap = (manifest.stats?.tris ?? Infinity) <= 40000;
+const glbStats = glbGeometryStats(gltf);
+checks.manifestStatsMatchGlb = glbStats.tris === manifest.stats?.tris && glbStats.verts === manifest.stats?.verts &&
+  manifest.stats?.bytes?.[files.glb] === glbRaw.byteLength;
 
 // UV atlas report + neutral summary.
 const uvReport = JSON.parse(readFileSync(resolve(flags['uv-report']!), 'utf8'));
 const neutral = JSON.parse(readFileSync(resolve(flags.neutral!), 'utf8'));
-checks.uvPackChecks = Object.values(uvReport.checks ?? {}).every(Boolean) && uvReport.geometry.degenerateUvTriangles <= 10;
-checks.neutralGeometry = neutral.nodes.filter((n: any) => n.receiver).length === 10 && neutral.nodes.length === 21;
+checks.uvPackChecks = uvPackContractErrors(uvReport).length === 0;
+checks.neutralGeometry = neutralContractErrors(neutral).length === 0;
 
 // Compositor report checks and production-vs-candidate atlas/poster comparison.
 const compReportPath = join(compositeDir, 'compositor-report.json');
 const compReport = existsSync(compReportPath) ? JSON.parse(readFileSync(compReportPath, 'utf8')) : null;
-checks.compositorChecks = !!compReport && ['day', 'night'].every((rig) => Object.values(compReport.rigs?.[rig]?.checks ?? {}).every(Boolean));
-checks.compositorProcedural = !!compReport?.proceduralMaterials && !!compReport?.radialBlades;
+checks.compositorChecks = !!compReport && compositorChecksErrors(compReport).length === 0;
+checks.compositorProcedural = !!compReport && compositorProceduralErrors(compReport).length === 0;
 
 function decodeRgb(path: string, w: number, h: number): Uint8Array {
   const res = spawnSync('magick', [path, '-resize', `${w}x${h}!`, '-depth', '8', 'rgb:-'], { maxBuffer: 64 * 1024 * 1024 });

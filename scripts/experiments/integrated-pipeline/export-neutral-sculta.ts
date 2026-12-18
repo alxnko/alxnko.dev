@@ -16,6 +16,7 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { Matrix3, Matrix4, Quaternion, Vector3 } from 'three';
 import { partLightmapWeight } from '../../../scene/assembly/visual-metadata';
 import { worldMatrices, type Spec } from '../../../scene/assembly/lib';
+import { isLegcolSourcePart, neutralContractErrors, sourcePartRoom } from './contracts';
 
 const flags: Record<string, string> = {};
 {
@@ -101,7 +102,7 @@ function rawTriangles(nodeName: string) {
         if (uv) entry.uv0.push(r6(uv[vi * 2]!), r6(uv[vi * 2 + 1]!));
       }
       const nrm = faceNormal(entry.positions.slice(entry.positions.length - 9));
-      for (let k = 0; k < 3; k++) entry.normals.push(r6(nrm[0]), r6(nrm[1]), r6(nrm[2]));
+      entry.normals.push(r6(nrm[0]), r6(nrm[1]), r6(nrm[2]));
     }
     out.push(entry);
   }
@@ -120,8 +121,8 @@ function addPrim(map: Map<string, any>, matName: string, tri: number[], meta: Re
     map.set(name, p);
   }
   p.positions.push(...tri.slice(0, 9));
-  p.normals.push(...tri.slice(9, 18));
-  if (tri.length >= 24) p.uv0.push(...tri.slice(18, 24));
+  p.normals.push(...tri.slice(9, 12));
+  if (tri.length >= 18) p.uv0.push(...tri.slice(12, 18));
   p.uvw.push(meta.uvw);
   p.room.push(meta.room);
   p.group.push(meta.group);
@@ -140,12 +141,17 @@ for (const name of RECEIVERS) {
     for (const prim of rawTriangles(part)) {
       const p = prim.positions;
       for (let t = 0; t + 8 < p.length; t += 9) {
-        const tri = [...p.slice(t, t + 9), ...prim.normals.slice(t, t + 9), ...prim.uv0.slice((t / 9) * 6, (t / 9) * 6 + 6)];
-        const legcol = name === 'static' && /^(foot_|lower_)/.test(part) && prim.material === 'steel' ? 1 : 0;
+        const ti = t / 9;
+        const tri = [
+          ...p.slice(t, t + 9),
+          ...prim.normals.slice(ti * 3, ti * 3 + 3),
+          ...prim.uv0.slice(ti * 6, ti * 6 + 6),
+        ];
+        const legcol = isLegcolSourcePart(name, part, prim.material) ? 1 : 0;
         if (legcol) legcolFaces++;
         addPrim(map, prim.material, tri, {
           uvw: prim.uvw,
-          room: name === 'static' ? 1 : 0,
+          room: sourcePartRoom(name, part),
           group: name === 'fan_blades' ? 0.9 : name === 'static' ? 0 : 1,
           legcol,
         });
@@ -208,7 +214,7 @@ for (const name of ['shadow_floor', 'shadow_wall']) {
   for (let t = 0; t < 2; t++) {
     const p9 = prim.positions.slice(t * 9, t * 9 + 9);
     const n = faceNormal(p9);
-    for (let k = 0; k < 3; k++) prim.normals.push(r6(n[0]), r6(n[1]), r6(n[2]));
+    prim.normals.push(r6(n[0]), r6(n[1]), r6(n[2]));
     prim.uvw.push(0.24);
     prim.room.push(1);
     prim.group.push(Number(extras.shadow_decal));
@@ -232,7 +238,7 @@ for (const name of ['shadow_floor', 'shadow_wall']) {
 // Aux emitters/occluders mirrored from the production neutral contract: screens, ring, LEDs.
 function auxNode(name: string, matName: string, positions: number[], uv0: number[] | null, indices: number[], underRig: boolean) {
   const prim: any = {
-    material: matName, positions: [], normals: [], uvw: [], room: [], group: [underRig ? 1 : 0],
+    material: matName, positions: [], normals: [], uvw: [], room: [], group: [],
     triangleCount: indices.length / 3,
   };
   if (uv0) prim.uv0 = [];
@@ -243,10 +249,8 @@ function auxNode(name: string, matName: string, positions: number[], uv0: number
       if (uv0) prim.uv0.push(r6(uv0[vi * 2]!), r6(uv0[vi * 2 + 1]!));
     }
     const n = faceNormal(prim.positions.slice(prim.positions.length - 9));
-    for (let k = 0; k < 3; k++) {
-      prim.normals.push(r6(n[0]), r6(n[1]), r6(n[2]));
-      prim.uvw.push(1); prim.room.push(0);
-    }
+    prim.normals.push(r6(n[0]), r6(n[1]), r6(n[2]));
+    prim.uvw.push(1); prim.room.push(0); prim.group.push(underRig ? 1 : 0);
   }
   nodes.push({
     name, kind: 'aux', receiver: false, casts: true, underRig, movingNoCast: false,
@@ -294,7 +298,8 @@ for (const name of ['ring']) {
     for (const prim of rawTriangles(part)) {
       const p = prim.positions;
       for (let t = 0; t + 8 < p.length; t += 9) {
-        const tri = [...p.slice(t, t + 9), ...prim.normals.slice(t, t + 9)];
+        const ti = t / 9;
+        const tri = [...p.slice(t, t + 9), ...prim.normals.slice(ti * 3, ti * 3 + 3)];
         addPrim(map, 'ring', tri, { uvw: 1, room: 0, group: 1 });
       }
     }
@@ -352,6 +357,10 @@ const payload = {
   rigs: ref.rigs,
   passes: ref.passes,
 };
+{
+  const errors = neutralContractErrors(payload);
+  if (errors.length) throw new Error(`neutral contract invalid: ${errors.join('; ')}`);
+}
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, JSON.stringify(payload, null, 1) + '\n');
 const totalTris = nodes.reduce((s, n) => s + n.primitives.reduce((a: number, p: any) => a + p.triangleCount, 0), 0);

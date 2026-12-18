@@ -10,6 +10,9 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import {
+  assemblyContractErrors, bakeIdentityErrors, isPathContained, parseBakeWarnings,
+} from './contracts';
 
 const flags: Record<string, string> = {};
 {
@@ -29,10 +32,14 @@ const SIZE = Number(flags.size ?? 2048);
 const LB_SRC = process.env.LIGHTBAKER_SRC ?? join(artRoot, 'lightbaker-src');
 const LB_BIN = process.env.LIGHTBAKER_BIN ?? join(artRoot, 'lightbaker-patched/target/release/lightbaker');
 const env = { ...process.env, LIGHTBAKER_SRC: LB_SRC, LIGHTBAKER_BIN: LB_BIN };
+if (!isPathContained(artRoot, workDir)) throw new Error(`refusing work-dir outside artifacts (${artRoot}): ${workDir}`);
+if (!isPathContained(artRoot, runtimeDir)) throw new Error(`refusing runtime-dir outside artifacts (${artRoot}): ${runtimeDir}`);
 mkdirSync(workDir, { recursive: true });
 
 const timings: Record<string, number> = {};
 const bakeMeasure: Record<string, any> = {};
+const bakeWarnings: Record<string, string[]> = {};
+const fileSha256 = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const toolVersions: Record<string, string> = {};
 function recordVersions() {
   const run = (cmd: string[]) => {
@@ -104,6 +111,8 @@ sh(['bun', 'scripts/experiments/integrated-pipeline/unwrap-pack.ts',
   mkdirSync(asmDir, { recursive: true });
   sh(['bun', 'scene/assembly/assemble.ts', '--sculta', join(workDir, 'desk-weighted-uv-raw.glb'),
     '--spec', join(workDir, 'desk.spec.work.json'), '--out-dir', asmDir, '--raw-out', join(asmDir, 'assembled-raw.glb')]);
+  const asmErrors = assemblyContractErrors(JSON.parse(readFileSync(join(asmDir, 'assembly-report.json'), 'utf8')));
+  if (asmErrors.length) throw new Error(`assembly contract failed: ${asmErrors.join('; ')}`);
   const optDir = join(workDir, 'optimized');
   rmSync(optDir, { recursive: true, force: true });
   mkdirSync(optDir, { recursive: true });
@@ -133,8 +142,18 @@ for (const rig of ['day', 'night'] as const) {
     sh(adapterArgs, { log: relative(repoRoot, join(lbDir, 'logs', `adapter-${rig}-${variant}.log`)) });
     const bakeDir = join(lbDir, `baked-${rig}-${variant}`);
     const bakeFile = join(bakeDir, `desk-${rig}${suffix}.lbake`);
+    const manifestPath = join(lbDir, `lb-manifest-${rig}${suffix}.json`);
+    const identityPath = join(lbDir, 'logs', `bake-identity-${rig}-${variant}.json`);
+    const measureLog = join(lbDir, 'logs', `bake-${rig}-${variant}.measure.log`);
     if (SKIP_BAKE) {
       if (!existsSync(bakeFile)) throw new Error(`--skip-bake requested but missing ${bakeFile}`);
+      if (!existsSync(identityPath)) throw new Error(`--skip-bake missing bake identity ${identityPath}; rerun without --skip-bake`);
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+      const identity = JSON.parse(readFileSync(identityPath, 'utf8'));
+      const errors = bakeIdentityErrors(identity, manifest, fileSha256(bakeFile));
+      if (errors.length) {
+        throw new Error(`--skip-bake rejected stale bake ${bakeFile} for ${rig}/${variant}: ${errors.join('; ')}; rerun without --skip-bake`);
+      }
       const savedMeas = join(lbDir, 'logs', `bake-${rig}-${variant}.stdout`);
       if (existsSync(savedMeas)) {
         try {
@@ -144,10 +163,10 @@ for (const rig of ['day', 'night'] as const) {
           if (Number.isFinite(m.seconds)) timings[`bake-${rig}-${variant}`] = Number(m.seconds);
         } catch { /* stale/non-JSON log: leave timing absent */ }
       }
+      if (existsSync(measureLog)) bakeWarnings[`${rig}-${variant}`] = parseBakeWarnings(readFileSync(measureLog, 'utf8'));
       continue;
     }
     mkdirSync(bakeDir, { recursive: true });
-    const measureLog = join(lbDir, 'logs', `bake-${rig}-${variant}.measure.log`);
     const m = sh(['python3', 'scripts/experiments/lightbaker-pipeline/measure.py', measureLog, '--',
       'nice', '-n', '19', 'ionice', '-c', '3', LB_BIN, join(lbDir, sceneFile), '--out', bakeDir]);
     const lines = m.stdout.trim().split('\n').filter(Boolean);
@@ -155,6 +174,13 @@ for (const rig of ['day', 'night'] as const) {
     mkdirSync(join(lbDir, 'logs'), { recursive: true });
     writeFileSync(join(lbDir, 'logs', `bake-${rig}-${variant}.stdout`), m.stdout + m.stderr);
     timings[`bake-${rig}-${variant}`] = m.seconds;
+    if (!existsSync(bakeFile)) throw new Error(`Lightbaker bake missing after success: ${bakeFile}`);
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    writeFileSync(identityPath, JSON.stringify({
+      neutralSha256: manifest.neutralSha256, sceneSha256: manifest.sceneSha256,
+      rig, variant, bakeSha256: fileSha256(bakeFile),
+    }, null, 2) + '\n');
+    if (existsSync(measureLog)) bakeWarnings[`${rig}-${variant}`] = parseBakeWarnings(readFileSync(measureLog, 'utf8'));
   }
   sh(['bun', 'scripts/experiments/lightbaker-pipeline/analyze-passes.ts',
     '--neutral', join(workDir, 'neutral.json'), '--rig', rig,
@@ -190,7 +216,6 @@ for (const rig of ['day', 'night'] as const) {
 }
 // 10. Package isolated runtime tree + manifest.
 {
-  if (!runtimeDir.startsWith(artRoot)) throw new Error(`refusing to clear runtime dir outside artifacts: ${runtimeDir}`);
   rmSync(runtimeDir, { recursive: true, force: true });
   sh(['bun', 'scripts/experiments/integrated-pipeline/package-candidate.ts',
     '--glb', join(workDir, 'optimized/desk.glb'), '--glb-stats', join(workDir, 'optimized/glb-stats.json'),
@@ -222,6 +247,7 @@ const summary = {
   },
   timingsSeconds: timings,
   bakeMeasure,
+  bakeWarnings,
   checks: validation.checks,
   glb: validation.glb,
   uv: validation.uv,

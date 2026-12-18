@@ -2,7 +2,7 @@
   "version": 1,
   "date": "2026-12-18",
   "branch": "exp/integrated-candidate",
-  "base": "origin/main 48f0f31",
+  "base": "origin/main 385c08a",
   "pipeline": "integrated-candidate (Blender-free experimental candidate; no cutover)",
   "toolVersions": {
     "bun": "1.4.5",
@@ -18,110 +18,124 @@
     "lightbakerCommit": "780b4d644c02aeb826255c7354a7cc7ac6ac1759",
     "lightbakerBinarySha256": "41ecd0ceefb6d4758f40fd1890e7e9f001a721142425a46be9cbdb7268bb5113",
     "aoPatchSha256": "8c666df16c7d5763799d71310ecb90024b74a42e1f1f622b157642488486b681",
-    "lightingReferenceSha256": "4a795e2d5f459853859be4b6ca69c3d1d1c375a27e3638ecb06b1de55227cd44"
+    "lightingReferenceSha256": "4a538ef902e9d928998df41d3b6360da5cae7c1d882b68b6a458252601019a78"
   },
   "timingsSeconds": {
-    "scultaEval": 0.82,
-    "bake-day-full": 58.1938,
-    "bake-day-room": 35.3233,
-    "bake-day-wall": 36.0815,
-    "bake-night-full": 74.3163,
-    "bake-night-room": 45.5827,
-    "bake-night-wall": 38.1929,
-    "composite": 49.36,
-    "posters": 8.35,
-    "validate": 0.27
+    "scultaEval": 0.86,
+    "bake-day-full": 61,
+    "bake-day-room": 50.06,
+    "bake-day-wall": 38.1,
+    "bake-night-full": 63.15,
+    "bake-night-room": 48.77,
+    "bake-night-wall": 52.79,
+    "composite": 28.34,
+    "posters": 5.95,
+    "validate": 0.62
   },
   "bakes": {
     "day-full": {
-      "seconds": 58.1938,
-      "peakRssMiB": 3597.23,
+      "seconds": 60.8846,
+      "peakRssMiB": 3546.17,
       "sceneBytes": 873808,
-      "sceneSha256Prefix": "ccb16dfc",
+      "sceneSha256Prefix": "76152fb1",
       "bakeBytes": 5685846,
-      "bakeSha256Prefix": "251113a7",
+      "bakeSha256Prefix": "897a0d27",
       "triangles": 23910,
       "charts": 3303,
       "tiles": 4,
       "atlas": "4096x7728",
       "chartsWithoutTexels": 0,
       "chartsInsideSolids": 380,
-      "warnings": []
+      "warnings": [
+        "warning: vent: 37% of its 4806 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)",
+        "warning: key_tint: 35% of its 3097 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)"
+      ]
     },
     "day-room": {
-      "seconds": 35.3233,
-      "peakRssMiB": 3996.35,
+      "seconds": 49.4304,
+      "peakRssMiB": 3799.1,
       "sceneBytes": 874532,
-      "sceneSha256Prefix": "85b4f896",
+      "sceneSha256Prefix": "528c7e9a",
       "bakeBytes": 4853591,
-      "bakeSha256Prefix": "955e2a2e",
+      "bakeSha256Prefix": "66a95cb2",
       "triangles": 23910,
       "charts": 3303,
       "tiles": 4,
       "atlas": "4096x7728",
       "chartsWithoutTexels": 0,
       "chartsInsideSolids": 42,
-      "warnings": []
+      "warnings": [
+        "warning: vent: 37% of its 3114 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)"
+      ]
     },
     "day-wall": {
-      "seconds": 36.0815,
-      "peakRssMiB": 3559.48,
-      "sceneBytes": 869292,
-      "sceneSha256Prefix": "2c6f0604",
-      "bakeBytes": 4634449,
-      "bakeSha256Prefix": "a32bb07d",
-      "triangles": 23766,
-      "charts": 3267,
+      "seconds": 37.8636,
+      "peakRssMiB": 3719.48,
+      "sceneBytes": 872512,
+      "sceneSha256Prefix": "7cc55c31",
+      "bakeBytes": 4721974,
+      "bakeSha256Prefix": "b90c3b2f",
+      "triangles": 23854,
+      "charts": 3287,
       "tiles": 4,
-      "atlas": "4096x7712",
+      "atlas": "4096x7732",
       "chartsWithoutTexels": 0,
-      "chartsInsideSolids": 41,
-      "warnings": []
+      "chartsInsideSolids": 43,
+      "warnings": [
+        "warning: vent: 37% of its 3114 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)"
+      ]
     },
     "night-full": {
-      "seconds": 74.3163,
-      "peakRssMiB": 3619.2,
+      "seconds": 62.9153,
+      "peakRssMiB": 3753.17,
       "sceneBytes": 874592,
-      "sceneSha256Prefix": "1789ca16",
+      "sceneSha256Prefix": "1b95045a",
       "bakeBytes": 8557429,
-      "bakeSha256Prefix": "8b064706",
+      "bakeSha256Prefix": "bd796545",
       "triangles": 23922,
       "charts": 3303,
       "tiles": 4,
       "atlas": "4096x7728",
       "chartsWithoutTexels": 0,
       "chartsInsideSolids": 380,
-      "warnings": []
+      "warnings": [
+        "warning: vent: 37% of its 4806 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)",
+        "warning: key_tint: 35% of its 3097 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)"
+      ]
     },
     "night-room": {
-      "seconds": 45.5827,
-      "peakRssMiB": 3777.87,
+      "seconds": 48.7167,
+      "peakRssMiB": 3495.73,
       "sceneBytes": 875312,
-      "sceneSha256Prefix": "ab529e10",
+      "sceneSha256Prefix": "f44f7222",
       "bakeBytes": 7797144,
-      "bakeSha256Prefix": "d1fbf8bf",
+      "bakeSha256Prefix": "0d76f501",
       "triangles": 23922,
       "charts": 3303,
       "tiles": 4,
       "atlas": "4096x7728",
       "chartsWithoutTexels": 0,
       "chartsInsideSolids": 42,
-      "warnings": []
+      "warnings": [
+        "warning: vent: 37% of its 3114 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)"
+      ]
     },
     "night-wall": {
-      "seconds": 38.1929,
-      "peakRssMiB": 3483.63,
-      "sceneBytes": 870072,
-      "sceneSha256Prefix": "71766501",
-      "bakeBytes": 7577167,
-      "bakeSha256Prefix": "a0707cb1",
-      "triangles": 23778,
-      "charts": 3267,
+      "seconds": 52.6959,
+      "peakRssMiB": 3615.82,
+      "sceneBytes": 873296,
+      "sceneSha256Prefix": "011bf622",
+      "bakeBytes": 7671165,
+      "bakeSha256Prefix": "fb79ae1a",
+      "triangles": 23866,
+      "charts": 3287,
       "tiles": 4,
-      "atlas": "4096x7712",
+      "atlas": "4096x7732",
       "chartsWithoutTexels": 0,
-      "chartsInsideSolids": 41,
-      "warnings": []
+      "chartsInsideSolids": 43,
+      "warnings": [
+        "warning: vent: 37% of its 3114 texels lie inside solids (hidden or overlapping faces, or faces turned inside out)"
+      ]
     }
   },
   "runtime": {
@@ -130,33 +144,33 @@
       "glb": "desk.84206140.glb",
       "atlas": {
         "day": {
-          "1024": "atlas-day-1024.93d44dc8.webp",
-          "2048": "atlas-day-2048.b7a7466d.webp"
+          "1024": "atlas-day-1024.fc30c72f.webp",
+          "2048": "atlas-day-2048.a5913134.webp"
         },
         "night": {
-          "1024": "atlas-night-1024.0d5f2170.webp",
-          "2048": "atlas-night-2048.3ee823ce.webp"
+          "1024": "atlas-night-1024.6a082fb4.webp",
+          "2048": "atlas-night-2048.870a7f14.webp"
         }
       },
       "poster": {
         "day": {
           "800": {
-            "avif": "poster-day-800.b93e2b0e.avif",
-            "webp": "poster-day-800.e87f0f8c.webp"
+            "avif": "poster-day-800.7bfddc5b.avif",
+            "webp": "poster-day-800.f48a565d.webp"
           },
           "1600": {
-            "avif": "poster-day-1600.9b78fce4.avif",
-            "webp": "poster-day-1600.52c04395.webp"
+            "avif": "poster-day-1600.27f25c6e.avif",
+            "webp": "poster-day-1600.94cf0874.webp"
           }
         },
         "night": {
           "800": {
-            "avif": "poster-night-800.c914731d.avif",
-            "webp": "poster-night-800.456dd684.webp"
+            "avif": "poster-night-800.d71840f2.avif",
+            "webp": "poster-night-800.6c87dba4.webp"
           },
           "1600": {
-            "avif": "poster-night-1600.3495067b.avif",
-            "webp": "poster-night-1600.c7e1d4ad.webp"
+            "avif": "poster-night-1600.134f87b8.avif",
+            "webp": "poster-night-1600.d1f168bd.webp"
           }
         }
       },
@@ -168,19 +182,19 @@
       "glbBytes": 248220,
       "bytes": {
         "desk.84206140.glb": 248220,
-        "atlas-day-2048.b7a7466d.webp": 47632,
-        "atlas-day-1024.93d44dc8.webp": 18936,
-        "atlas-night-2048.3ee823ce.webp": 74216,
-        "atlas-night-1024.0d5f2170.webp": 26648,
-        "poster-day-1600.9b78fce4.avif": 73624,
-        "poster-day-1600.52c04395.webp": 75532,
-        "poster-day-800.b93e2b0e.avif": 42950,
-        "poster-day-800.e87f0f8c.webp": 45162,
-        "poster-night-1600.3495067b.avif": 61617,
-        "poster-night-1600.c7e1d4ad.webp": 58632,
-        "poster-night-800.c914731d.avif": 30526,
-        "poster-night-800.456dd684.webp": 29822,
-        "../og.png": 377696
+        "atlas-day-2048.a5913134.webp": 47180,
+        "atlas-day-1024.fc30c72f.webp": 18376,
+        "atlas-night-2048.870a7f14.webp": 75744,
+        "atlas-night-1024.6a082fb4.webp": 26190,
+        "poster-day-1600.27f25c6e.avif": 70170,
+        "poster-day-1600.94cf0874.webp": 70752,
+        "poster-day-800.7bfddc5b.avif": 40325,
+        "poster-day-800.f48a565d.webp": 42064,
+        "poster-night-1600.134f87b8.avif": 61655,
+        "poster-night-1600.d1f168bd.webp": 58520,
+        "poster-night-800.d71840f2.avif": 29533,
+        "poster-night-800.6c87dba4.webp": 28924,
+        "../og.png": 380128
       },
       "quality": {
         "atlas-day-2048": 82,
@@ -196,10 +210,78 @@
         "poster-night-800-avif": 80,
         "poster-night-800-webp": 84
       }
+    },
+    "bake": {
+      "samples": 16,
+      "size": 4096,
+      "exposure": {
+        "day": 1.1,
+        "night": 3
+      },
+      "fade": {
+        "center": [
+          -0.25,
+          -0.15,
+          0.95
+        ],
+        "axes": [
+          2,
+          1.6,
+          1.3
+        ],
+        "f0": {
+          "day": 0.62,
+          "night": 0.42
+        },
+        "f1": {
+          "day": 1.05,
+          "night": 0.98
+        }
+      },
+      "bg": {
+        "day": "#e9e8e4",
+        "night": "#0a0a0b"
+      },
+      "lightbaker": {
+        "texelsPerMeter": 352,
+        "tileSize": 6,
+        "chartAngleDeg": 66,
+        "padding": 2,
+        "atlasWidth": 4096,
+        "sunSamples": 16,
+        "aoRays": 128,
+        "giRays": 768,
+        "bounces": 3,
+        "giFilter": 2,
+        "aoLift": 0.001,
+        "aoFalloff": 0,
+        "aoValidity": "surface",
+        "atlas": "4096x7728 full/room, 4096x7732 wall (variant-dependent)",
+        "runtimeMaster": 2048,
+        "note": "size/samples mirror Lightbaker atlasWidth/sunSamples; AO rays=128, GI rays=768"
+      },
+      "experiment": {
+        "pipeline": "integrated-candidate",
+        "source": "Sculta canonical scene + weighted LSCM atlas",
+        "lighting": "Lightbaker AO surface patch (aoLift=0.001, aoFalloff=0, aoValidity=surface)",
+        "compositor": "offline composite-atlas procedural/radial/decals; 2048 master; dilation 48 rings at 4096 scale = 24 rings at 2048"
+      }
+    },
+    "experiment": {
+      "name": "integrated-candidate",
+      "isolated": true,
+      "description": "Experimental Blender-free candidate: Sculta geometry + LSCM weighted UV atlas -> patched Lightbaker -> offline compositor -> optimized GLB/WebP/posters/OG. Not a production cutover.",
+      "limitations": [
+        "Lightbaker bakes use flat material transport plus approximate procedural floor/wall/laminate/pad albedo; Cycles edge wear/bevel-pointiness, exact noise, and full Cycles light path are not matched.",
+        "Per-part LSCM unwrap + weighted shelf packing is real UV0 but not production bake.py smart-project/seam unwrap; LSCM charts are not weld-relaxed.",
+        "Candidate runtime GLB uses 9-bit UV quantization (vs production 10-bit) to fit the 250 KiB budget with Sculta UV seams.",
+        "Posters are unlit Three.js approximations of runtime overlays/screens, not Cycles renders."
+      ]
     }
   },
   "uvPack": {
     "parts": 259,
+    "expectedParts": 259,
     "tris": 23038,
     "coverage": 0.40066,
     "degenerateUvTriangles": 5,
@@ -225,6 +307,8 @@
   "compositor": {
     "proceduralMaterials": true,
     "radialBlades": true,
+    "dilateRings": 48,
+    "dilateRingsEffective": 24,
     "rigs": {
       "day": {
         "checks": {
@@ -239,38 +323,39 @@
           "selfLossyFinite": true
         },
         "luminanceCovered": {
-          "n": 1046184,
-          "mean": 0.759183,
+          "n": 1048270,
+          "mean": 0.756418,
           "p05": 0.004488,
           "p50": 0.909505,
-          "p95": 0.92062
+          "p95": 0.915849
         },
-        "coverage": 0.24943,
-        "coverageTexels": 1046184,
+        "coverage": 0.24993,
+        "coverageTexels": 1048270,
         "decalTexels": 50548,
         "missingUv": 0,
         "radialAveragedTexels": 246,
         "decalMask": {
-          "validTexels": 463338,
+          "validTexels": 1344461,
           "maskMismatch": 0,
           "validZeroTexels": 0,
-          "invalidSampleWeight": 33182.452463,
-          "fallbackTexels": 33144,
+          "invalidSampleWeight": 242.322516,
+          "fallbackTexels": 20,
           "validZeroTaps": 0,
           "zeroSamples": 0,
-          "minSampledValue": 0.923111
+          "minSampledValue": 0.513875,
+          "note": "bilinear taps with mask=0 (unwritten zero sentinel) are excluded and valid weights renormalized; all-invalid taps use white (1.0, no darkening) fallback"
         },
         "selfLossy2048": {
-          "mae": 0.001898,
-          "psnrDb": 46.588
+          "mae": 0.00197,
+          "psnrDb": 46.415
         },
         "encoded": {
           "1024": {
-            "bytes": 18936,
+            "bytes": 18376,
             "quality": 78
           },
           "2048": {
-            "bytes": 47632,
+            "bytes": 47180,
             "quality": 82
           }
         },
@@ -289,38 +374,39 @@
           "selfLossyFinite": true
         },
         "luminanceCovered": {
-          "n": 1046184,
-          "mean": 0.101429,
+          "n": 1048270,
+          "mean": 0.100882,
           "p05": 0.003654,
           "p50": 0.039499,
-          "p95": 0.713536
+          "p95": 0.682353
         },
-        "coverage": 0.24943,
-        "coverageTexels": 1046184,
+        "coverage": 0.24993,
+        "coverageTexels": 1048270,
         "decalTexels": 50548,
         "missingUv": 0,
         "radialAveragedTexels": 246,
         "decalMask": {
-          "validTexels": 463338,
+          "validTexels": 1344461,
           "maskMismatch": 0,
           "validZeroTexels": 0,
-          "invalidSampleWeight": 33182.452463,
-          "fallbackTexels": 33144,
+          "invalidSampleWeight": 242.322516,
+          "fallbackTexels": 20,
           "validZeroTaps": 0,
           "zeroSamples": 0,
-          "minSampledValue": 0.938524
+          "minSampledValue": 0.539703,
+          "note": "bilinear taps with mask=0 (unwritten zero sentinel) are excluded and valid weights renormalized; all-invalid taps use white (1.0, no darkening) fallback"
         },
         "selfLossy2048": {
-          "mae": 0.001558,
-          "psnrDb": 50.995
+          "mae": 0.001591,
+          "psnrDb": 50.803
         },
         "encoded": {
           "1024": {
-            "bytes": 26648,
+            "bytes": 26190,
             "quality": 95
           },
           "2048": {
-            "bytes": 74216,
+            "bytes": 75744,
             "quality": 99
           }
         },
@@ -341,6 +427,7 @@
     "glbDeskRigY": true,
     "glbAtlasUvNodes": true,
     "trisCap": true,
+    "manifestStatsMatchGlb": true,
     "uvPackChecks": true,
     "neutralGeometry": true,
     "compositorChecks": true,
@@ -352,71 +439,71 @@
   "posterComparison": {
     "day": {
       "n": 100000,
-      "mae": 0.07152,
-      "rmse": 0.132006,
-      "bias": -0.0333,
-      "p95": 0.291266,
+      "mae": 0.05903,
+      "rmse": 0.117692,
+      "bias": -0.019515,
+      "p95": 0.225165,
       "max": 0.957,
-      "relMae": 0.146263,
-      "lumMae": 0.07303,
-      "lumRmse": 0.135456,
-      "lumBias": -0.029589,
-      "lumP95": 0.291266,
-      "lumRelMae": 0.149353,
-      "corr": 0.930923,
-      "chromaMae": 0.181923
+      "relMae": 0.124322,
+      "lumMae": 0.060535,
+      "lumRmse": 0.121365,
+      "lumBias": -0.015428,
+      "lumP95": 0.225165,
+      "lumRelMae": 0.12749,
+      "corr": 0.940929,
+      "chromaMae": 0.18542
     },
     "night": {
       "n": 100000,
-      "mae": 0.036518,
-      "rmse": 0.095887,
-      "bias": -0.00979,
-      "p95": 0.124991,
-      "max": 0.859427,
-      "relMae": 0.209681,
-      "lumMae": 0.037293,
-      "lumRmse": 0.100194,
-      "lumBias": -0.004361,
-      "lumP95": 0.124991,
-      "lumRelMae": 0.214132,
-      "corr": 0.858302,
-      "chromaMae": 0.308307
+      "mae": 0.035555,
+      "rmse": 0.095628,
+      "bias": -0.008694,
+      "p95": 0.125893,
+      "max": 0.879035,
+      "relMae": 0.205341,
+      "lumMae": 0.03649,
+      "lumRmse": 0.100062,
+      "lumBias": -0.003353,
+      "lumP95": 0.125893,
+      "lumRelMae": 0.210745,
+      "corr": 0.858782,
+      "chromaMae": 0.310328
     }
   },
   "sizes": {
     "day": {
       "atlas2048": {
-        "candidate": 47632,
+        "candidate": 47180,
         "production": 171196
       },
       "atlas1024": {
-        "candidate": 18936,
+        "candidate": 18376,
         "production": 75638
       },
       "poster1600Webp": {
-        "candidate": 75532,
+        "candidate": 70752,
         "production": 74340
       },
       "poster1600Avif": {
-        "candidate": 73624,
+        "candidate": 70170,
         "production": 81631
       }
     },
     "night": {
       "atlas2048": {
-        "candidate": 74216,
+        "candidate": 75744,
         "production": 426264
       },
       "atlas1024": {
-        "candidate": 26648,
+        "candidate": 26190,
         "production": 122844
       },
       "poster1600Webp": {
-        "candidate": 58632,
+        "candidate": 58520,
         "production": 65826
       },
       "poster1600Avif": {
-        "candidate": 61617,
+        "candidate": 61655,
         "production": 71247
       }
     },
@@ -426,16 +513,17 @@
       "ratio": 0.9821
     },
     "og": {
-      "candidate": 377696,
+      "candidate": 380128,
       "production": 679504
     }
   },
   "limitations": [
-    "Per-part LSCM unwrap + weighted shelf pack is real UV0 but not production seam-smart unwrap; 5 degenerate UV triangles remain.",
+    "Per-part LSCM unwrap + weighted shelf pack is real UV0 but not production seam-smart unwrap; 5 degenerate UV triangles remain (exact known count validated).",
     "9-bit runtime UV quantisation used to fit 250 KiB; 10-bit intermediate was 256,988 B (988 B over).",
     "Lightbaker ignores UV0/weighted UVs; runtime atlas layout is bridged per texel through world geometry; AO patch is experiment-local; residual AO bias remains.",
     "Procedural material approximation only (floor brick/wave + wall/laminate/pad noise; no edge wear/bevel cavity/laminate_edge/exact Cycles shaders).",
-    "Posters use unlit Three.js approximations with placeholder canvas screens/overlays; no Cycles reference rebake in this slice.",
+    "Posters use unlit Three.js approximations with placeholder canvas screens/overlays; sky orientation and flat edge-fade keyboard backlights match the runtime material formulas, but no Cycles reference rebake was run in this slice.",
+    "Static lower_* steel columns contribute 56 legcol faces in the candidate neutral (production neutral has 88); the wall bake strips those 56 faces.",
     "No production cutover; public/scene, src/runtime and production defaults untouched."
   ]
 }
