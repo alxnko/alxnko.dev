@@ -6,23 +6,40 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
-    "@remotion/cli": "4.0.527",
-    "@remotion/fonts": "4.0.527",
-    "@remotion/media": "4.0.527",
-    "@remotion/transitions": "4.0.527",
+    "@remotion/cli": "4.0.550",
+    "@remotion/fonts": "4.0.550",
+    "@remotion/media": "4.0.550",
+    "@remotion/transitions": "4.0.550",
     "playwright": "^1.63.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "remotion": "4.0.527"
+    "remotion": "4.0.550"
   },
   "devDependencies": {
-    "@remotion/eslint-config-flat": "4.0.527",
+    "@remotion/eslint-config-flat": "4.0.550",
     "@types/bun": "^1.4.2",
     "@types/react": "19.2.7",
     "@types/web": "0.0.166",
     "eslint": "9.19.0",
     "prettier": "3.8.1",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "ws": "8.23.2",
+    "zod": "4.6.7",
+    "semver": "7.8.6",
+    "@babel/core": {
+      "semver": "6.3.2"
+    },
+    "@babel/helper-compilation-targets": {
+      "semver": "6.3.2"
+    },
+    "@eslint/plugin-kit": "0.3.4",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.13"
+    },
+    "brace-expansion@^5.0.12": "5.1.4",
+    "@isaacs/nonrecursive-glob-match": "1.1.0"
   },
   "scripts": {
     "video": "bash scripts/video.sh",
