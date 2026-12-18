@@ -111,8 +111,8 @@ describe('cat GLB geometry and hierarchy', () => {
       for (const p of vertices(`${part}__geo`)) expect(p.distanceTo(bb.center)).toBeLessThanOrEqual(radius + 1e-6);
       all.min.min(bb.min); all.max.max(bb.max);
     }
-    expect(tris).toBeGreaterThanOrEqual(36);
-    expect(tris).toBeLessThanOrEqual(2000); // low-poly cat budget
+    expect(tris).toBeGreaterThanOrEqual(2000); // smooth figurine redesign, not the old faceted 440
+    expect(tris).toBeLessThanOrEqual(5000);
     expect(all.max.clone().sub(all.min).length()).toBeLessThan(0.5);
   });
 });
