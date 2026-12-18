@@ -27,6 +27,14 @@ export const BLADE_REFS = {
   note: 'radial_average() in scene/bake.py: average light over equal-radius bins per facing; no pass arrays exist in this geometry-only experiment',
 } as const;
 
+export const AXIAL_REFS = {
+  mode: 'axisymmetric-average',
+  nodes: ['cat_head', 'cat_tail'],
+  axis: [0, 0, 1],
+  grid: { dr: 0.003, dz: 0.003, dn: 0.24, nr: 0.24, smooth: 1 },
+  note: 'scene/bake.py::axial_average() averages baked light/AO over rotation-invariant (radius, axial, normal axial/radial) bins for yawing cat head/tail; no static-pose shadow band rotates with the part',
+} as const;
+
 export const DECAL_REFS = {
   strength: 1.0,
   rampWidth: 0.15,
@@ -100,6 +108,81 @@ export function radialAverageLight(
     const s = sums.get(key)!;
     const cnt = cnts.get(key)!;
     for (let c = 0; c < channels; c++) out[i * channels + c] = s[c] / Math.max(cnt, 1);
+  }
+  return out;
+}
+
+/**
+ * Port of scene/bake.py::axial_average: rotation-invariant light/AO for a part rotating
+ * about an axis through `pivot`. Samples are binned by (radius, axial coord, normal axial
+ * component, normal radial component) and averaged over those invariant bins (with a
+ * 4D box smoothing radius), so yawing the part cannot carry a static light/shadow band.
+ */
+export function axialAverageLight(
+  light: Float32Array,
+  channels: number,
+  pos: Float32Array,
+  nrm: Float32Array,
+  sel: Uint8Array,
+  pivot: number[],
+  axis: number[],
+  dr = 0.003,
+  dz = 0.003,
+  dn = 0.24,
+  smooth = 1,
+): Float32Array {
+  const n = sel.length;
+  const out = new Float32Array(light);
+  const ax = axis.slice();
+  const al = Math.hypot(ax[0], ax[1], ax[2]) || 1;
+  ax[0] /= al; ax[1] /= al; ax[2] /= al;
+  const nb = Math.round(2 / dn);
+  const invDn = 1 / dn;
+  const bins = new Map<string, { sums: Float64Array; cnt: number }>();
+  const keys: string[] = new Array(n);
+  const ijk: [number, number, number, number][] = new Array(n);
+  const add = (key: string, bin: [number, number, number, number], i: number) => {
+    let b = bins.get(key);
+    if (!b) { b = { sums: new Float64Array(channels), cnt: 0 }; bins.set(key, b); }
+    b.cnt++;
+    for (let c = 0; c < channels; c++) b.sums[c] += light[i * channels + c];
+  };
+  for (let i = 0; i < n; i++) {
+    if (!sel[i]) continue;
+    const px = pos[i * 3] - pivot[0], py = pos[i * 3 + 1] - pivot[1], pz = pos[i * 3 + 2] - pivot[2];
+    const z = px * ax[0] + py * ax[1] + pz * ax[2];
+    const rx = px - z * ax[0], ry = py - z * ax[1], rz = pz - z * ax[2];
+    const r = Math.hypot(rx, ry, rz);
+    const invR = r > 1e-9 ? 1 / r : 0;
+    const nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz0 = nrm[i * 3 + 2];
+    const nz = nx * ax[0] + ny * ax[1] + nz0 * ax[2];
+    const nr = (nx * rx + ny * ry + nz0 * rz) * invR;
+    // Bake the bin origin into the key's first bin: use quantised radius/axial directly
+    // (bake.py subtracts per-part minima, which only shifts bin indices for smoothing).
+    const ri = Math.floor(r / dr);
+    const zi = Math.floor(z / dz);
+    const nzi = Math.min(nb, Math.max(0, Math.floor((nz + 1) * invDn)));
+    const nri = Math.min(nb, Math.max(0, Math.floor((nr + 1) * invDn)));
+    const key = `${ri},${zi},${nzi},${nri}`;
+    keys[i] = key;
+    ijk[i] = [ri, zi, nzi, nri];
+    add(key, ijk[i], i);
+  }
+  const fetch = (key: string) => bins.get(key);
+  for (let i = 0; i < n; i++) {
+    if (!sel[i]) continue;
+    const [ri, zi, nzi, nri] = ijk[i];
+    const acc = new Float64Array(channels);
+    let cnt = 0;
+    for (let di = -smooth; di <= smooth; di++) for (let dj = -smooth; dj <= smooth; dj++)
+      for (let dk = -smooth; dk <= smooth; dk++) for (let dl = -smooth; dl <= smooth; dl++) {
+        const b = fetch(`${ri + di},${zi + dj},${nzi + dk},${nri + dl}`);
+        if (!b) continue;
+        cnt += b.cnt;
+        for (let c = 0; c < channels; c++) acc[c] += b.sums[c];
+      }
+    if (!cnt) continue;
+    for (let c = 0; c < channels; c++) out[i * channels + c] = acc[c] / cnt;
   }
   return out;
 }
@@ -391,6 +474,10 @@ async function main() {
         rectUv: [+(r.x / layout.width).toFixed(6), +(r.y / layout.height).toFixed(6),
           +(r.w / layout.width).toFixed(6), +(r.h / layout.height).toFixed(6)],
       })),
+    },
+    rotatingCat: {
+      ...AXIAL_REFS,
+      exactGap: 'pass light/pos/normal arrays are not produced by the Sculta geometry stage; axialAverageLight() is ready and tested for the compositor',
     },
     blades: {
       node: 'fan_blades',

@@ -10,11 +10,10 @@ added so a bad frame cannot silently remove the head.
 ## Findings
 
 - The GLB has the authored hierarchy `desk_rig > cat_body > (cat_head, cat_tail)` and
-  `cat_body` / `cat_head` / `cat_tail` are 2,824 triangles total after the smooth-figurine redesign (body 1,650 / head 936 / tail 238). Their node origins match
+  `cat_body` / `cat_head` / `cat_tail` are 3,700 triangles total after the scene-polish v2 redesign (body 2,042 / head 1,440 / tail 218). Their node origins match
   the manifest `bodyOrigin`, `neckPivot` and `tailPivot`; all rest transforms are finite and
-  normalized. Head bounds overlap the body top by ~18.5 mm at rest and by at least ~16.9 mm
-  across every constrained gaze + tilt combination; ears stay at least ~35.4 mm above the
-  body (~36 mm at rest) across that range.
+  normalized. `tests/unit/scene/cat.test.ts` keeps the head attached, the ears above the
+  body and the tail flick attached across the full constrained gaze + tilt range.
 - The head is not culled, clipped or occluded in headless Chromium (SwiftShader):
   diagnostic solid-colour renders show head pixels at rest and through notice/watch/stare,
   meow tilt, rapid pointer/clicks, day/night, RGB on/off, desktop/mobile, normal
@@ -71,23 +70,28 @@ added so a bad frame cannot silently remove the head.
   clock skew, invalid-transform recovery, reduced motion, cameras/orbits/zoom, and WebGL
   context-loss retry.
 
-## Verification
+## Verification (2026-12-18 scene polish v2)
 
-- `bun run test` on merged `origin/main` — 499 tests passed (36 files), including redesigned cat assets.
-- `bun run lint` — 0 errors, 1 pre-existing hint in `src/term/lazy.ts`.
+- `bun run test` — 513 tests passed (37 files), including scene-polish v2 cat counts,
+  shell manifold/outward checks, moving-light metadata, props, Sculta parity and visual metadata.
+- `bun run lint` — 0 errors, 0 warnings, 1 pre-existing hint in `src/term/lazy.ts`.
 - `bun run build` and `bun run budget` — passed; lazy 3D JS 169.4 / 170.0 KB.
-- `bunx playwright test tests/e2e/cat.spec.ts --workers=2` — 16 passed, 1 intentional
-  desktop-only skip (rapid mouse stress on mobile); the desktop rapid-pointer test timed
-  out under two-worker SwiftShader contention and passed on a solo rerun
-  (`--workers=1 --project=desktop -g "rapid pointer"`, 1.0 min). 9 tests × desktop/mobile.
-- `python3 -m py_compile scene/check.py` — syntax OK. Blender 5.3.1 re-import hierarchy
-  assertions ran against the decoded `desk-check.glb` with `PATH=/usr/bin:/bin:$PATH`
-  (rendering stubbed; startup Python path note in `docs/experiments/night-gradients.md`);
-  the full render check was not rerun. Full non-cat e2e suite from the initial branch run
-  was not rerun after this fix commit.
+- `bunx playwright test tests/e2e/cat.spec.ts --workers=1` — 17 passed, 1 intentional
+  desktop rapid-pointer/mobile skip; 9 tests × desktop/mobile on SwiftShader.
+- `SCENE_PROFILE=release bash scene/run.sh` — full build/bake (OptiX RTX 5050, 4096/512,
+  cycles+denoise 378.7 s)/export/optimize/screens/posters/finalize/check/publish passed.
+- `bash scene/sculta/run.sh` — strict eval 265/265 watertight, parity 0 contract issues,
+  artifacts refreshed.
+- Live GPU (NVIDIA RTX 5050 ANGLE OpenGL) in-app screenshots day/night desktop/mobile at
+  rest and stare+meow extreme are in `docs/audit-assets/2026-12-18-scene-polish-v2/`;
+  no missing head/tail, no static shadow band rotates with them, and body/head/tail
+  brightness stays continuous at the seams.
 
 ## Residual risk
 
-- Headless SwiftShader does not certify a live GPU/browser or the user's exact screenshot;
-  run the cat regression suite in the live GPU acceptance pass.
-- Runtime fixes were rebased onto the smooth redesigned cat assets (PR #40); the geometry redesign itself is separate.
+- Headless Chromium in e2e runs on SwiftShader; the separate hardware-GPU screenshot pass
+  above covers the live rendering path but not the user's exact browser/device.
+- Moving-part lighting is axisymmetric about the vertical pivot (exact for yaw); the small
+  runtime head tilt rotates the local baked shading with the body by that tilt angle.
+- Dark cat details are neutral albedo darkened in the same atlas, so under the tint they
+  read as deep tinted shades (not pure black), and `face=smooth` omits them by design.

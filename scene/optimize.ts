@@ -66,9 +66,10 @@ await doc.transform(
   // materials carry no textures: keep TEXCOORD_0 / NORMAL explicitly
   prune({ keepLeaves: true, keepAttributes: true }),
   reorder({ encoder: MeshoptEncoder, target: 'size' }),
-  // 10-bit UVs (4-texel step on the 4096 atlas): keeps the smooth cat + rest of the scene
-  // inside the 250 KiB GLB budget with no visible atlas shift (quantised positions stay 14-bit).
-  quantize({ quantizePosition: 14, quantizeTexcoord: 10, quantizeNormal: 8 }),
+  // 9-bit UVs (8-texel step on the 4096 atlas = <=4 texels at the 2048 runtime atlas, <=2 at
+  // 1024; bake margins are extended): keeps the polished geometry inside the 250 KiB GLB
+  // budget with no visible atlas shift (quantised positions stay 14-bit).
+  quantize({ quantizePosition: 14, quantizeTexcoord: 9, quantizeNormal: 8 }),
 );
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({
   method: EXTMeshoptCompression.EncoderMethod.QUANTIZE,

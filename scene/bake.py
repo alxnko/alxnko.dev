@@ -71,11 +71,17 @@ GRP = {"static": 0.0, "floor": 0.5, "wall": 0.75, "rig": 1.0}
 
 MOVING = ("fan_blades", "cat_head", "cat_tail")   # animated at runtime: must not cast baked shadows
 GRP_BLADES = 0.9
+# Distinct flag-pass group codes for the rotating cat parts (must stay away from the
+# room 0.0, decal 0.5/0.75 and blade 0.9 codes; 0.25 < code < 0.44 keeps them rig objects).
+MOVING_GROUP = {"cat_body": 0.30, "cat_head": 0.32, "cat_tail": 0.34}
+AXIAL_NODES = ("cat_head", "cat_tail")
 
 
 def group_of(o):
     if o.name == "fan_blades":
         return GRP_BLADES
+    if o.name in MOVING_GROUP:
+        return MOVING_GROUP[o.name]
     if o.get("shadow_decal"):
         return float(o["shadow_decal"])
     return GRP["rig"] if under_rig(o) else GRP["static"]
@@ -138,6 +144,71 @@ def radial_average(light, pos, nrm, sel, hub, axis, step=0.0015):
         cnts = np.bincount(key)
         out[idx[0], idx[1], c] = sums[key] / np.maximum(cnts[key], 1)
     return out
+
+
+def axial_average(light, pos, nrm, sel, pivot, axis, dr=0.0030, dz=0.0030, dn=0.24, nr=0.24,
+                  smooth=1, step_n=0.24):
+    """Rotation-invariant light/AO for parts that yaw about a vertical (or arbitrary) axis.
+
+    A baked texel on a rotating part can only depend on quantities unchanged by a rotation
+    about the pivot axis: the axial coordinate, the radial distance from the axis, and the
+    normal's axial/radial components. All scene light, static cast shadows and contact AO
+    baked at the rest pose are averaged over those invariant bins (and lightly smoothed), so
+    no static-pose shadow band can rotate with the head or tail."""
+    idx = np.nonzero(sel)
+    n_sel = int(len(idx[0]))
+    if n_sel == 0:
+        return light, {"texels": 0}
+    axis = np.asarray(axis, dtype=np.float32)
+    axis = axis / np.linalg.norm(axis)
+    pivot = np.asarray(pivot, dtype=np.float32)
+    p = pos[idx] - pivot
+    z = p @ axis
+    radial = p - np.outer(z, axis)
+    r = np.linalg.norm(radial, axis=1)
+    rhat = radial / np.maximum(r, 1e-9)[:, None]
+    n = nrm[idx]
+    nz = n @ axis
+    nr_ = np.sum(n * rhat, axis=1)
+    r0, z0 = float(r.min()), float(z.min())
+    ri = np.floor((r - r0) / dr).astype(np.int64)
+    zi = np.floor((z - z0) / dz).astype(np.int64)
+    nzi = np.clip(np.floor((nz + 1.0) / dn), 0, int(round(2.0 / dn))).astype(np.int64)
+    nri = np.clip(np.floor((nr_ + 1.0) / nr), 0, int(round(2.0 / nr))).astype(np.int64)
+    dims = (int(ri.max()) + 1, int(zi.max()) + 1, int(round(2.0 / dn)) + 1, int(round(2.0 / nr)) + 1)
+    flat = np.ravel_multi_index((ri, zi, nzi, nri), dims)
+    total = int(np.prod(dims))
+    cnt = np.bincount(flat, minlength=total).astype(np.float64).reshape(dims)
+    vals = light[idx]
+    sums = np.stack([np.bincount(flat, weights=vals[:, c], minlength=total).reshape(dims) for c in range(3)], axis=-1)
+
+    def box4(a, rad):
+        out = a.astype(np.float64)
+        for dim_ in range(4):
+            acc = np.zeros_like(out)
+            for k in range(-rad, rad + 1):
+                acc += np.roll(out, k, axis=dim_)
+            out = acc / (2 * rad + 1)
+        return out
+    cnt_s = box4(cnt, smooth)
+    sum_s = box4(sums, smooth)
+    avg = sum_s / np.maximum(cnt_s[..., None], 1e-9)
+    out = light.copy()
+    out[idx] = avg[ri, zi, nzi, nri].astype(light.dtype)
+
+    # measured azimuth spread within invariant bins before/after (relative luminance units)
+    lum_b = 0.2126 * vals[:, 0] + 0.7152 * vals[:, 1] + 0.0722 * vals[:, 2]
+    mean_bin = np.bincount(flat, weights=lum_b, minlength=total) / np.maximum(
+        np.bincount(flat, minlength=total), 1)
+    spread_before = float(np.sqrt(np.mean((lum_b - mean_bin[flat]) ** 2)))
+    vals_a = out[idx]
+    lum_a = 0.2126 * vals_a[:, 0] + 0.7152 * vals_a[:, 1] + 0.0722 * vals_a[:, 2]
+    field = avg[ri, zi, nzi, nri]
+    lum_f = 0.2126 * field[:, 0] + 0.7152 * field[:, 1] + 0.0722 * field[:, 2]
+    spread_after = float(np.sqrt(np.mean((lum_a - lum_f) ** 2)))
+    stats = {"texels": n_sel, "bins": int((cnt > 0).sum()), "spreadBefore": round(spread_before, 5),
+             "spreadAfter": round(spread_after, 8), "mean": round(float(lum_a.mean()), 4)}
+    return out, stats
 
 
 def hide_rig_from_rays():
@@ -232,7 +303,7 @@ def apply_fixed_uvs(o, fixed):
 
 
 CAT_SUBSET = {"cat_body", "cat_head", "cat_tail"}
-CAT_ANGLE = 88.0   # smooth cat: fewer UV seams than 66 deg -> fewer split verts in the GLB budget
+CAT_ANGLE = 89.0   # smooth cat: fewer UV seams -> fewer split verts in the GLB budget
 
 
 def smart_project(subset, angle):
@@ -260,7 +331,7 @@ def unwrap(objs):
     rest = [o for o in objs if o.name not in CAT_SUBSET]
     cats = [o for o in objs if o.name in CAT_SUBSET]
     if rest:
-        smart_project(rest, 66.0)
+        smart_project(rest, 85.0)
     if cats:
         smart_project(cats, CAT_ANGLE)
     ctx = bpy.context
@@ -770,7 +841,7 @@ def main():
     print("[bake] device", dev, "size", SIZE, "samples", SAMPLES)
 
     set_group_attr(objs)
-    rig_objs = [o for o in objs if group_of(o) in (GRP["rig"], GRP_BLADES)]
+    rig_objs = [o for o in objs if group_of(o) in (GRP["rig"], GRP_BLADES, *MOVING_GROUP.values())]
     room_objs = [o for o in objs if group_of(o) == GRP["static"]]
     decals = [o for o in objs if o.get("shadow_decal")]
     # with: everything; room: the rig hidden from rays (the room's own light); wall: the room
@@ -839,6 +910,7 @@ def main():
     wall_zone = is_room & (pos[..., 1] > wd.matrix_world.translation.y - 0.001) & \
         (pos[..., 0] > wx0) & (pos[..., 0] < wx1) & (pos[..., 2] < wz1)
     blades = [o for o in objs if o.name == "fan_blades"]
+    moving_info: dict = {}
     for rig in ("day", "night"):
         lw = np.load(CACHE / f"light-{rig}-with.npy").astype(np.float32)
         lwo = np.load(CACHE / f"light-{rig}-room.npy").astype(np.float32)
@@ -849,6 +921,18 @@ def main():
         lw = lw * (1.0 - AO_K * (1.0 - np.clip(aw, 0, 1)))
         lwo = lwo * (1.0 - AO_K * (1.0 - np.clip(ar, 0, 1)))
         lwall = np.load(CACHE / f"light-{rig}-wall.npy").astype(np.float32) * (1.0 - AO_K * (1.0 - np.clip(ar, 0, 1)))
+        # rotating parts: drop rest-pose direction/static shadows via rotation-invariant averaging
+        for node in AXIAL_NODES:
+            o = bpy.data.objects.get(node)
+            if o is None:
+                continue
+            code = MOVING_GROUP[node]
+            sel = (cov > 0.5) & (np.abs(grp - code) < 0.015)
+            lw, st = axial_average(lw, pos, nrm, sel, np.array(o.matrix_world.translation),
+                                   np.array([0.0, 0.0, 1.0]))
+            moving_info.setdefault(rig, {})[node] = st
+            assert st["texels"] > 500, f"{node} moving-light mask too small: {st}"
+            print(f"[bake] moving light {rig} {node}: {st}")
         light = np.where(is_room[..., None], np.where(wall_zone[..., None], lwall, lwo), lw)
         for b in blades:
             M = b.matrix_world
@@ -868,7 +952,10 @@ def main():
               f"decal min={float(dval[dsel].min()):.3f} texels={int(dsel.sum())}")
     import json
     info = {"windowFade": {r: round(fade_at(WINDOW_CENTER, r), 3) for r in ("day", "night")}, "fade": FADE, "exposure": EXPOSURE,
-            "size": SIZE, "samples": SAMPLES}
+            "size": SIZE, "samples": SAMPLES,
+            "movingLight": {"mode": "axisymmetric-average", "axis": "+Z", "nodes": list(AXIAL_NODES),
+                            "blades": "radial-average", "dr": 0.0030, "dz": 0.0030, "dn": 0.24,
+                            "smooth": 1, "stats": moving_info}}
     (C.WORK / "bake-info.json").write_text(json.dumps(info, indent=1))
     print("[bake] info", info)
 

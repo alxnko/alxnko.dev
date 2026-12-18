@@ -13,6 +13,7 @@ import {
   fadeAt,
   packAtlas,
   partLightmapWeight,
+  axialAverageLight,
   radialAverageLight,
   smoothstep,
   srgb,
@@ -72,6 +73,58 @@ describe('radial fan-blade averaging (scene/bake.py::radial_average port)', () =
     expect(out[0]).toBeCloseTo(2, 6);
     expect(out[1]).toBeCloseTo(2, 6);
     expect(out[2]).toBeCloseTo(5, 6);
+  });
+});
+
+describe('rotating cat part axial averaging (scene/bake.py axial_average port)', () => {
+  it('averages light within rotation-invariant (r, z, normal) bins and leaves other bins/points untouched', () => {
+    const R = 0.03, Z = 0.02;
+    const pos = new Float32Array([
+      R, 0, Z, // 0 deg, outward radial normal -> r bin 3, z bin 0, (nz=0,nr=1)
+      0, R, Z + 0.02, // 90 deg, different axial height (z bin 1) -> separate singleton
+      -R, 0, Z, // 180 deg, outward radial normal (-1,0,0) -> same invariant bin as sample 0
+      0, -R, Z, // unselected sample in the same bin range
+    ]);
+    const nrm = new Float32Array([1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0]);
+    const sel = new Uint8Array([1, 1, 1, 0]);
+    const light = new Float32Array([0.2, 0.2, 0.2, 0.8, 0.8, 0.8, 0.6, 0.6, 0.6, 0.9, 0.9, 0.9]);
+    const out = axialAverageLight(light, 3, pos, nrm, sel, [0, 0, 0], [0, 0, 1], 0.01, 0.03, 0.3, 0);
+    // 0 and 180 deg share every invariant coordinate and average to their common mean
+    expect(out[0]).toBeCloseTo(0.4, 5);
+    expect(out[6]).toBeCloseTo(0.4, 5);
+    // the raised 90 deg sample stays in its own height bin
+    expect(out[3]).toBeCloseTo(0.8, 5);
+    expect(out[9]).toBeCloseTo(0.9, 5); // unselected untouched
+  });
+
+  it('makes lighting identical under yaw rotation and preserves mean of the bin', () => {
+    const n = 12;
+    const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), sel = new Uint8Array(n);
+    const light = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const a = (2 * Math.PI * i) / n;
+      pos.set([0.03 * Math.cos(a), 0.03 * Math.sin(a), 0.01], i * 3);
+      nrm.set([Math.cos(a), Math.sin(a), 0], i * 3);
+      sel[i] = 1;
+      light.set([0.1 + i * 0.05, 0.2 + i * 0.02, 0.3], i * 3);
+    }
+    const out = axialAverageLight(light, 3, pos, nrm, sel, [0, 0, 0], [0, 0, 1], 0.02, 0.02, 0.3, 0);
+    const mean = light.filter((_, i) => i % 3 === 0).reduce((a, b) => a + b, 0) / n;
+    for (let i = 0; i < n; i++) {
+      expect(out[i * 3]).toBeCloseTo(mean, 5);
+      expect(out[i * 3 + 1]).toBeCloseTo((0.2 + 0.02 * (n - 1) / 2), 5);
+    }
+    // yaw the whole part and its normals: same invariant output
+    const rot = (arr: Float32Array) => {
+      const o = new Float32Array(arr);
+      for (let i = 0; i < n; i++) {
+        const x = arr[i * 3], y = arr[i * 3 + 1], c = Math.cos(1.1), s = Math.sin(1.1);
+        o[i * 3] = c * x - s * y; o[i * 3 + 1] = s * x + c * y;
+      }
+      return o;
+    };
+    const out2 = axialAverageLight(light, 3, rot(pos), rot(nrm), sel, [0, 0, 0], [0, 0, 1], 0.02, 0.02, 0.3, 0);
+    for (let i = 0; i < n * 3; i++) expect(out2[i]).toBeCloseTo(out[i], 6);
   });
 });
 
@@ -224,6 +277,10 @@ describe('weighted lightmap atlas allocation prototype', () => {
     }
     expect(meta.atlas.coverage).toBeGreaterThan(0.2);
     expect(meta.atlas.coverage).toBeLessThan(0.6);
+    expect(meta.rotatingCat.mode).toBe('axisymmetric-average');
+    expect(meta.rotatingCat.nodes).toEqual(['cat_head', 'cat_tail']);
+    expect(meta.rotatingCat.axis).toEqual([0, 0, 1]);
+    expect(meta.rotatingCat.grid).toEqual({ dr: 0.003, dz: 0.003, dn: 0.24, nr: 0.24, smooth: 1 });
     expect(meta.blades.axisLocal).toEqual([0, 0, 1]);
     expect(meta.blades.parent).toBe('desk_rig');
     expect(meta.blades.step).toBe(0.0015);

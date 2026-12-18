@@ -1,121 +1,154 @@
-# Cat figurine geometry redesign (2026-12-18)
+# Desk cat figurine v2 + polished props (2026-12-18 scene polish)
 
-The desk cat was rebuilt from faceted low-poly bmesh pieces into a smooth matte desk
-figurine while keeping the recognizable Meowerse silhouette: a chubby loaf on the fan
-top with a larger raised rounded-diamond head, thicker rounded triangular ears, front
-paws draping over the bezel, a tucked hind haunch, and the wrapped forward tail.
+The desk cat was rebuilt again from the first smooth "balloon" pass into a sculpted,
+recognizable matte figurine, and the other visible desk props were brought up to the
+same finish. Lighting for the yawing head and tail is now baked rotation-invariantly so
+rest-pose scene shadows cannot rotate with them.
 
-## Geometry changes
+## Cat geometry (v2)
 
-Production geometry lives in `scene/build.py::build_cat` and shares constants from
-`scene/dims.py::CAT`; the Sculta experiment mirrors it in `scene/sculta/generate.ts`.
+Production geometry lives in `scene/build.py::build_cat`; dimensions remain in
+`scene/dims.py::CAT`. The Sculta experiment mirrors the main forms in
+`scene/sculta/generate.ts`.
 
-| Part | Before | After |
+| Part | v1 smooth figurine | v2 sculpted polish |
 | --- | --- | --- |
-| Body | 8 arc sections × 9-vertex arch, flat bottom, angular dorsal groove, flat cap fans; 3 sphere/6-gon tubes | 22 arc sections × 24-vertex superellipse (p=2.25) shell, closed rounded rump/chest poles, chubby shoulders and soft settled belly following the fan arc |
-| Front paws | 2 × 6-sided faceted tubes with pointed cone tips | 2 × 12-sided Catmull-swept smooth limbs (4 control points, rounded hemispherical wider paw ends), slightly different lengths/y offsets for natural asymmetry |
-| Hind leg | 6-sided faceted tube | 12-sided soft rounded haunch/foot tucked into the flank |
-| Head | 8-sided octagonal diamond + 8-sided face/back rings + nose, faceted | 10 × 18 smooth superellipse loft along the gaze axis (p=1.5 rounded-diamond profile, px=2.2), fuller cheeks, +12% width/height and raised 5 mm while keeping the old neck pivot fixed |
-| Ears | 2 × right-triangle 4-vertex prisms | 2 × 10-sided rounded triangular lofts with thicker embedded bases, slanted outward and hemispherical rounded tips |
-| Face | None | Variant B default: two subtle closed-eyelid relief arcs (6-sided rounded tubes, same material); `--cat-face smooth` omits them for a faceless head |
-| Tail | 6-sided faceted tube with cone tip | 12-sided continuous curved tapered tube (8 controls) with rounded hemispherical tip, wrapped around the hip and forward along the front edge |
-| Shading / material | Flat shading, roughness 0.4, bevel 0, edge wear 0.25 | Smooth shading (75° auto-smooth angle), matte figurine roughness 0.60, 1.2 mm shading bevel, softer edge wear 0.18; still one shared baked-neutral `cat` material (runtime `rgb` tint unchanged) |
+| Body | 1 × 22×24 loaf, 2 plain tube paws, 1 small tube hind leg, 1 tube tail | 17×20 superellipse loaf with waist/shoulder shaping (22 closed shells): 2 bent 5-control front limbs with wider paws + 3 rounded toe lobes and dark toe-seam grooves each; rounded haunch ellipsoid + tucked hind paw/toes; chest bib ellipsoid + 3 blunt ruff lobes; body volume 670.8 cm³ |
+| Head | 10×18 rounded-diamond loft + 2 relief eye tubes | 10×16 rounded-diamond loft, 2 wider dished rounded-triangular ears with darker inner-ear lining, 2 muzzle pads + chin, dark rounded-triangle nose, dark `w` mouth line, closed sleeping dark lash arcs + same-material upper eyelid ridges (13 closed shells, 107.8 cm³) |
+| Tail | 12-sided tapered sweep, 8 controls | 10-sided fuller 9-control sweep with rounded tip and darker last ~16% tip accent (1 closed shell, 49.9 cm³) |
+| Detail albedo | one neutral material only | build-time neutral-grey `cat_dark` (#3b3b3b), `cat_inner` (#747474), `cat_tip` (#a6a6a6) baked into the same atlas; runtime still has one shared `baked` material per node and the existing `cat` tint multiply |
+| Shading | smooth 75°, bevel 1.2 mm, AO edge wear | smooth 75°, bevel, edge wear; every shell checked closed/manifold/outward individually (not just the merged volume) |
 
-`build_cat` runs `_cat_check()` on every cat mesh and fails the build if any edge is
-open/non-manifold or the signed volume is non-positive (outward normals). Current raw
-shells: `cat_body` 1,650 tris / 833 verts (601.8 cm³), `cat_head` 936 tris / 478 verts
-(108.8 cm³, default sleep face), `cat_tail` 238 tris / 121 verts (34.9 cm³) — **2,824
-tris total** (2,608 with `smooth` face). All production cat meshes are closed shells;
-dry clay renders are in `docs/audit-assets/2026-12-18-cat-redesign/`.
+`_cat_check` now splits the mesh into connected shells and requires each shell to be
+closed, manifold and has positive signed volume, then checks the total. Current raw
+shells: `cat_body` 2,042 tris / 1,065 verts, `cat_head` 1,440 tris / 746 verts,
+`cat_tail` 218 tris / 111 verts — **3,700 tris total** (optimized GLB: body 1,687,
+head 1,155, tail 165 verts; single primitive + `baked` material per node, all sharing
+material index 0).
 
 ### Preserved contract
 
 - Node names `cat_body`, `cat_head`, `cat_tail`; hierarchy
   `desk_rig > cat_body > (cat_head, cat_tail)`.
-- Pivots/extras unchanged: `cat_head` origin at the neck `[-0.44671, 0.24489, 0.27785]`,
-  `cat_tail` origin at the tail base `[-0.58323, 0.15185, 0.2752]`, body origin
-  `[-0.487, 0.197, 0.25]`, `headForward = [0.7154, 0.1045, 0.6908]`, extras
+- Pivots/extras unchanged: `cat_body` origin `[-0.487, 0.197, 0.25]`, `cat_head`
+  neck pivot `[-0.44671, 0.24489, 0.27785]`, `cat_tail` tail-base pivot
+  `[-0.58323, 0.15185, 0.2752]`, `headForward = [0.7154, 0.1045, 0.6908]`,
   `pivot_at=neck|tail_base`, `forward`, `smooth_angle=75`, `bake=true`.
-- One `baked` unlit atlas material role per node, shared neutral albedo, shared runtime
-  `catMat` tint (`manifest.nodes.tint` keeps `cat_body`, `cat_head`, `cat_tail`).
-  Runtime UV0 atlas islands are preserved; no new runtime dependencies or rig.
-- Head AABB grows from the old 61 mm height to ~71 mm including ears, with head top at
-  world Y ≈ 1.039 m (raised >5 mm). Body/head/tail world AABBs (glTF Y-up):
-  body `[-0.600, 0.884, 0.229]..[-0.427, 0.993, 0.337]`,
-  head `[-0.479, 0.968, 0.245]..[-0.417, 1.039, 0.308]`,
-  tail `[-0.595, 0.868, 0.267]..[-0.505, 0.949, 0.334]`.
+- One runtime `baked`/unlit material role per cat node with the shared neutral atlas
+  albedo and the shared `catMat` tint; `manifest.nodes.tint.nodes` still includes the
+  three cat nodes. Dark inner ear/nose/eyes/mouth/tip are neutral albedo darkening in
+  the atlas, not extra runtime materials or draws.
+- World AABBs (glTF Y-up): body `[-0.5994, 0.8836, 0.2283]..[-0.4257, 0.9935, 0.3388]`,
+  head `[-0.4781, 0.9673, 0.2460]..[-0.4172, 1.0393, 0.3078]`,
+  tail `[-0.5990, 0.8626, 0.2660]..[-0.5045, 0.9559, 0.3389]`.
 
-## Face variants
+## Moving-part lighting bake
 
-Review preference was variant B: subtle closed sleeping eyes rather than a faceless
-head (A) or interactive/open eyes requiring material/rig complexity. Variant B is the
-default. Both variants use the same neutral tinted material and geometry-only relief:
+`scene/bake.py` still excludes moving parts from casting (`moving_no_cast()`), but
+that alone left the baked rest-pose light/contact AO sitting on `cat_head` and
+`cat_tail`, so a static dark band rotated with them. The fix is an explicit
+rotation-invariant bake:
 
-- `blender -b --factory-startup -P scene/build.py -- --out <blend> --cat-face smooth`
-  builds the faceless variant.
-- `CAT_FACE=smooth bun scene/sculta/generate.ts` regenerates the Sculta experiment
-  without eye arcs (default is `sleep`).
+- Distinct flag-pass group codes identify `cat_body` (0.30), `cat_head` (0.32),
+  `cat_tail` (0.34) and `fan_blades` (0.90), away from room (0) and decal (0.5/0.75).
+- After the AO-composited light map is loaded per rig, `axial_average()` replaces each
+  `cat_head` / `cat_tail` texel with the mean light/AO of all texels in the same
+  rotation-invariant bin: radial distance from the node's vertical pivot axis, axial
+  height, normal axial component and normal radial component (`dr=dz=0.003 m`,
+  `dn=nr=0.24`, 4D box smoothing radius 1). Yawing the part about the pivot therefore
+  maps every texel into the same invariant field; no rest-pose azimuthal shadow can
+  rotate with it. Local shape/crease variation and bottom contact remain through the
+  radial/axial/normal dimensions and are averaged across angle only.
+- `fan_blades` keeps the existing `radial_average()` around the fan hub (0.0015 m
+  radius/facing bins).
+- `bake-info.json` and `manifest.bake.movingLight` record the mode, axis, nodes,
+  grid, and per-rig texel/bin counts plus before/after within-bin luminance spread.
+  Release run (4096 atlas): day head spread `0.23592 → 3e-8`, tail `0.05653 → 2e-8`;
+  night head `0.05761 → 1e-8`, tail `0.01726 → 0`. `bake.py` asserts non-empty masks and
+  zero post-average spread.
+- Unit guards: `tests/unit/scene/cat-figurine.test.ts` checks the manifest metadata;
+  `scene/assembly/visual-metadata.ts::axialAverageLight` is a tested port with a
+  synthetic yaw-invariance test in `tests/unit/scene/visual-metadata.test.ts`.
 
-Comparison renders: `docs/audit-assets/2026-12-18-cat-redesign/face-variants.jpg`
-(rows: front and 3/4; left: sleep default, right: smooth) and `face-sleep.jpg` /
-`face-smooth.jpg`.
+## Props polish
 
-## Production pipeline and budgets
+- **Headphones**: wide swept rounded headband with plush underside pad; slider
+  sleeves, metal slider strips, hinge blocks/pins and C-shaped yokes with pivot bosses;
+  layered oval cups (rounded bowl shell, outer plate, concentric medallion, trim ring);
+  thick oval-ring cushions with inner baffles. 2,920 tris vs the old 1,392-tri smooth
+  blob; 24-segment smooth silhouettes.
+- **Gamepad**: same DS4-style body, now 3,050 tris with smoother sticks/caps, welled
+  D-pad with centre hub, 14-segment face buttons with index dots, 20-segment wells,
+  bevelled shoulders and light bar; small over-beveled parts were simplified to free
+  budget.
+- **Mouse**: 22×8 smooth hemi shell, 20-segment base seam ring, smooth 20-segment
+  scroll wheel with rubber tread ring, slim DPI pill.
+- **Fan**: 48-segment housing/bezel, rolled rear lip, finely segmented front grille
+  rings and spokes, smooth hub cap/disc/button, rounded-profile U bracket and chamfered
+  rounded base plate; 4×4 cambered/twisted 5-blade rotor (replacing flat 3×2 sheets)
+  still radial-averaged at bake.
+- **Monitor/stand**: rounded chamfered stand base; smooth panel/back-housing bevels
+  and ring kept; **laptop/laptop stand**: 20-segment hinge, smoother stand tubes/bolts,
+  silicone pads/feet preserved; **keyboard**: chamfered case/rim/knobs kept, keycaps
+  remain the tapered tilted 8-corner sculpted caps (their sub-millimetre inner dish
+  ring was dropped to make GLB room for the richer cat/props); **desk/paddle/server/
+  slides** were already smooth bevelled forms and keep their materials/details.
 
-Regenerated with the full release profile (`SCENE_PROFILE=release bash scene/run.sh`,
-OptiX Cycles 4096 / 512 samples, day + night atlases, posters, `og.png`, check/publish).
-To fit the new smooth vertex count inside the existing 250 KiB GLB cap without relaxing
-budgets, `scene/optimize.ts` now quantizes UVs to 10 bits (positions remain 14 bits;
-max UV step 4 texels on the 4096 master), and `scene/bake.py` smart-projects the smooth
-cat at 88° instead of 66° to reduce UV seam vertex splits. Existing meshopt/unlit roles
-and draw-call count are unchanged.
+## Production pipeline and budgets (release profile)
 
-| Asset / stat | Before | After |
+`SCENE_PROFILE=release bash scene/run.sh` (OptiX Cycles 4096/512, OIDN CUDA, day/night
+atlases, posters, `og.png`, check/publish) passes. Budget changes needed to fit the
+richer geometry with no visible atlas shift: `scene/bake.py` raises rest smart-project
+angle 66° → 85° and cat angle 88° → 89° (fewer UV seam splits) and `scene/optimize.ts`
+quantises UVs to 9 bits (max ~4 texels at the 2048 runtime atlas, ~2 at 1024, with
+extended bake margins); positions remain 14-bit.
+
+| Asset / stat | v1 smooth (2026-12-18 redesign) | v2 scene polish (release) |
 | --- | ---: | ---: |
-| `desk.<hash>.glb` bytes (budget 256,000) | 249,032 | 252,740 |
-| Total unique-mesh tris (budget 40,000) | 26,776 | 29,160 |
-| Total verts | 27,654 | 29,186 |
-| Cat tris (body / head / tail) | 440 (294 / 64 / 82) | 2,824 (1,650 / 936 / 238) |
-| Atlas day 2048 / 1024 WebP | 163,362 / 72,012 | 171,196 / 75,638 |
-| Atlas night 2048 / 1024 WebP | 356,824 / 115,862 | 426,264 / 122,844 |
-| Poster day 1600 / 800 AVIF | 84,273 / 41,911 | 81,631 / 43,382 |
-| Poster night 1600 / 800 AVIF | 72,364 / 34,812 | 71,247 / 34,001 |
-| `og.png` | 681,114 | 679,504 |
+| `desk.<hash>.glb` bytes (budget 256,000) | 252,740 | 252,916 |
+| Total unique-mesh tris (budget 40,000) | 29,160 | 30,534 |
+| Total verts | 29,186 | 29,965 |
+| Cat tris (body / head / tail) | 2,824 (1,650 / 936 / 238) | 3,700 (2,042 / 1,440 / 218) |
+| Cat optimized verts (body / head / tail) | 1,133 / 711 / 193 | 1,687 / 1,155 / 165 |
+| Atlas day 2048 / 1024 WebP | 171,196 / 75,638 | 183,492 / 79,854 |
+| Atlas night 2048 / 1024 WebP | 426,264 / 122,844 | 432,710 / 121,860 |
+| Poster day 1600 / 800 AVIF | 81,631 / 43,382 | 83,289 / 44,055 |
+| Poster night 1600 / 800 AVIF | 71,247 / 34,001 | 72,354 / 34,501 |
+| `og.png` | 679,504 | 685,584 |
 
 ## Sculta experiment
 
-`scene/sculta/generate.ts` now emits smooth cat geometry matching the new pose:
-7 overlapping oriented ellipsoid loaf lobes + hind haunch, 12-sided swept/tube front
-paws with rounded end caps, lofted rounded-diamond head with optional eye arcs, rounded
-triangular ear lofts, and a 12-sided tapered tail sweep with rounded tip. Part names,
-counts (265 parts / 261 mapped), node mapping, hierarchy, extras and runtime UV proxies
-are preserved. `bash scene/sculta/run.sh` regenerated all committed artifacts and
-`scene/assembly/desk.spec.json`; strict Sculta eval is watertight 265/265 and parity has
-0 contract issues with max world AABB delta 3.80 mm (`cat_body` ellipsoid approximation;
-head 0.77 mm, tail 0.95 mm). Sculta cat tris: body 1,998, head 1,196, tail 376 (within
-the 2,500–5,000 experiment target; see `docs/experiments/sculta-parity.md`).
+`scene/sculta/generate.ts` keeps all 265 source parts and 261 mapped parts; the cat
+tail and fan-blade definitions were updated to the fuller tail controls and 4×4
+cambered blade grid. `bash scene/sculta/run.sh` regenerates committed artifacts +
+`scene/assembly/desk.spec.json`; strict eval remains 265/265 watertight and parity has
+0 contract issues; max world-AABB delta 2.4 mm (`cat_body` lobe approximation), tail
+2.2 mm, head 0.37 mm, `desk_baked` 0.37 mm, `static` 1.02 mm. Cat head/body remain
+Sculta approximations (see `docs/experiments/sculta-parity.md`).
 
 ## Validation
 
-- `bun run test` (includes new `tests/unit/scene/cat-figurine.test.ts` guarding GLB
-  hierarchy/pivots/extras, single-primitive baked material sharing, tint contract,
-  tris, budgets and world AABBs; plus existing scene/Sculta/budget guards).
-- `SCENE_PROFILE=release bash scene/run.sh` — build/bake/export/optimize/screens/posters/
-  finalize/check/publish all passed; `_cat_check` verified closed manifold shells and
-  outward normals.
-- `bash scene/sculta/run.sh` — strict eval 265/265 watertight, parity contract clean,
-  visual-metadata regenerated.
-- `bun run lint` / build/CSP/budget gates (see final commit evidence in PR/worker report).
+- `python3 -m py_compile scene/*.py ...`
+- `SCENE_PROFILE=release bash scene/run.sh` — build/bake/export/optimize/screens/
+  posters/finalize/check/publish pass; OptiX RTX 5050, cycles+denoise 378.7 s (512
+  samples, 4096 atlas), `_cat_check` verifies every shell.
+- `bash scene/sculta/run.sh` — strict eval + parity + metadata regenerated.
+- `bun run test`, `bun run lint`, `bun run build`, `bun run budget`,
+  `bunx playwright test tests/e2e/cat.spec.ts --workers=1`.
+- Visual review: `docs/audit-assets/2026-12-18-scene-polish-v2/` (`compare-clay-cat.jpg`,
+  `compare-clay-props.jpg`, before/after closeups, baked day/night, desktop/mobile
+  in-app rest/extreme shots).
 
-## Limitations / residual review
+## Limitations / notes
 
-- Eyes are same-material geometric relief; they read as subtle eyelid lines under the
-  baked light/AO, not dark separate-material eyes, by design (keeps one neutral tinted
-  cat material and no rig/material split).
-- Head/ears are intentionally larger and rounder than the old faceted mark; the diamond
-  inspiration is a soft superellipse outline rather than hard facets.
-- Sculta remains a geometry/contract experiment approximation (no atlas UV/bake); its
-  cat is smoother but higher-tri than production and uses primitive approximations.
-- Lower-precision UV quantization and cat UV seam reduction were budget tradeoffs; a
-  visual check of the final day/night posters and in-app scene on desktop/mobile is
-  still the acceptance step for any seam/shift concern.
+- Dark features are darkened neutral albedo multiplied by the runtime cat tint, so
+  eyes/nose/mouth/inner ear/tail tip read as deep green/charcoal in the tinted theme
+  (not pure black) and stay dark in `rgb off` (own cat colour).
+- `face="sleep"` is the default detailed face; `--cat-face smooth` omits the nose,
+  mouth, eye/lash and eyelid reliefs (muzzle pads/ears remain) for the faceless variant.
+- Axisymmetric averaging is exact for yaw around the vertical pivot; small runtime
+  head tilt about the gaze axis still rotates the local shading field by that small
+  angle, matching a rigid baked figurine without any static-pose band.
+- Sculta remains a geometry/contract approximation: its cat uses primitive lobes,
+  simple inner-ear/horn forms and no baked atlas; parity deltas are measured in the
+  committed parity report.

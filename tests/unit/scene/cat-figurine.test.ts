@@ -81,14 +81,14 @@ describe('smooth cat figurine production contract', () => {
     const body = meshInfo('cat_body');
     const head = meshInfo('cat_head');
     const tail = meshInfo('cat_tail');
-    expect(body.tris).toBe(1650);
-    expect(head.tris).toBe(936);
-    expect(tail.tris).toBe(238);
+    expect(body.tris).toBe(2042);
+    expect(head.tris).toBe(1440);
+    expect(tail.tris).toBe(218);
     const total = body.tris + head.tris + tail.tris;
-    expect(total).toBe(2824);
-    expect(total).toBeGreaterThanOrEqual(2500);
+    expect(total).toBe(3700);
+    expect(total).toBeGreaterThanOrEqual(3000);
     expect(total).toBeLessThanOrEqual(5000);
-    expect(manifest.stats.tris).toBe(29160);
+    expect(manifest.stats.tris).toBe(30534);
     expect(manifest.stats.tris).toBeLessThanOrEqual(40_000);
     expect(statSync(glbPath).size).toBeLessThanOrEqual(250 * 1024);
   });
@@ -137,16 +137,97 @@ describe('smooth cat figurine production contract', () => {
     };
     // glTF world Y-up: x = fan right, y = up, z = viewer/front.
     const body = bounds('cat_body');
-    near(body.min, [-0.5998, 0.8836, 0.2285]);
-    near(body.max, [-0.4275, 0.9927, 0.3371]);
+    near(body.min, [-0.5994, 0.8836, 0.2283]);
+    near(body.max, [-0.4257, 0.9935, 0.3388]);
     const head = bounds('cat_head');
-    near(head.min, [-0.4791, 0.9679, 0.2449]);
-    near(head.max, [-0.4169, 1.039, 0.3082]);
-    // +12% head width vs the old 0.064 m width and > +5 mm top height vs 1.031 m.
+    near(head.min, [-0.4781, 0.9673, 0.246]);
+    near(head.max, [-0.4172, 1.0393, 0.3078]);
+    // +12% head width vs the old 0.064 m width and raised top height vs 1.031 m.
     expect(head.max[0] - head.min[0]).toBeGreaterThan(0.06);
     expect(head.max[1]).toBeGreaterThan(1.035);
     const tail = bounds('cat_tail');
-    near(tail.min, [-0.5947, 0.8675, 0.2674]);
-    near(tail.max, [-0.5046, 0.9494, 0.3343]);
+    near(tail.min, [-0.599, 0.8626, 0.266]);
+    near(tail.max, [-0.5045, 0.9559, 0.3389]);
+  });
+
+  it('keeps every cat shell closed manifold with outward normals', () => {
+    const expectedShells: Record<string, number> = { cat_body: 22, cat_head: 13, cat_tail: 1 };
+    for (const name of CAT) {
+      const geo = doc.getRoot().listNodes().find((n) => n.getName() === `${name}__geo`)!;
+      const prim = geo.getMesh()!.listPrimitives()[0];
+      const arr = prim.getAttribute('POSITION')!.getArray()!;
+      const idx = prim.getIndices()!.getArray()!;
+      const ids = new Map<string, number>();
+      const vid = new Int32Array(arr.length / 3);
+      const uniq: number[][] = [];
+      for (let i = 0; i < vid.length; i++) {
+        const p = [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]];
+        const k = p.map((v) => Math.round(v * 1e5)).join(',');
+        let id = ids.get(k);
+        if (id === undefined) { id = ids.size; ids.set(k, id); uniq.push(p); }
+        vid[i] = id;
+      }
+      const tris: [number, number, number][] = [];
+      const edgeCount = new Map<string, number>();
+      const edgeTris = new Map<string, number[]>();
+      for (let t = 0; t < idx.length; t += 3) {
+        const tri: [number, number, number] = [vid[idx[t]], vid[idx[t + 1]], vid[idx[t + 2]]];
+        tris.push(tri);
+        for (const [u, v] of [[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]]) {
+          const e = u < v ? `${u},${v}` : `${v},${u}`;
+          edgeCount.set(e, (edgeCount.get(e) ?? 0) + 1);
+          const list = edgeTris.get(e) ?? [];
+          list.push(tris.length - 1);
+          edgeTris.set(e, list);
+        }
+      }
+      expect([...edgeCount.values()].filter((n) => n !== 2), `${name} open/non-manifold edges`).toEqual([]);
+      // connected components over shared edges, each closed and outward (positive signed volume)
+      const seen = new Uint8Array(tris.length);
+      const volumes: number[] = [];
+      for (let start = 0; start < tris.length; start++) {
+        if (seen[start]) continue;
+        const stack = [start];
+        seen[start] = 1;
+        let vol = 0;
+        while (stack.length) {
+          const ti = stack.pop()!;
+          const [a, b, c] = tris[ti];
+          const [va, vb, vc] = [uniq[a], uniq[b], uniq[c]];
+          vol += (va[0] * (vb[1] * vc[2] - vb[2] * vc[1])
+                + va[1] * (vb[2] * vc[0] - vb[0] * vc[2])
+                + va[2] * (vb[0] * vc[1] - vb[1] * vc[0])) / 6;
+          const [a0, b0, c0] = [tris[ti][0], tris[ti][1], tris[ti][2]];
+          for (const [u, v] of [[a0, b0], [b0, c0], [c0, a0]]) {
+            const e = u < v ? `${u},${v}` : `${v},${u}`;
+            for (const nb of edgeTris.get(e) ?? []) {
+              if (!seen[nb]) { seen[nb] = 1; stack.push(nb); }
+            }
+          }
+        }
+        volumes.push(vol);
+      }
+      expect(volumes.length, `${name} shells`).toBe(expectedShells[name]);
+      expect(Math.min(...volumes), `${name} min shell volume`).toBeGreaterThan(0);
+    }
+  });
+
+  it('bakes yawing cat head/tail light and AO with the rotation-invariant axial average', () => {
+    const ml = (manifest.bake as any).movingLight;
+    expect(ml.mode).toBe('axisymmetric-average');
+    expect(ml.axis).toBe('+Z');
+    expect(ml.nodes).toEqual(['cat_head', 'cat_tail']);
+    expect(ml.blades).toBe('radial-average');
+    expect(ml.dr).toBe(0.003);
+    expect(ml.dz).toBe(0.003);
+    for (const rig of ['day', 'night'] as const) {
+      for (const node of ml.nodes as string[]) {
+        const st = ml.stats[rig][node];
+        expect(st.texels, `${rig}/${node} texels`).toBeGreaterThan(1000);
+        expect(st.bins, `${rig}/${node} bins`).toBeGreaterThan(200);
+        expect(st.spreadBefore, `${rig}/${node} rest-pose spread`).toBeGreaterThan(0.005);
+        expect(st.spreadAfter, `${rig}/${node} rotation-invariant residual`).toBeLessThan(1e-4);
+      }
+    }
   });
 });
