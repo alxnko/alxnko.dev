@@ -25,12 +25,17 @@ export function slimPreloadHelper() {
         return "export const __vitePreload = (baseModule) => Promise.resolve().then(baseModule);";
       }
     },
-    generateBundle(_options, bundle) {
-      try {
-        assertNoPreloadDeps(bundle);
-      } catch (error) {
-        this.error(error instanceof Error ? error.message : String(error));
-      }
+    // Must run after Vite's own generateBundle post plugin injects __vite__mapDeps
+    // for dependency-bearing dynamic imports (enforce: "pre" still gives resolveId/load priority).
+    generateBundle: {
+      order: "post",
+      handler(_options, bundle) {
+        try {
+          assertNoPreloadDeps(bundle);
+        } catch (error) {
+          this.error(error instanceof Error ? error.message : String(error));
+        }
+      },
     },
   };
 }
