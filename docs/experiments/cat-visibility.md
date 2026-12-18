@@ -10,7 +10,7 @@ added so a bad frame cannot silently remove the head.
 ## Findings
 
 - The GLB has the authored hierarchy `desk_rig > cat_body > (cat_head, cat_tail)` and
-  `cat_body` / `cat_head` / `cat_tail` are 294 / 64 / 82 triangles. Their node origins match
+  `cat_body` / `cat_head` / `cat_tail` are 2,824 triangles total after the smooth-figurine redesign (body 1,650 / head 936 / tail 238). Their node origins match
   the manifest `bodyOrigin`, `neckPivot` and `tailPivot`; all rest transforms are finite and
   normalized. Head bounds overlap the body top by ~18.5 mm at rest and by at least ~16.9 mm
   across every constrained gaze + tilt combination; ears stay at least ~35.4 mm above the
@@ -73,7 +73,7 @@ added so a bad frame cannot silently remove the head.
 
 ## Verification
 
-- `bunx vitest run` — 495 tests passed (35 files).
+- `bun run test` on merged `origin/main` — 499 tests passed (36 files), including redesigned cat assets.
 - `bun run lint` — 0 errors, 1 pre-existing hint in `src/term/lazy.ts`.
 - `bun run build` and `bun run budget` — passed; lazy 3D JS 169.4 / 170.0 KB.
 - `bunx playwright test tests/e2e/cat.spec.ts --workers=2` — 16 passed, 1 intentional
@@ -90,4 +90,4 @@ added so a bad frame cannot silently remove the head.
 
 - Headless SwiftShader does not certify a live GPU/browser or the user's exact screenshot;
   run the cat regression suite in the live GPU acceptance pass.
-- Cat geometry/assets were intentionally not redesigned in this branch.
+- Runtime fixes were rebased onto the smooth redesigned cat assets (PR #40); the geometry redesign itself is separate.
