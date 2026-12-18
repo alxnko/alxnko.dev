@@ -86,7 +86,7 @@ describe('production UV quantisation fidelity', () => {
 
   it('keeps raw UV area and bounds quantisation collapse within the 16-bit budget', () => {
     const uv = manifest.stats.uv.nodes;
-    // Every key node keeps raw UV area within +-0.2% (16-bit measured 99.857-100.078%;
+    // Every key node keeps raw UV area within +-0.2% (16-bit measured 99.852-100.078%;
     // 10-bit lost 15-26% on kbd_accent/paddle_glyphs and 3.6% on fan_blades).
     for (const name of KEY_NODES) {
       const n = uv[name];
