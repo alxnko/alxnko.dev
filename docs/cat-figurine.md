@@ -121,19 +121,21 @@ path collapsed 15,388/19,876 `desk_baked` and 3,183/4,258 `static` UV triangles;
 10-bit fallback still collapsed 13,640 `desk_baked`, 2,269 `static`, 196/300
 `fan_blades`, 134/176 `kbd_accent` and 108/1,440 `cat_head` and lost 26.5%
 `paddle_glyphs` area. At 16-bit all eight key nodes retain raw UV area within ±0.2%
-and every zero-area quantised triangle comes from a raw degenerate triangle or a raw
-triangle thinner than one grid step (sub-grid sliver); nodes with no raw slivers add
-zero collapse:
+and the added zero-area count is bounded by the raw sub-grid sliver count (a count
+bound, not a triangle-by-triangle identity); nodes with no raw slivers add zero
+collapse:
 `cat_body` 0/2,042 zero (raw 0, slivers 0; area 99.9995%), `cat_head` 0/1,440 (0, 0;
 100.0021%), `cat_tail` 0/218 (0, 0; 99.9975%), `desk_baked` 364/19,876 (raw 180,
 slivers 652; 99.9975%), `static` 4/4,258 (0, 22; 99.9693%), `fan_blades` 32/300
 (0, 62; 100.0787%), `kbd_accent` 0/176 (0, 0; 99.8524%), `paddle_glyphs` 0/204 (0, 0;
 100.0036%). The GLB grows 242,348 → 254,856 B, still under the 256,000 B cap.
 `manifest.stats.uv` records `rawZero`, `rawSlivers`, `rawArea`, `quantZero` and
-`quantArea` per key primitive; `tests/unit/scene/uv-fidelity.test.ts` checks the
-16-bit grid, ±0.2% area error on all eight nodes, and `quantZero <= rawZero +
-rawSlivers` (which fails on the 10-bit baseline and forces zero added collapse where
-there are no sub-grid raw slivers).
+`quantArea` per key primitive. `rawSlivers` is measured against the fixed shipped
+16-bit grid, so lowering `UV_BITS` cannot inflate the allowance.
+`tests/unit/scene/uv-fidelity.test.ts` requires the 16-bit grid, ±0.2% area error on
+all eight nodes, `quantZero <= rawZero + rawSlivers`, and zero added collapse where
+there are no sub-grid raw slivers; the grid/area/count assertions all reject the
+10-bit baseline.
 
 | Asset / stat | v1 smooth (2026-12-18 redesign) | v2 scene polish (release) |
 | --- | ---: | ---: |

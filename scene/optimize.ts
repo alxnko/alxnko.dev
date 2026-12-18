@@ -14,14 +14,17 @@ if (!input || !output) throw new Error('usage: optimize.ts in.glb out.glb [check
 
 
 const LIT = new Set(['screen_laptop', 'screen_monitor', 'fan_display']);
-const UV_BITS = 16;
-const UV_GRID = 1 / (2 ** UV_BITS - 1);
+// Fixed to the shipped 16-bit grid: lowering UV_BITS must not enlarge the raw-sliver
+// allowance and let quantisation collapse triangles silently.
+const SHIPPED_UV_BITS = 16;
+const UV_BITS = SHIPPED_UV_BITS;
+const SLIVER_GRID = 1 / (2 ** SHIPPED_UV_BITS - 1);
 const UV_KEY_NODES = ['cat_body', 'cat_head', 'cat_tail', 'desk_baked', 'static', 'fan_blades', 'kbd_accent', 'paddle_glyphs'];
 
 type UvNodeStats = { tris: number; zero: number; area: number; slivers?: number };
-// Raw slivers are positive-area triangles whose minimum altitude is <= one UV grid step:
-// they can legitimately collapse when vertices snap to the grid, so the fidelity guard
-// bounds quantised collapse by their count instead of a per-node tolerance.
+// Raw slivers are positive-area triangles whose minimum altitude is <= one shipped
+// 16-bit UV grid step: only those can legitimately land on zero area when snapped, so
+// the guard bounds quantised collapse by their count instead of a per-node tolerance.
 function uvStats(doc: Awaited<ReturnType<NodeIO['read']>>, keyNodes: Set<string>, countSlivers = false): Record<string, UvNodeStats> {
   const out: Record<string, UvNodeStats> = {};
   for (const node of doc.getRoot().listNodes()) {
@@ -44,7 +47,7 @@ function uvStats(doc: Awaited<ReturnType<NodeIO['read']>>, keyNodes: Set<string>
         if (ar === 0) zero++;
         else if (countSlivers) {
           const maxEdge = Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - bx, cy - by), Math.hypot(ax - cx, ay - cy));
-          if (maxEdge > 0 && (2 * ar) / maxEdge <= UV_GRID) slivers++;
+          if (maxEdge > 0 && (2 * ar) / maxEdge <= SLIVER_GRID) slivers++;
         }
         area += ar;
         tris++;
