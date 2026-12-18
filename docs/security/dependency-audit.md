@@ -91,7 +91,7 @@ Root:
 - `bun install --frozen-lockfile` — passed (Checked 318 installs across 420 packages, no changes).
 - `bun run tokens:check` — passed.
 - `bun run lint` — passed (Astro check + `tsc --noEmit`: 0 errors, 0 warnings, 1 pre-existing hint).
-- `bun run test` — passed (39 test files, 521 tests).
+- `bun run test` — passed (41 test files, 559 tests, after merging current `origin/main` CI inventory tests).
 - `bun run build` — passed (10 static pages, CSP header generated: 1063 chars, 12 hashes).
 - `bun run budget` — **passed** (all 11 checks); exact initial JS gzip **30,382 B** vs unchanged budget **30,976 B** (594 B headroom). See "Budget / preload-helper fix" above.
 - `bun pm ls` / lock checks — confirmed `astro@7.4.7`, `@astrojs/check@0.9.12`, `typescript@6.0.3`, `vitest@5.1.2`, `happy-dom@21.0.4`, `esbuild@0.28.2`, `three@0.186.0`, `vite@8.3.8`, `rolldown@1.2.19`, `css-what@8.1.0`.
