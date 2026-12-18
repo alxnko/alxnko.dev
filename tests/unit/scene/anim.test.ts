@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { catStep, frameInterval, nextFlickIn, Tween, type CatState } from '../../../src/scene/anim';
+import {
+  CAT_GAZE, CAT_HEAD_MAX, catStep, clampQuat, constrainGaze, damp, finiteVec3, frameDt, frameInterval,
+  nextFlickIn, quatAngle, Tween, unitQuat, type CatState,
+} from '../../../src/scene/anim';
 
 const idle: CatState = { mode: 'idle', since: 0, lastActivity: 0 };
 
@@ -52,8 +55,6 @@ describe('timing helpers', () => {
   });
 });
 
-import { constrainGaze } from '../../../src/scene/anim';
-
 describe('constrainGaze', () => {
   const D = Math.PI / 180;
   const lim = { yaw: 50 * D, up: 12 * D, down: 20 * D };
@@ -74,5 +75,69 @@ describe('constrainGaze', () => {
   it('limits are relative to a tilted rest pose', () => {
     const rest = [0, Math.sin(10 * D), Math.cos(10 * D)] as [number, number, number];
     expect(el(constrainGaze(rest, [0, 1, 0.01], [0, 1, 0], lim))).toBeCloseTo(22, 0);
+  });
+  it('falls back to a finite unit direction for zero or non-finite targets', () => {
+    for (const want of [[0, 0, 0], [NaN, 0, 1], [Infinity, 1, 0]]) {
+      const v = constrainGaze([0, 0, 1], want as [number, number, number], [0, 1, 0], lim);
+      expect(v.every(Number.isFinite)).toBe(true);
+      expect(Math.hypot(...v)).toBeCloseTo(1, 6);
+    }
+  });
+});
+
+describe('cat runtime guards', () => {
+  const q = (angle: number, axis: [number, number, number] = [0, 1, 0]) => {
+    const s = Math.sin(angle / 2), l = Math.hypot(...axis);
+    return { x: (axis[0] / l) * s, y: (axis[1] / l) * s, z: (axis[2] / l) * s, w: Math.cos(angle / 2) };
+  };
+
+  it('clamps frame dt on both sides and rejects non-finite timestamps', () => {
+    expect(frameDt(1100, 1000)).toBeCloseTo(0.1, 6);
+    expect(frameDt(1500, 1000)).toBeCloseTo(0.1, 6); // upper bound
+    expect(frameDt(900, 1000)).toBe(0); // tab restore / clock skew
+    expect(frameDt(NaN, 1000)).toBe(0);
+    expect(frameDt(Infinity, 1000)).toBe(0);
+    expect(frameDt(1016, 1000)).toBeCloseTo(0.016, 6);
+  });
+
+  it('damps independently of frame rate', () => {
+    expect(damp(6, 0)).toBe(0);
+    expect(damp(6, 0.1)).toBeCloseTo(1 - Math.exp(-0.6), 6);
+    expect(1 - damp(6, 0.1)).toBeCloseTo((1 - damp(6, 0.05)) ** 2, 6);
+    expect(damp(6, -0.1)).toBe(0);
+    expect(damp(NaN, 0.1)).toBe(0);
+  });
+
+  it('validates finite vectors and normalized quaternions', () => {
+    expect(finiteVec3({ x: 0, y: 1, z: 2 })).toBe(true);
+    expect(finiteVec3({ x: 0, y: NaN, z: 2 })).toBe(false);
+    expect(unitQuat(q(0.7))).toBe(true);
+    expect(unitQuat({ x: 0, y: 0, z: 0, w: 1 })).toBe(true);
+    expect(unitQuat({ x: 0, y: 0, z: 0, w: 0 })).toBe(false);
+    expect(unitQuat({ x: 0, y: 2, z: 0, w: 0 })).toBe(false);
+    expect(unitQuat({ x: NaN, y: 0, z: 0, w: 1 })).toBe(false);
+  });
+
+  it('clamps combined head rotations to the limit without changing direction', () => {
+    const rest = q(0);
+    const want = q(1.2);
+    const clamped = clampQuat(rest, want, CAT_HEAD_MAX);
+    expect(clamped.every(Number.isFinite)).toBe(true);
+    expect(Math.hypot(...clamped)).toBeCloseTo(1, 6);
+    const cq = { x: clamped[0], y: clamped[1], z: clamped[2], w: clamped[3] };
+    expect(quatAngle(rest, cq)).toBeLessThanOrEqual(CAT_HEAD_MAX + 1e-6);
+    expect(quatAngle(rest, cq)).toBeCloseTo(CAT_HEAD_MAX, 5);
+    // an in-range target is untouched (up to sign), and bad input falls back to rest
+    const inside = q(0.3);
+    const pass = clampQuat(rest, inside, CAT_HEAD_MAX);
+    expect(quatAngle(rest, { x: pass[0], y: pass[1], z: pass[2], w: pass[3] })).toBeCloseTo(0.3, 6);
+    expect(clampQuat(rest, { x: NaN, y: 0, z: 0, w: 1 }, CAT_HEAD_MAX)).toEqual([0, 0, 0, 1]);
+    expect(clampQuat(rest, want, NaN).every(Number.isFinite)).toBe(true);
+  });
+
+  it('keeps gaze limits small enough for the combined limit', () => {
+    expect(CAT_GAZE.yaw).toBeGreaterThan(0);
+    expect(CAT_HEAD_MAX).toBeGreaterThan(CAT_GAZE.yaw);
+    expect(CAT_HEAD_MAX).toBeLessThan(Math.PI / 3);
   });
 });
