@@ -1,7 +1,7 @@
 # Dependency security refresh
 
 Date: 2026-12-19 (+06); final registry/cooldown snapshot: 2026-12-18 20:51 UTC.
-Branch: `chore/deps-security-refresh` (base `origin/main` `220ee7c041bdbe2fdf6955aaf3da5e688a6a576f`).
+Branch: `chore/deps-security-refresh` (merged current `origin/main` `69a080d75eee3b8ebc8b0875a99586cf458ab1e6` before final gates).
 Scope: root site (`package.json`, `bun.lock`, `astro.config.mjs`) and `video/` (`video/package.json`, `video/bun.lock`). No production deploy or CI workflow changes.
 
 ## Root site changes
@@ -21,7 +21,7 @@ Scope: root site (`package.json`, `bun.lock`, `astro.config.mjs`) and `video/` (
 
 The first refresh run failed the unchanged root budget: initial JS gzip was 31,072 B per the initial audit (local recheck on HEAD `1e6f251`: 31,078 B) against the 30,976 B (`30.25 KiB`) budget, 96–102 B over. Baseline `origin/main` was 30,947 B. The increase came from Vite 8.3.7+/8.3.8's generic generated `__vitePreload` helper (~1.7 KB raw / ~700 B gzip: CSS preload handling, nonce lookup, dedupe and `vite:preloadError` event dispatch).
 
-Fix: `astro.config.mjs` adds a small `slim-preload-helper` Vite plugin that overrides Vite's internal `\0vite/preload-helper.js` virtual module with `export const __vitePreload = (baseModule) => Promise.resolve().then(baseModule);`. This site has only two dynamic imports (`src/term/lazy.ts` and `src/scene/index.ts`), both self-contained lazy chunks with no dependency preloads, and nothing listens for `vite:preloadError`; lazy loading behavior and error propagation are preserved. The budget script and its 30.25 KiB limit were not changed. If Vite changes the helper id, the larger helper returns and the budget gate will catch it; if a dynamic import later needs preload dependencies, restore Vite's full helper (noted in `astro.config.mjs`).
+Fix: `astro.config.mjs` adds a small `slim-preload-helper` Vite plugin that overrides Vite's internal `\0vite/preload-helper.js` virtual module with `export const __vitePreload = (baseModule) => Promise.resolve().then(baseModule);`. This site has only two dynamic imports (`src/term/lazy.ts` and `src/scene/index.ts`), both self-contained lazy chunks with no dependency preloads, and nothing listens for `vite:preloadError`; lazy loading behavior and error propagation are preserved. The budget script and its 30.25 KiB limit were not changed. `scripts/preload-guard.mjs` adds a Vite build guard: emitted chunks containing `__vite__mapDeps` (non-empty preload dependencies) fail the build, so a future dependency-bearing dynamic import cannot silently skip preloads/CSS while keeping the budget green. If Vite changes the helper id, the larger helper returns and the budget gate catches it; restore Vite's full helper before adding dependency-bearing dynamic imports.
 
 Final `bun run budget`: all 11 checks pass. Initial JS (gz) is **30,382 B** (27,971 B entry JS + 2,411 B inline scripts), budget 30,976 B, **594 B headroom**. Other budget checks unchanged: CSS 7.5 KB, fonts 55.7 KB, lazy 3D JS 169.4 KB, lazy text JS 3.7 KB, desk.glb 248.9 KB, atlas 1024 112.3 KB, atlas 2048 426.8 KB, poster 800 42.8 KB, poster 1600 80.7 KB, og.png 666.2 KB.
 
@@ -94,6 +94,7 @@ Root:
 - `bun run test` — passed (41 test files, 559 tests, after merging current `origin/main` CI inventory tests).
 - `bun run build` — passed (10 static pages, CSP header generated: 1063 chars, 12 hashes).
 - `bun run budget` — **passed** (all 11 checks); exact initial JS gzip **30,382 B** vs unchanged budget **30,976 B** (594 B headroom). See "Budget / preload-helper fix" above.
+- Targeted Playwright desktop E2E after the preload-helper override — **3 passed**: scene load with zero CSP violations, failed lazy text chunk recovery, and stalled lazy text chunk recovery.
 - `bun pm ls` / lock checks — confirmed `astro@7.4.7`, `@astrojs/check@0.9.12`, `typescript@6.0.3`, `vitest@5.1.2`, `happy-dom@21.0.4`, `esbuild@0.28.2`, `three@0.186.0`, `vite@8.3.8`, `rolldown@1.2.19`, `css-what@8.1.0`.
 - `bun audit` — 0 vulnerabilities (395 packages).
 - OSV `/v1/querybatch` over 419 locked package/version pairs — 0 hits.
@@ -117,4 +118,4 @@ Video:
 2. **Remotion full pipeline unrun:** Remotion 4.0.550 aligned all packages and `bunx remotion versions` is clean. Real still/3-frame render smoke passed with placeholder media, but full capture/render/studio and Blender hook were not run because real footage/GPU/Blender assets are not present in this checkout.
 3. **Override maintenance:** `video/package.json` overrides intentionally cross parent ranges for `@eslint/plugin-kit` (0.2.x -> 0.3.4), `minimatch` (9.x -> 11.0.13), `semver`, `ws`, and `zod`; root pins `css-what`, `vite`, and `rolldown`. `zod@4.6.7` now matches Remotion 4.0.550's exact pin; other pins should be revisited when upstream Astro/SVGO/Remotion releases relax their ranges.
 4. **CI Bun version mismatch (observation only, workflow not touched because another builder owns CI tooling):** `.github/workflows/ci.yml` uses `oven-sh/setup-bun` with `bun-version: 1.4.2`, while local verification used Bun 1.4.5 and root `package.json` has no `packageManager` field. Frozen installs passed under 1.4.5; CI verification under 1.4.2 remains an owner/CI check.
-5. No production deploy, PR, or merge was performed.
+5. No production deploy or merge to main was performed; this branch is prepared for review as a PR.
