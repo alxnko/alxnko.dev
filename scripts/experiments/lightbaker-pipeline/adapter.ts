@@ -6,7 +6,8 @@
 //     --neutral <neutral.json> --rig day|night --out-dir <dir> [--variant full|room]
 //     [--texels-per-meter 352] [--tile-size 6] [--chart-angle 66] [--padding 2]
 //     [--atlas-width 4096] [--indirect-downscale 2] [--sun-samples 16] [--ao-rays 128]
-//     [--ao-reach 0.10] [--ao-strength 0.6] [--sdf-radius 3] [--gi-rays 768]
+//     [--ao-reach 0.10] [--ao-strength 0.6] [--ao-lift <m>] [--ao-falloff <exp>]
+//     [--ao-validity moved|surface] [--sdf-radius 3] [--gi-rays 768]
 //     [--bounces 3] [--gi-reach 8] [--inside-share 0.25] [--gi-filter 2]
 //     [--point-mode emissive-cube|omit] [--area-radiance-scale 1]
 //   bun scripts/experiments/lightbaker-pipeline/adapter.ts cycles \
@@ -258,7 +259,7 @@ if (cmd === 'lb') {
     atlasWidth: Math.round(arg('atlas-width', 'LB_ATLAS_WIDTH', 4096)),
     indirectDownscale: Math.round(arg('indirect-downscale', 'LB_INDIRECT_DOWNSCALE', 2)),
   };
-  const bake = {
+  const bake: Record<string, unknown> = {
     sunSamples: Math.round(arg('sun-samples', 'LB_SUN_SAMPLES', 16)),
     aoRays: Math.round(arg('ao-rays', 'LB_AO_RAYS', 128)),
     aoReach: arg('ao-reach', 'LB_AO_REACH', 0.1),
@@ -272,6 +273,19 @@ if (cmd === 'lb') {
     insideShare: arg('inside-share', 'LB_INSIDE_SHARE', 0.25),
     giFilter: Math.round(arg('gi-filter', 'LB_GI_FILTER', 2)),
   };
+  // Optional AO semantics fields: emitted only when requested so default scenes stay compatible
+  // with the pinned upstream schema (deny_unknown_fields).
+  if (flags['ao-lift'] !== undefined || process.env.LB_AO_LIFT !== undefined) {
+    bake.aoLift = arg('ao-lift', 'LB_AO_LIFT', 0.01);
+  }
+  if (flags['ao-falloff'] !== undefined || process.env.LB_AO_FALLOFF !== undefined) {
+    bake.aoFalloff = arg('ao-falloff', 'LB_AO_FALLOFF', 2);
+  }
+  const aoValidity = flags['ao-validity'] ?? process.env.LB_AO_VALIDITY;
+  if (aoValidity !== undefined) {
+    if (aoValidity !== 'moved' && aoValidity !== 'surface') throw new Error(`unknown ao-validity ${aoValidity}`);
+    bake.aoValidity = aoValidity;
+  }
   const header = {
     sun: { direction: rig.sun.direction, radiusDeg: rig.sun.radiusDeg, irradiance: rig.sun.irradiance },
     sky: rig.sky,

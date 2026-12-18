@@ -307,8 +307,11 @@ Focused tests pass: `tests/unit/lightbaker-pipeline.test.ts` 19/19;
 4. **AO is not at parity.** Lightbaker raw AO is systematically higher (less occluded) than Cycles
    on production floor/wall (floor MAE 0.0576, bias +0.0569). Covered/hidden texels dominate the
    error; ray lift/falloff/inside-solid push also differ. See
-   [`lightbaker-compositor.md`](lightbaker-compositor.md); no calibration is applied. Do not use
-   Lightbaker AO as a Cycles replacement without resolving the occlusion model/layout issue.
+   [`lightbaker-compositor.md`](lightbaker-compositor.md) and the follow-up
+   [`lightbaker-ao-fix.md`](lightbaker-ao-fix.md) (experiment-local AO semantics patch lowers day
+   room floor all-pixel MAE to 0.0076 and wall to 0.0038 at Cycles 1024²; no pin bump or cutover).
+   Do not use Lightbaker AO as a Cycles replacement without resolving the remaining covered bias
+   and layout issue.
 5. **Decal companion is partial.** It implements two-decal floor/wall denominators (wall uses the
    `legcol`-stripped wall bake), per-decal eps/blur, wall `extend_down`, glTF-mapped border ramp,
    elliptic fade, strength and `srgb(pow(1-dark, 1/2.2))`. It does not implement production's

@@ -237,6 +237,41 @@ describe('Lightbaker pipeline helpers', () => {
     }
   });
 
+  it('emits optional AO semantics fields only when requested', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lb-adapter-ao-'));
+    try {
+      const neutralPath = join(dir, 'neutral.json');
+      writeFileSync(neutralPath, JSON.stringify(adapterNeutralFixture()));
+      const adapter = resolve('scripts/experiments/lightbaker-pipeline/adapter.ts');
+      const outDir = join(dir, 'out');
+      const base = [adapter, 'lb', '--neutral', neutralPath, '--rig', 'day', '--out-dir', outDir];
+      let res = spawnSync('bun', base, { encoding: 'utf8' });
+      expect(res.status, res.stderr).toBe(0);
+      let manifest = JSON.parse(readFileSync(join(outDir, 'lb-manifest-day.json'), 'utf8'));
+      let scene = readLbscene(manifest.scene);
+      expect(manifest.settings.bake).not.toHaveProperty('aoLift');
+      expect(manifest.settings.bake).not.toHaveProperty('aoFalloff');
+      expect(manifest.settings.bake).not.toHaveProperty('aoValidity');
+      expect(scene.header.bake).not.toHaveProperty('aoLift');
+
+      res = spawnSync('bun', [...base, '--ao-lift', '0.001', '--ao-falloff', '0', '--ao-validity', 'surface'], { encoding: 'utf8' });
+      expect(res.status, res.stderr).toBe(0);
+      manifest = JSON.parse(readFileSync(join(outDir, 'lb-manifest-day.json'), 'utf8'));
+      scene = readLbscene(manifest.scene);
+      for (const bake of [manifest.settings.bake, scene.header.bake]) {
+        expect(bake.aoLift).toBe(0.001);
+        expect(bake.aoFalloff).toBe(0);
+        expect(bake.aoValidity).toBe('surface');
+      }
+
+      res = spawnSync('bun', [...base, '--ao-validity', 'bad'], { encoding: 'utf8' });
+      expect(res.status).not.toBe(0);
+      expect(res.stderr).toContain('unknown ao-validity');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('selects room/wall decal denominators and flips floor ramp flags for glTF mapping', () => {
     expect(decalDenominator('xz', 0.8, 0.2)).toBe(0.8);
     expect(decalDenominator('xy', 0.8, 0.2)).toBe(0.2);

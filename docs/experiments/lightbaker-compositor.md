@@ -189,6 +189,12 @@ bias into production. Options documented:
 3. **Post-calibration:** rejected as a production fix; it cannot fix covered texels and hides an
    algorithmic mismatch.
 
+Follow-up: [`lightbaker-ao-fix.md`](lightbaker-ao-fix.md) implements an experiment-local
+upstream-compatible patch adding configurable AO lift/falloff/validity, including a `surface`
+validity mode. It cuts the day room floor/wall AO error substantially against Cycles 128/1024, but
+remains an experiment: no upstream pin bump or production cutover, and Cycles AO stays the
+production reference.
+
 Temporary instrumentation sanity: the pinned checkout's `git status --porcelain` is clean at
 `780b4d644c02aeb826255c7354a7cc7ac6ac1759`, and its release binary SHA-256 matched the saved
 original binary (`c582b9fddfb67119767509f5e7f518209ac10dcc0abf69e177906b6ef0a25b3c`). No shared
