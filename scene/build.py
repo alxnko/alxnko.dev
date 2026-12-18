@@ -122,7 +122,6 @@ def build_materials():
     m["gp_bar"] = C.mat("gp_bar", "#2a3140", rough=0.3, edge=0.2, edge_hex="#4a5570", bevel=0.0)
     m["cable"] = C.mat("cable", "#101011", edge=0.0, bevel=0.0)
     m["metal_tip"] = C.mat("metal_tip", C.G["300"], bevel=0.0)
-    # cat: a deeper, slightly desaturated green so the bake shades its facets (not a neon toy)
     m["shadow"] = C.mat("shadow", "#ffffff", rough=1.0, bevel=0.0)
     # pass 9 props: QCY H3S light warm grey matte; slide insole / teeth / eyes / fin
     m["hp"] = C.mat("hp", "#8e8a83", rough=0.6, edge=0.18, edge_hex="#aeaaa3", bevel=0.002)
@@ -132,7 +131,8 @@ def build_materials():
     m["shark_eye"] = C.mat("shark_eye", "#17191e", rough=0.5, bevel=0.0)
     m["shark_fin"] = C.mat("shark_fin", "#d7e59f", rough=0.7, bevel=0.0)   # pale yellow-green, as the head top
     # (its own colour, runtime `rgb off`: tokens scene.cat; baked neutral like the accent caps)
-    m["cat"] = C.mat("cat", TINT_BASE, rough=0.4, edge=0.25, edge_hex=TINT_EDGE, bevel=0.0)
+    # Matte figurine finish; soft edge wear and a small shading bevel.
+    m["cat"] = C.mat("cat", TINT_BASE, rough=0.60, edge=0.18, edge_hex=TINT_EDGE, bevel=0.0012)
     m["server"] = C.mat("server", C.G["850"], edge=0.4, edge_hex=C.G["500"], bevel=0.003)
     m["server_front"] = C.mat("server_front", C.G["800"], edge=0.35, edge_hex=C.G["500"], bevel=0.002)
     m["legend"] = C.mat("legend", C.G["300"], bevel=0.0)
@@ -1332,20 +1332,145 @@ def build_fan(m):
     return blades, ring, disp
 
 
-def build_cat(m):
-    """Faceted low-poly cat in the brand-mark language (diamond head, right-triangle
-    ears, body split down the middle by a spine groove, wedge tail), posed like the
-    owner's plush in the photos: a loaf lying left-right over the fan's round top,
-    chest and front paws at the front edge (paws draping over the bezel), head
-    raised at the laptop end and turned towards the laptop / viewer, tail wrapped
-    round the hip and forward along the front edge.
-    Parts are world-oriented (identity rotation); cat_head pivots at the neck,
-    cat_tail at its base. ~0.17 m rump to chest along the arc.
+def _signed_pow(x, e):
+    return math.copysign(abs(x) ** e, x) if x else 0.0
+
+
+def _superellipse(theta, p):
+    """Point on |x|^p + |y|^p = 1 (p=2 ellipse; p<2 rounded diamond; p>2 fuller loaf)."""
+    return _signed_pow(math.cos(theta), 2.0 / p), _signed_pow(math.sin(theta), 2.0 / p)
+
+
+def _cat_add_loft(bm, rings, xf, pole_start=None, pole_end=None):
+    """Closed loft of equally sized rings, optionally capped by fan poles."""
+    rv = [[bm.verts.new(xf(p)) for p in ring] for ring in rings]
+    n = len(rv[0])
+    for a, b in zip(rv, rv[1:]):
+        for j in range(n):
+            bm.faces.new((a[j], a[(j + 1) % n], b[(j + 1) % n], b[j]))
+    if pole_start is not None:
+        pv = bm.verts.new(xf(pole_start))
+        for j in range(n):
+            bm.faces.new((rv[0][(j + 1) % n], rv[0][j], pv))
+    if pole_end is not None:
+        pv = bm.verts.new(xf(pole_end))
+        for j in range(n):
+            bm.faces.new((rv[-1][j], rv[-1][(j + 1) % n], pv))
+    return rv
+
+
+def _cat_tube(bm, pts, radii, sides, xf, cap_start=True, round_start=False, round_end=True):
+    """Smooth swept tube through local points with elliptical (side, up) radii and
+    hemispherical rounded ends (no sharp tip cone)."""
+    pts = [Vector(p) for p in pts]
+    tang = []
+    for i in range(len(pts)):
+        if i == 0:
+            d = pts[1] - pts[0]
+        elif i == len(pts) - 1:
+            d = pts[-1] - pts[-2]
+        else:
+            d = (pts[i + 1] - pts[i]).normalized() + (pts[i] - pts[i - 1]).normalized()
+        tang.append(d.normalized())
+    frames, prev = [], None
+    for d in tang:
+        if prev is None:
+            ref = Vector((1, 0, 0)) if abs(d.x) < 0.85 else Vector((0, 1, 0))
+            u = (ref - d * ref.dot(d)).normalized()
+        else:
+            u = prev - d * prev.dot(d)
+            u = u.normalized() if u.length > 1e-7 else prev
+        v = d.cross(u).normalized()
+        frames.append((u, v))
+        prev = u
+    desc = []
+    if round_start:
+        r1, r2 = radii[0]
+        rav = 0.5 * (r1 + r2)
+        df, (uf, vf) = tang[0], frames[0]
+        desc.append((pts[0] - df * (rav * 0.88), uf, vf, r1 * 0.475, r2 * 0.475))
+        desc.append((pts[0] - df * (rav * 0.58), uf, vf, r1 * 0.815, r2 * 0.815))
+    for i, p in enumerate(pts):
+        u, v = frames[i]
+        desc.append((p, u, v, radii[i][0], radii[i][1]))
+    r1, r2 = radii[-1]
+    rav = 0.5 * (r1 + r2)
+    dl, (ul, vl) = tang[-1], frames[-1]
+    if round_end:
+        desc.append((pts[-1] + dl * (rav * 0.58), ul, vl, r1 * 0.815, r2 * 0.815))
+        desc.append((pts[-1] + dl * (rav * 0.88), ul, vl, r1 * 0.475, r2 * 0.475))
+    rv = []
+    for c, u, v, r1, r2 in desc:
+        rv.append([bm.verts.new(xf(c + u * (r1 * math.cos(2 * math.pi * k / sides))
+                                  + v * (r2 * math.sin(2 * math.pi * k / sides)))) for k in range(sides)])
+    for a, b in zip(rv, rv[1:]):
+        for k in range(sides):
+            bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
+    if round_start:
+        df, (uf, vf) = tang[0], frames[0]
+        pv = bm.verts.new(xf(pts[0] - df * (0.5 * (radii[0][0] + radii[0][1]))))
+        for k in range(sides):
+            bm.faces.new((rv[0][(k + 1) % sides], rv[0][k], pv))
+    elif cap_start:
+        bm.faces.new(list(reversed(rv[0])))
+    if round_end:
+        pv = bm.verts.new(xf(pts[-1] + dl * rav))
+        for k in range(sides):
+            bm.faces.new((rv[-1][k], rv[-1][(k + 1) % sides], pv))
+    else:
+        bm.faces.new(rv[-1])
+    return rv
+
+
+def _catmull_radii(ctrl_pts, ctrl_radii, samples=2):
+    pts = C.catmull(ctrl_pts, samples)
+    rs = []
+    for i in range(len(ctrl_radii) - 1):
+        for s in range(samples):
+            t = s / samples
+            rs.append((ctrl_radii[i][0] + (ctrl_radii[i + 1][0] - ctrl_radii[i][0]) * t,
+                       ctrl_radii[i][1] + (ctrl_radii[i + 1][1] - ctrl_radii[i][1]) * t))
+    rs.append(ctrl_radii[-1])
+    assert len(pts) == len(rs), (len(pts), len(rs))
+    return pts, rs
+
+
+def _cat_check(ob, label):
+    """Log and guard the cat shells: closed manifold, outward normals, tri count + AABB."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    nonman = sum(1 for e in bm.edges if not e.is_manifold)
+    boundary = sum(1 for e in bm.edges if e.is_boundary)
+    tris = sum(len(f.verts) - 2 for f in bm.faces)
+    vol = bm.calc_volume(signed=True)
+    pts = [v.co.copy() for v in bm.verts]
+    lo = [min(p[i] for p in pts) for i in range(3)]
+    hi = [max(p[i] for p in pts) for i in range(3)]
+    print(f"[cat] {label}: tris={tris} verts={len(bm.verts)} shells_ok={nonman == 0 and boundary == 0} "
+          f"volume={vol * 1e6:.1f}cm3 aabb={[round(x, 4) for x in lo]}..{[round(x, 4) for x in hi]}")
+    assert nonman == 0 and boundary == 0, f"{label}: open/non-manifold edges ({nonman}/{boundary})"
+    assert vol > 0, f"{label}: inward or degenerate normals (signed volume {vol})"
+    bm.free()
+    return tris
+
+
+def build_cat(m, face=None):
+    """Smooth matte figurine cat in the brand-mark language, posed like the owner's plush
+    in the photos: a chubby loaf lying left-right over the fan's round top, rounded chest
+    and front paws at the front edge (paws draping over the bezel), larger rounded diamond
+    head raised at the laptop end and turned towards the laptop / viewer, rounded thicker
+    ears, tail wrapped round the hip and forward along the front edge. Subtle closed
+    sleeping eyes (default, `face="sleep"`) or a smooth faceless head (`face="smooth"`).
+
+    Parts are world-oriented (identity rotation); cat_head pivots at the neck, cat_tail
+    at its base. ~0.20 m rump to chest along the arc, ~2.8k tris total.
     Frame below: fan-local, x = right (towards the laptop), y = back, z = up,
     origin on the housing top; the body follows the housing arc (angle phi from
     the top, + towards the laptop)."""
     F = D.FAN
     Ct = D.CAT
+    face = face or Ct.get("face", "sleep")
+    assert face in ("sleep", "smooth"), f"unknown cat face variant: {face}"
     rt = F["r"] + 0.001                               # housing top radius
     base = Vector((F["x"], F["y"], D.DESK_H + F["center_h"] + rt))
     Rot = C.euler((0, 0, F["yaw"])).to_3x3()
@@ -1362,128 +1487,157 @@ def build_cat(m):
         rr = rt + h - 0.0025
         return Vector((rr * math.sin(a), y + dy, rr * math.cos(a) - rt))
 
-    def tube(bm, pts, radii, n=6, cap0=True, tip=None):
-        """Faceted tube through fan-local points; radii = [(r_side, r_up)] per point."""
-        rings = []
-        prev = None
-        for i, c in enumerate(pts):
-            d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-            ref = Vector((0, 1, 0)) if abs(d.y) < 0.9 else Vector((1, 0, 0))
-            u = (prev if prev is not None else d.cross(ref)).copy()
-            u = (u - d * u.dot(d)).normalized()
-            v = d.cross(u).normalized()
-            prev = u
-            r1, r2 = radii[i]
-            rings.append([bm.verts.new(W(c + u * (r1 * math.cos(2 * math.pi * k / n))
-                                         + v * (r2 * math.sin(2 * math.pi * k / n)))) for k in range(n)])
-        for i in range(len(rings) - 1):
-            for k in range(n):
-                bm.faces.new((rings[i][k], rings[i][(k + 1) % n], rings[i + 1][(k + 1) % n], rings[i + 1][k]))
-        if cap0:
-            bm.faces.new(list(reversed(rings[0])))
-        if tip is not None:
-            tv = bm.verts.new(W(tip))
-            for k in range(n):
-                bm.faces.new((rings[-1][k], rings[-1][(k + 1) % n], tv))
-        else:
-            bm.faces.new(rings[-1])
-        return rings
-
-    # body: 9-vertex loaf sections across the fan depth (belly on the housing, flanks,
-    # a spine groove = the mark's body split down the middle)
-    yo = -0.004
-    bm = bmesh.new()
+    Y0 = -0.004
+    # ---- body: 22 sections x 24 verts, rounded chubby loaf on a curved spine ----
+    bm_body = bmesh.new()
+    sides = 24
+    nsec = 22
+    phi0, phi1 = -63.0, 38.0
+    hc = 0.027
     rings = []
-    for phi, w, t in ((-56, 0.022, 0.030), (-47, 0.035, 0.046), (-35, 0.043, 0.056), (-20, 0.045, 0.058),
-                      (-4, 0.043, 0.055), (11, 0.040, 0.054), (23, 0.035, 0.053), (32, 0.027, 0.044)):
-        sec = [(-0.84 * w, 0.0), (-w, 0.42 * t), (-0.74 * w, 0.84 * t), (-0.16 * w, t), (0.0, t - 0.0045),
-               (0.16 * w, t), (0.74 * w, 0.84 * t), (w, 0.42 * t), (0.84 * w, 0.0)]
-        rings.append([bm.verts.new(W(A(phi, yo + y, h))) for y, h in sec])
-    n = 9
-    for i in range(len(rings) - 1):
-        for j in range(n):
-            bm.faces.new((rings[i][j], rings[i][(j + 1) % n], rings[i + 1][(j + 1) % n], rings[i + 1][j]))
-    rump = bm.verts.new(W(A(-63, yo, 0.016)))
-    chest = bm.verts.new(W(A(38, yo - 0.004, 0.020)))
-    for j in range(n):
-        bm.faces.new((rings[0][(j + 1) % n], rings[0][j], rump))
-        bm.faces.new((rings[-1][j], rings[-1][(j + 1) % n], chest))
-    # front legs: from the chest over the front edge, draping down the bezel, paws at the end
-    # pass 8: every limb starts with an extra root ring deep inside the loaf, so no piece of a
-    # root ring / cap sits just under or through the flank (it baked as a dark speck)
-    for phi in (27.0, 14.0):
-        top = A(phi, -0.026, 0.016)
-        pts = [A(phi, -0.010, 0.022), top, A(phi + 1, -0.042, 0.010), A(phi + 2, -0.049, -0.004),
-               A(phi + 2, -0.051, -0.013)]
-        tube(bm, [Vector(p) for p in pts], [(0.009, 0.010), (0.011, 0.012), (0.0105, 0.010), (0.010, 0.0095),
-                                           (0.0115, 0.010)], n=6, tip=A(phi + 2.5, -0.057, -0.019))
-    # hind leg: faceted haunch on the front flank at the hips, foot tucked in above the tail
-    tube(bm, [A(-38, -0.010, 0.022), A(-37, -0.028, 0.027), A(-31, -0.039, 0.021)],
-         [(0.013, 0.011), (0.016, 0.014), (0.011, 0.009)], n=6, tip=A(-25, -0.044, 0.018))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    body = obj_from_bm("cat_body", bm, m["cat"])
-    C.set_origin(body, W((0.0, 0.0, 0.0)))
-    tag(body, 2.2)
+    for i in range(nsec):
+        u = (i + 0.5) / nsec
+        phi = phi0 + (phi1 - phi0) * u
+        bell = math.sin(math.pi * u) ** 0.55
+        # slightly fuller across the shoulders, deeper/chubbier middle, tapered rounded ends
+        ry = 0.042 * bell * (0.84 + 0.26 * u + 0.06 * math.sin(math.pi * u))
+        rzt = 0.031 * bell * (0.92 + 0.16 * u + 0.08 * math.sin(math.pi * u))
+        rzb = 0.026 * bell * (0.90 + 0.14 * math.sin(math.pi * u))
+        yc = Y0 - 0.0012 * (2.0 * u - 1.0)             # subtle rest shift towards the chest
+        ring = []
+        for j in range(sides):
+            th = 2 * math.pi * j / sides
+            cy, sz = _superellipse(th, 2.25)
+            hh = hc + (rzt if sz >= 0 else rzb) * sz
+            ring.append(A(phi, yc + ry * cy, hh))
+        rings.append(ring)
+    _cat_add_loft(bm_body, rings, W, pole_start=A(phi0, Y0 + 0.0012, hc),
+                  pole_end=A(phi1, Y0 - 0.0012, hc))
 
-    # head: faceted diamond (the mark's head seen along the gaze) + ear prisms, raised at the
-    # laptop end of the loaf and turned towards the laptop / viewer
-    neck = A(21, yo - 0.002, 0.036)
+    # front legs / paws: 12-sided smooth limbs, rounded wider softer paw ends, asymmetric
+    for phi, drop, ybias in ((27.0, 0.0, 0.0), (13.0, -0.0025, -0.0015)):
+        ctrl = [
+            A(phi - 1.5, Y0 + 0.002, 0.036),
+            A(phi + 0.5, Y0 - 0.030, 0.026),
+            A(phi + 1.5, Y0 - 0.050, 0.008),
+            A(phi + 2.2, Y0 - 0.058 + ybias, -0.010 + drop),
+        ]
+        rad = [(0.0110, 0.0100), (0.0122, 0.0112), (0.0100, 0.0090),
+               (0.0118, 0.0102)]
+        pts_, rad_ = _catmull_radii(ctrl, rad, 2)
+        _cat_tube(bm_body, pts_, rad_, 12, W, cap_start=True, round_end=True)
+    # hind leg: soft rounded haunch / tucked foot on the front flank at the hips
+    hctrl = [A(-45.0, Y0 + 0.002, 0.032), A(-38.0, Y0 - 0.020, 0.022),
+             A(-32.0, Y0 - 0.027, 0.012)]
+    hrad = [(0.0090, 0.0080), (0.0120, 0.0110), (0.0100, 0.0090)]
+    hpts, hrads = _catmull_radii(hctrl, hrad, 2)
+    _cat_tube(bm_body, hpts, hrads, 12, W, cap_start=True, round_end=True)
+
+    bmesh.ops.recalc_face_normals(bm_body, faces=bm_body.faces)
+    body = obj_from_bm("cat_body", bm_body, m["cat"])
+    smooth(body, 75.0)
+    tag(body, 2.2)
+    body_tris = _cat_check(body, "cat_body")
+    C.set_origin(body, W((0.0, 0.0, 0.0)))
+
+    # ---- head: smooth rounded diamond, larger + raised, thicker ears, subtle closed eyes ----
+    neck = A(21, Y0 - 0.002, 0.036)
     Hm = (Matrix.Translation(neck) @ C.euler((0, 0, -90.0 + Ct["head_yaw"]))
           @ C.euler((0, -Ct["head_tilt"], 0)))
-    s = Ct["head_w"] / 122.0                       # the mark's head is 122 px wide
-    hc = Vector((0.016, 0.0, 0.024))
-    hw, ht, hb = 61 * s, 52 * s, 45 * s
+    hs = Ct["head_w"] / 0.064                          # 1.12 = +12% apparent head size
+    hc0 = Vector((0.016, 0.0, 0.024))                  # old centre: keeps the neck pivot fixed
+    hc_head = hc0 + Vector((0.0, 0.0, Ct.get("head_lift", 0.005)))
+    hw = 0.5 * Ct["head_w"]
+    ht = (52.0 / 122.0) * Ct["head_w"]
+    ad = 0.021 * hs                                    # half-depth along gaze
+    px_, pyz = 2.2, 1.5
 
-    def WH(p):  # head frame: x = gaze, y = left, z = up
-        return W(Hm @ (hc + Vector(p)))
+    def WH(p):                                         # head frame: x = gaze, y = left, z = up
+        return W(Hm @ (hc_head + Vector(p)))
 
-    bm = bmesh.new()
-    # outline octagon (L, TL, T, TR, R, BR, B, BL) at the widest plane, cheeks bulge a little
-    oct_ = [(0, hw, 0), (-0.002, 0.56 * hw, 0.56 * ht), (-0.003, 0, ht), (-0.002, -0.56 * hw, 0.56 * ht),
-            (0, -hw, 0), (0.003, -0.60 * hw, -0.52 * hb), (0.004, 0, -hb), (0.003, 0.60 * hw, -0.52 * hb)]
-    ring0 = [bm.verts.new(WH(p)) for p in oct_]
-    face = [bm.verts.new(WH((0.012 + 0.002 * (p[2] < 0), 0.52 * p[1], 0.52 * p[2] - 0.002))) for p in oct_]
-    nose = bm.verts.new(WH((0.020, 0.0, -0.007)))
-    back = [bm.verts.new(WH((-0.012, 0.55 * p[1], 0.55 * p[2] + 0.002))) for p in oct_]
-    kp = bm.verts.new(WH((-0.018, 0.0, 0.003)))
-    for i in range(8):
-        j = (i + 1) % 8
-        bm.faces.new((ring0[i], ring0[j], face[j], face[i]))
-        bm.faces.new((face[i], face[j], nose))
-        bm.faces.new((ring0[j], ring0[i], back[i], back[j]))
-        bm.faces.new((back[j], back[i], kp))
-    gap = 2 * s
+    bm_head = bmesh.new()
+    h_rings, nx, ny = [], 10, 18
+    for i in range(nx):
+        ux = -0.94 + 1.88 * i / (nx - 1)
+        sr = max(0.0, 1.0 - abs(ux) ** px_) ** (1.0 / px_)
+        ring = []
+        for j in range(ny):
+            th = 2 * math.pi * j / ny
+            cy, sz = _superellipse(th, pyz)
+            yy = hw * sr * cy
+            zz = ht * sr * sz
+            if sz < 0:                                  # fuller rounded cheeks below the midline
+                yy *= 1.0 + 0.05 * (-sz)
+            ring.append(Vector((ad * ux, yy, zz)))
+        h_rings.append(ring)
+    _cat_add_loft(bm_head, h_rings, WH, pole_start=Vector((-ad, 0.0, 0.0)),
+                  pole_end=Vector((ad, 0.0, 0.0)))
+
+    # ears: wide rounded triangular lofts, thicker embedded bases, perpendicular rings and a
+    # hemispherical rounded tip (no pointed horn)
+    ear_sides = 10
     for sgn in (1, -1):
-        # mark ear (px rel. head centre): vertical outer edge, hypotenuse parallel to the head edge
-        tri = [(sgn * 61 * s, 62 * s - gap), (sgn * 59 * s, 17 * s - gap), (sgn * 31 * s, 40 * s - gap)]
-        front = [bm.verts.new(WH((0.002, yy, zz))) for yy, zz in tri]
-        back_ = [bm.verts.new(WH((-0.007, yy * 0.94, zz - 0.003))) for yy, zz in tri]
-        bm.faces.new(front)
-        bm.faces.new(list(reversed(back_)))
-        for i in range(3):
-            bm.faces.new((front[i], back_[i], back_[(i + 1) % 3], front[(i + 1) % 3]))
-    # pass 6: no neck tube - the head's lower half already sits inside the loaf's front (the
-    # pass-2 look). The pivot moves from the old neck point into the head's lower back, so the
-    # runtime gaze turns the head in place instead of swinging it through the body.
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    head = obj_from_bm("cat_head", bm, m["cat"])
-    pivot = W(Hm @ (hc + Vector(Ct["pivot"])))
-    C.set_origin(head, pivot)
-    tag(head, 2.4)
+        eb = Vector((-0.004, sgn * 0.0150, 0.002))
+        et = Vector((-0.006, sgn * 0.0295, 0.0380))
+        axis = et - eb
+        d = axis.normalized()
+        e1 = Vector((1.0, 0.0, 0.0))
+        e2 = d.cross(e1).normalized()
+        er = []
+        for k in range(7):
+            t = 0.86 * k / 6.0
+            c = eb + d * (axis.length * t)
+            wx = 0.0050 * (1.0 - 0.30 * t)
+            wy = 0.0195 * (1.0 - 0.77 * t)
+            er.append([c + e1 * (wx * math.cos(2 * math.pi * q / ear_sides))
+                       + e2 * (wy * math.sin(2 * math.pi * q / ear_sides)) for q in range(ear_sides)])
+        rxc, ryc = 0.0050 * (1.0 - 0.30), 0.0195 * (1.0 - 0.77)
+        rc = 0.5 * (rxc + ryc)
+        er.append([et + d * (rc * 0.58) + e1 * (rxc * 0.815 * math.cos(2 * math.pi * q / ear_sides))
+                   + e2 * (ryc * 0.815 * math.sin(2 * math.pi * q / ear_sides)) for q in range(ear_sides)])
+        er.append([et + d * (rc * 0.88) + e1 * (rxc * 0.475 * math.cos(2 * math.pi * q / ear_sides))
+                   + e2 * (ryc * 0.475 * math.sin(2 * math.pi * q / ear_sides)) for q in range(ear_sides)])
+        _cat_add_loft(bm_head, er, WH, pole_start=eb, pole_end=et + d * rc)
 
-    # tail: from the rump round the hip and forward along the front edge of the housing top,
-    # under the hind leg towards the front paws (the loaf's wrapped tail; faces the camera)
-    tpath = [A(-57, yo + 0.004, 0.020), A(-64, -0.012, 0.015), A(-63, -0.032, 0.011), A(-54, -0.046, 0.008),
-             A(-42, -0.052, 0.006), A(-30, -0.054, 0.005), A(-19, -0.054, 0.006)]
-    radii = [(0.0105, 0.0095), (0.0098, 0.0088), (0.0092, 0.0082), (0.0086, 0.0077), (0.008, 0.0072),
-             (0.0072, 0.0065), (0.0062, 0.0056)]
-    bm = bmesh.new()
-    tube(bm, tpath, radii, n=6, tip=A(-11, -0.052, 0.008))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    tail = obj_from_bm("cat_tail", bm, m["cat"])
-    C.set_origin(tail, W(tpath[0]))
-    tag(tail, 1.6)
+    # face variant B: subtle closed sleeping eyelids as shallow smooth relief (same material)
+    if face == "sleep":
+        for sgn in (1, -1):
+            eye = []
+            for t in (-1.0, -0.5, 0.0, 0.5, 1.0):
+                yy = sgn * (0.0175 + 0.0062 * t)
+                zz = 0.0030 + 0.0030 * t * t
+                term = (abs(yy) / hw) ** pyz + (abs(zz) / ht) ** pyz
+                xx = ad * max(0.0, 1.0 - term ** (px_ / pyz)) ** (1.0 / px_) - 0.0005
+                eye.append(Vector((xx, yy, zz)))
+            _cat_tube(bm_head, eye, [(0.00090, 0.00105)] * len(eye), 6, WH,
+                      cap_start=False, round_start=True, round_end=True)
+    bmesh.ops.recalc_face_normals(bm_head, faces=bm_head.faces)
+    head = obj_from_bm("cat_head", bm_head, m["cat"])
+    smooth(head, 75.0)
+    tag(head, 2.4)
+    head_tris = _cat_check(head, "cat_head")
+    # pivot stays at the original neck point while the head grows/raises around it
+    pivot = W(Hm @ (hc0 + Vector(Ct["pivot"])))
+    C.set_origin(head, pivot)
     head_fwd = Rot @ (Hm.to_3x3() @ Vector((1, 0, 0)))
+
+    # ---- tail: 12-sided continuous curved taper with rounded tip, wrapped forward ----
+    t_ctrl = [A(-57.0, 0.0, 0.020), A(-64.0, -0.012, 0.016), A(-64.0, -0.030, 0.011),
+              A(-56.0, -0.046, 0.008), A(-44.0, -0.053, 0.007), A(-31.0, -0.055, 0.008),
+              A(-19.0, -0.055, 0.010), A(-10.0, -0.052, 0.013)]
+    t_rad = [(0.0115, 0.0105), (0.0110, 0.0100), (0.0105, 0.0095), (0.0100, 0.0090),
+             (0.0095, 0.0087), (0.0090, 0.0082), (0.0082, 0.0075), (0.0070, 0.0065)]
+    bm_tail = bmesh.new()
+    _cat_tube(bm_tail, t_ctrl, t_rad, 12, W, cap_start=True, round_end=True)
+    bmesh.ops.recalc_face_normals(bm_tail, faces=bm_tail.faces)
+    tail = obj_from_bm("cat_tail", bm_tail, m["cat"])
+    smooth(tail, 75.0)
+    tag(tail, 1.6)
+    tail_tris = _cat_check(tail, "cat_tail")
+    C.set_origin(tail, W(t_ctrl[0]))
+    print(f"[cat] total tris={body_tris + head_tris + tail_tris} face={face}")
+    # keep watertight checks cheap: done above; body/head/tail share the one neutral material
+    assert len({body.data.materials[0], head.data.materials[0], tail.data.materials[0]}) == 1
     return body, head, tail, head_fwd
 
 
@@ -2158,7 +2312,8 @@ def main():
     build_mouse(m)
     build_gamepad(m)
     blades, fan_ring, fan_disp = build_fan(m)
-    cat_body, cat_head, cat_tail, head_fwd = build_cat(m)
+    cat_face = a.get("cat-face", a.get("cat_face", D.CAT.get("face", "sleep")))
+    cat_body, cat_head, cat_tail, head_fwd = build_cat(m, face=cat_face)
     # clean desk (owner): no charger, no cables on or under the desk, no cable_drop
     leds_srv = build_server(m)
     build_headphones(m)

@@ -1,19 +1,19 @@
 {
   "production": {
-    "glb": "public/scene/desk.c58033e8.glb",
+    "glb": "public/scene/desk.457c905d.glb",
     "manifest": "public/scene/manifest.json",
-    "version": "c58033e8"
+    "version": "457c905d"
   },
   "assembled": {
     "dir": "docs/experiments/sculta-parity",
-    "glb": "desk.fadec438.glb",
-    "version": "fadec438"
+    "glb": "desk.f9f2015f.glb",
+    "version": "f9f2015f"
   },
   "totals": {
     "production": {
-      "bytes": 249032,
-      "tris": 26824,
-      "verts": 27686,
+      "bytes": 252740,
+      "tris": 29208,
+      "verts": 29218,
       "meshNodes": 34,
       "contractNodes": 37,
       "materials": 8,
@@ -22,13 +22,13 @@
         "EXT_meshopt_compression",
         "KHR_materials_unlit"
       ],
-      "manifestStats": 26776
+      "manifestStats": 29160
     },
     "sculta": {
-      "bytes": 107548,
-      "rawBytes": 987808,
-      "tris": 22024,
-      "verts": 12658,
+      "bytes": 119580,
+      "rawBytes": 1077284,
+      "tris": 25106,
+      "verts": 14201,
       "meshNodes": 34,
       "contractNodes": 37,
       "materials": 8,
@@ -37,15 +37,15 @@
         "EXT_meshopt_compression",
         "KHR_materials_unlit"
       ],
-      "manifestStats": 21976,
+      "manifestStats": 25058,
       "sourceParts": 261,
       "generatedNodes": 16,
       "proxies": 8
     },
     "ratios": {
-      "bytes": 0.432,
-      "tris": 0.821,
-      "verts": 0.457
+      "bytes": 0.473,
+      "tris": 0.86,
+      "verts": 0.486
     },
     "missingAtlasUV": [
       "cat_head",
@@ -214,7 +214,7 @@
     "extrasMismatch": [],
     "issues": []
   },
-  "maxBoundsDelta": 0.00232,
+  "maxBoundsDelta": 0.0038,
   "attrMismatches": {
     "cat_body": {
       "production": [
@@ -584,8 +584,8 @@
       ],
       "cat_head": [
         "cat_head",
-        "cat_ear_0",
-        "cat_ear_1"
+        "cat_ear_1",
+        "cat_ear_0"
       ],
       "cat_tail": [
         "cat_tail"
@@ -606,8 +606,8 @@
     "cat_body": {
       "hit": true,
       "production": {
-        "tris": 294,
-        "verts": 331,
+        "tris": 1650,
+        "verts": 1133,
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
@@ -617,20 +617,20 @@
         ],
         "bounds": {
           "min": [
-            -0.59517,
-            0.88002,
+            -0.59983,
+            0.8836,
             0.22851
           ],
           "max": [
-            -0.43064,
-            0.98831,
-            0.32573
+            -0.42745,
+            0.99268,
+            0.33712
           ]
         }
       },
       "sculta": {
-        "tris": 336,
-        "verts": 178,
+        "tris": 1998,
+        "verts": 1011,
         "attrs": [
           "POSITION"
         ],
@@ -639,34 +639,34 @@
         ],
         "bounds": {
           "min": [
-            -0.5952,
-            0.88,
-            0.2285
+            -0.60177,
+            0.88174,
+            0.22936
           ],
           "max": [
-            -0.43064,
-            0.9883,
-            0.3257
+            -0.42366,
+            0.99273,
+            0.33862
           ]
         }
       },
       "delta": {
-        "tris": 42,
-        "trisPct": 114.3,
-        "verts": -153,
+        "tris": 348,
+        "trisPct": 121.1,
+        "verts": -122,
         "bounds": {
           "min": [
-            -0.00003,
-            -0.00002,
-            -0.00001
+            -0.00193,
+            -0.00186,
+            0.00085
           ],
           "max": [
-            0,
-            0,
-            -0.00003
+            0.0038,
+            0.00005,
+            0.0015
           ]
         },
-        "maxBoundsDelta": 0.00003,
+        "maxBoundsDelta": 0.0038,
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": {
@@ -691,8 +691,8 @@
     "cat_head": {
       "hit": true,
       "production": {
-        "tris": 64,
-        "verts": 82,
+        "tris": 936,
+        "verts": 711,
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
@@ -702,20 +702,20 @@
         ],
         "bounds": {
           "min": [
-            -0.47535,
-            0.96979,
-            0.24873
+            -0.47915,
+            0.96788,
+            0.24495
           ],
           "max": [
-            -0.42497,
-            1.02436,
-            0.30034
+            -0.4169,
+            1.03901,
+            0.30816
           ]
         }
       },
       "sculta": {
-        "tris": 60,
-        "verts": 36,
+        "tris": 1196,
+        "verts": 604,
         "attrs": [
           "POSITION"
         ],
@@ -724,34 +724,34 @@
         ],
         "bounds": {
           "min": [
-            -0.4752,
-            0.9697,
-            0.2485
+            -0.47851,
+            0.96729,
+            0.24572
           ],
           "max": [
-            -0.4248,
-            1.02435,
-            0.3005
+            -0.41686,
+            1.03928,
+            0.30809
           ]
         }
       },
       "delta": {
-        "tris": -4,
-        "trisPct": 93.8,
-        "verts": -46,
+        "tris": 260,
+        "trisPct": 127.8,
+        "verts": -107,
         "bounds": {
           "min": [
-            0.00015,
-            -0.00009,
-            -0.00023
+            0.00064,
+            -0.00059,
+            0.00077
           ],
           "max": [
-            0.00017,
-            -0.00001,
-            0.00016
+            0.00004,
+            0.00026,
+            -0.00007
           ]
         },
-        "maxBoundsDelta": 0.00023,
+        "maxBoundsDelta": 0.00077,
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": {
@@ -767,15 +767,15 @@
       },
       "sourceParts": [
         "cat_head",
-        "cat_ear_0",
-        "cat_ear_1"
+        "cat_ear_1",
+        "cat_ear_0"
       ]
     },
     "cat_tail": {
       "hit": true,
       "production": {
-        "tris": 82,
-        "verts": 94,
+        "tris": 238,
+        "verts": 193,
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
@@ -785,20 +785,20 @@
         ],
         "bounds": {
           "min": [
-            -0.59367,
-            0.87075,
-            0.26846
+            -0.59469,
+            0.86754,
+            0.26737
           ],
           "max": [
-            -0.51124,
-            0.93724,
-            0.33147
+            -0.50455,
+            0.94936,
+            0.3343
           ]
         }
       },
       "sculta": {
-        "tris": 92,
-        "verts": 48,
+        "tris": 376,
+        "verts": 190,
         "attrs": [
           "POSITION"
         ],
@@ -807,34 +807,34 @@
         ],
         "bounds": {
           "min": [
-            -0.59517,
-            0.86843,
-            0.26679
+            -0.59443,
+            0.86659,
+            0.26699
           ],
           "max": [
-            -0.51091,
-            0.93774,
-            0.32925
+            -0.50443,
+            0.94933,
+            0.33399
           ]
         }
       },
       "delta": {
-        "tris": 10,
-        "trisPct": 112.2,
-        "verts": -46,
+        "tris": 138,
+        "trisPct": 158,
+        "verts": -3,
         "bounds": {
           "min": [
-            -0.0015,
-            -0.00232,
-            -0.00167
+            0.00027,
+            -0.00095,
+            -0.00038
           ],
           "max": [
-            0.00033,
-            0.00049,
-            -0.00222
+            0.00013,
+            -0.00003,
+            -0.00031
           ]
         },
-        "maxBoundsDelta": 0.00232,
+        "maxBoundsDelta": 0.00095,
         "maxTrsDelta": 0,
         "parent": null,
         "attrs": {
@@ -2615,7 +2615,7 @@
       "hit": true,
       "production": {
         "tris": 204,
-        "verts": 288,
+        "verts": 290,
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
@@ -2661,7 +2661,7 @@
       "delta": {
         "tris": 76,
         "trisPct": 137.3,
-        "verts": -100,
+        "verts": -102,
         "bounds": {
           "min": [
             -0.00139,

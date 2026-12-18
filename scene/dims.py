@@ -67,9 +67,11 @@ FAN = dict(x=-0.487, y=-0.25, yaw=6.0, r=0.09, depth=0.10, center_h=0.106)
 # pass-2 loaf (beb42a2, the owner's pick): lying over the drum top, head low at the laptop end,
 # merged into the chest (no neck). y_shift: the pass-2 drum was 7 cm deep, this one 10 cm -
 # slide the cat forward so the paws drape over the front edge as before. pivot: head-frame
-# offset of the gaze pivot from the head centre (x = gaze, z = up): inside the lower back
-CAT = dict(head_w=0.064, head_yaw=40.0, head_tilt=6.0,     # yaw: turned towards the laptop; tilt > 0: chin up
-           y_shift=-0.015, phi_shift=-8.0, pivot=(0.0, 0.0, -0.008))
+# offset of the gaze pivot from the old head centre (x = gaze, z = up); head_w is the full
+# width (+12% figurine head), head_lift raises the head 5 mm while keeping that pivot fixed.
+CAT = dict(head_w=0.0717, head_yaw=40.0, head_tilt=6.0,     # yaw: turned towards the laptop; tilt > 0: chin up
+           y_shift=-0.015, phi_shift=-8.0, pivot=(0.0, 0.0, -0.008),
+           head_lift=0.005, face="sleep")   # face: sleep (subtle closed eyes) | smooth (no eye relief)
 
 # --- pass 9 props (owner photos 3d-table-references/headphones, sharks) -----------------
 # QCY H3S over-ear headphones set down on the desk in front of the laptop, right of the fan

@@ -11,7 +11,7 @@ A terminal-first personal site inside a model of Alex Neko's real desk. The desk
 is the experience; the interface supports it. People can discover who Alex is,
 reach the contacts, and explore the shell without needing to understand 3D controls.
 
-Preserve the graphite hardware, green signal color, low-poly cat, real functioning
+Preserve the graphite hardware, green signal color, smooth cat figurine, real functioning
 terminal, and day/night room lighting. Use asymmetry from the actual desk composition.
 Do not introduce a generic marketing hero, project cards, invented professional
 claims, company names, or location coordinates. A projects section requires a new
@@ -82,8 +82,10 @@ failures preserve the lite interface. Never manufacture loading percentages or
 repeat boot logs in a separate console.
 
 Rounded props preserve their per-part normal smoothing through mesh joining;
-broad hard planes use selective weighted normals before baking. The cat stays
-faceted. Night lightmap encoding and a static monochrome display-space dither
+broad hard planes use selective weighted normals before baking. The cat is a
+smoothly shaded matte figurine: rounded chubby loaf, larger raised rounded-diamond
+head, thicker rounded triangular ears and subtle closed sleeping eyes (default
+face; `--cat-face smooth` omits the eyelid relief). Night lightmap encoding and a static monochrome display-space dither
 reduce quantization bands without animated grain, alpha changes or day noise.
 Use the full scene pipeline when geometry changes, preserving prior masters in
 a separate cache. Keep all existing asset and runtime bundle limits.
