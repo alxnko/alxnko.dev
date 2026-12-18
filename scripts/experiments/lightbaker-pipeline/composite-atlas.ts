@@ -15,6 +15,7 @@ import {
   decodeBake, errorStats, fadeMaskGltf, lbTexelLight, lbUvAtBary, neutralTonemap, parseHexSrgb, readLbscene,
   readPfm, readPpm, sampleArray, sha256File, srgbEncode, wallZoneGltf, writePpm, type DecodedBake, type Rgb, type Vec3,
 } from './lib.ts';
+import { radialAverageLight } from '../../../scene/assembly/visual-metadata.ts';
 
 export interface DecalSample {
   rgb: Rgb;
@@ -86,6 +87,97 @@ export function auditDecalMask(
   return { validTexels, invalidZeroTexels, maskMismatch, validZeroTexels };
 }
 
+
+// ------------------------------------------------------------------ optional production-parity layers
+
+export function hexLin(hex: string): Rgb {
+  const srgb = parseHexSrgb(hex);
+  return srgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as Rgb;
+}
+
+function hexSrgbBytes(hex: string): [number, number, number] {
+  const h = hex.replace('#', '');
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+/** scene/common.py::mix_hex (8-bit sRGB mix), returns linear RGB. */
+export function mixHexLin(a: string, b: string, t: number): Rgb {
+  const ca = hexSrgbBytes(a), cb = hexSrgbBytes(b);
+  const bytes = ca.map((x, i) => Math.round(x + (cb[i]! - x) * t));
+  return hexLin('#' + bytes.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join(''));
+}
+
+function hash3(x: number, y: number, z: number): number {
+  let h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+  h -= Math.floor(h);
+  return h;
+}
+function valueNoise(x: number, y: number, z: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  let out = 0;
+  for (let dz = 0; dz < 2; dz++) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+    const wt = (dx ? u : 1 - u) * (dy ? v : 1 - v) * (dz ? w : 1 - w);
+    out += wt * hash3(xi + dx, yi + dy, zi + dz);
+  }
+  return out;
+}
+function fbm(x: number, y: number, z: number, octaves = 3): number {
+  let amp = 0.5, sum = 0, norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    sum += amp * valueNoise(x, y, z);
+    norm += amp; amp *= 0.5;
+    x *= 2.03; y *= 2.03; z *= 2.03;
+  }
+  return sum / norm;
+}
+
+/** Approximate scene/build.py::floor_material brick + wave-grain procedural albedo (linear RGB). */
+export function proceduralFloorAlbedo(world: Vec3, floorHex = '#5b4a3c'): Rgb {
+  // glTF (x, y, z) -> Blender (x, -z, y); Mapping Rotation Z=90 maps to (z_gltf, x_gltf).
+  const x1 = world[2]!;
+  const y1 = world[0]!;
+  const bw = 1.35, rh = 0.135, mortar = 0.0018, offset = 0.37;
+  const row = Math.floor(y1 / rh);
+  const ly = y1 / rh - row;
+  const xb = x1 / bw + (row % 2 === 0 ? 0 : offset);
+  const col = Math.floor(xb);
+  const lx = xb - col;
+  const dx = Math.min(lx, 1 - lx) * bw;
+  const dy = Math.min(ly, 1 - ly) * rh;
+  const dist = Math.min(dx, dy);
+  const c1 = mixHexLin(floorHex, '#2e241c', 0.18);
+  const c2 = mixHexLin(floorHex, '#8a7563', 0.22);
+  const cm = mixHexLin(floorHex, '#120d09', 0.6);
+  const pick = hash3(col * 1.7 + row * 3.1, row * 0.7, 0);
+  const brick = pick < 0.5 ? c1 : c2;
+  // Blender brick mortar mask with smooth=0.2 (~fraction of mortar size).
+  const edge = 0.2 * mortar;
+  const t = Math.max(0, Math.min(1, (dist - mortar + edge) / Math.max(2 * edge, 1e-9)));
+  const brickT = t * t * (3 - 2 * t);
+  // Wave bands direction X, scale 3, distortion 6, detail 2 -> subtle grain multiplier [0.9, 1.06].
+  const grainPhase = x1 * 3 * Math.PI * 2 + 6 * (fbm(x1 * 0.9, y1 * 2.2, 0, 2) - 0.5) * 2;
+  const wave = 0.5 + 0.5 * Math.sin(grainPhase);
+  const mult = 0.9 + (1.06 - 0.9) * wave;
+  const out: Rgb = [0, 0, 0];
+  for (let c = 0; c < 3; c++) out[c] = (cm[c]! * (1 - brickT) + brick[c]! * brickT) * mult;
+  return out;
+}
+
+/** Procedural overrides for the production build.py materials that carry noise or brick shaders. */
+export function proceduralAlbedo(material: string, world: Vec3, base: Rgb, floorHex = '#5b4a3c'): Rgb {
+  if (material === 'floor') return proceduralFloorAlbedo(world, floorHex);
+  const noise = material === 'wall' ? 0.02 : material === 'laminate' || material === 'pad' ? (material === 'pad' ? 0.04 : 0.015) : 0;
+  if (noise > 0) {
+    // Object-space Noise scale 40 detail 3 mapped to [1-noise, 1+noise] (scene/common.py::mat).
+    const n = fbm(world[0]! * 40, world[2]! * 40, world[1]! * 40, 3);
+    const mult = 1 - noise + 2 * noise * n;
+    return [base[0] * mult, base[1] * mult, base[2] * mult];
+  }
+  return base;
+}
+
 async function main() {
 const flags: Record<string, string> = {};
 {
@@ -105,7 +197,13 @@ const outDir = resolve(flags['out-dir'] ?? join(workDir, 'composite'));
 const rigs = (flags.rigs ?? 'day,night').split(',').map((s) => s.trim()).filter(Boolean);
 const SIZE = Number(flags.size ?? 2048);
 const DILATE = Math.round(Number(flags.dilate ?? 48));
+const DILATE_RINGS = Math.max(1, Math.round((DILATE * SIZE) / 4096));
 const ENCODE = (flags.encode ?? 'on') !== 'off';
+const PROCEDURAL = (flags.procedural ?? 'off') === 'on';
+const ATLAS_COMPARE = (flags['atlas-compare'] ?? 'on') !== 'off';
+const RADIAL = (flags.radial ?? 'off') === 'on';
+const tokensPath = join(repoRoot, 'design/tokens.json');
+const floorHex = existsSync(tokensPath) ? JSON.parse(readFileSync(tokensPath, 'utf8')).primitive.scene.floor : '#5b4a3c';
 const productionManifestPath = resolve(flags['production-manifest'] ?? join(repoRoot, 'public/scene/manifest.json'));
 const neutral = JSON.parse(readFileSync(neutralPath, 'utf8'));
 mkdirSync(outDir, { recursive: true });
@@ -202,19 +300,26 @@ if (swPos.length) {
   wallZ = sum / (swPos.length / 3);
 }
 
+const limitations = [
+  PROCEDURAL
+    ? 'Approximate procedural floor (brick/wave) and wall/laminate/pad noise over production flat albedo; edge wear, bevel cavity, exact Blender noise, laminate_edge and Cycles/oidn shading are not implemented.'
+    : 'Uses flat neutral material albedo from export-neutral.py, not production procedural wear/noise/edge shaders.',
+  'Lightbaker AO is the baked BC5 green channel (aoStrength=0.6) from the experiment-local AO surface patch; residual covered AO bias carries into the composite.',
+  RADIAL
+    ? 'fan_blades radial_average is applied using neutral.blades metadata; no production dither, no 4096 master supersampling (rasterized directly at --size).'
+    : 'No fan_blades radial_average, no production dither, no 4096 master supersampling (rasterized directly at --size).',
+  'Decal overlay resamples the companion decal-srgb PFM through decal-mask.ppm: masked-out unwritten zero texels are excluded, valid bilinear weights renormalized, and all-invalid samples fall back to white (no darkening). Decal ratio stays raw dual-bake (no AO multiply into the ratio) and no runtime decal texture packing.',
+  `Dilation rings are scaled from the 4096 master width to the raster size (${DILATE} requested at 4096 = ${DILATE_RINGS} effective at ${SIZE}) to match production effective bleed; no 4096 master supersampling.`,
+  'No production public/scene assets are modified; outputs are experiment artifacts only.',
+];
 const report: any = {
   version: 1,
-  prototype: 'Lightbaker .lbake -> production UV0 runtime atlas (neutral flat materials)',
+  prototype: 'Lightbaker .lbake -> runtime UV atlas (experimental; flat/procedural neutral materials)',
   neutral: neutralPath, neutralSha256: sha256File(neutralPath),
-  size: SIZE, dilateRings: DILATE,
+  size: SIZE, dilateRings: DILATE, dilateRingsEffective: DILATE_RINGS,
+  proceduralMaterials: PROCEDURAL, radialBlades: RADIAL,
   rigs: {},
-  limitations: [
-    'Uses flat neutral material albedo from export-neutral.py, not production procedural wear/noise/edge shaders.',
-    'Lightbaker AO is the baked BC5 green channel (aoStrength=0.6), so the known AO parity gap carries into the composite.',
-    'No fan_blades radial_average, no production dither, no 4096 master supersampling (rasterized directly at --size).',
-    'Decal overlay resamples the companion decal-srgb PFM through decal-mask.ppm: masked-out unwritten zero texels are excluded, valid bilinear weights renormalized, and all-invalid samples fall back to white (no darkening). No wall-light/room-light gradient textures beyond flat neutral.',
-    'No production public/scene assets are modified; outputs are experiment artifacts only.',
-  ],
+  limitations,
 };
 
 for (const rig of rigs) {
@@ -304,6 +409,8 @@ for (const rig of rigs) {
   let coveredTexels = 0, decalTexels = 0, missingUv = 0;
   let decalInvalidWeight = 0, decalFallbackTexels = 0, decalValidZeroTaps = 0, decalZeroSamples = 0;
   let decalMinSample = Infinity;
+  const bladeRecords: { idx: number; world: Vec3; normal: Vec3; albedo: Rgb; lit: Rgb; exposure: number; room: number }[] = [];
+  let radialAveragedTexels = 0;
 
   for (const tri of tris) {
     const minU = Math.min(tri.u0, tri.u1, tri.u2), maxU = Math.max(tri.u0, tri.u1, tri.u2);
@@ -365,10 +472,20 @@ for (const rig of rigs) {
             if (uvWall) light = lbTexelLight(variants.wall.dec, uvWall[0], uvWall[1], normal, sunDir, salt, sdfRadius).light;
           }
         }
+        const albedo2: Rgb = PROCEDURAL ? proceduralAlbedo(tri.material, world, albedo, floorHex) : albedo;
+        if (RADIAL && tri.nodeName === 'fan_blades' && neutral.blades) {
+          // Production radial_average() runs on AO-multiplied light for fan_blades.
+          bladeRecords.push({
+            idx, world, normal, albedo: albedo2, exposure, room: tri.room,
+            lit: [light[0] * ao, light[1] * ao, light[2] * ao],
+          });
+          covered[idx] = 1; coveredTexels++;
+          continue;
+        }
         const lin: Rgb = [
-          albedo[0] * light[0] * exposure * ao,
-          albedo[1] * light[1] * exposure * ao,
-          albedo[2] * light[2] * exposure * ao,
+          albedo2[0] * light[0] * exposure * ao,
+          albedo2[1] * light[1] * exposure * ao,
+          albedo2[2] * light[2] * exposure * ao,
         ];
         const disp = neutralTonemap(lin);
         const outDisp: Rgb = [srgbEncode(disp[0]), srgbEncode(disp[1]), srgbEncode(disp[2])];
@@ -379,7 +496,34 @@ for (const rig of rigs) {
     }
   }
 
-  dilate(img, covered, SIZE, SIZE, DILATE);
+  if (RADIAL && bladeRecords.length && neutral.blades) {
+    const n = bladeRecords.length;
+    const litArr = new Float32Array(n * 3), posArr = new Float32Array(n * 3), nrmArr = new Float32Array(n * 3), selArr = new Uint8Array(n).fill(1);
+    for (let i = 0; i < n; i++) {
+      const r = bladeRecords[i]!;
+      for (let c = 0; c < 3; c++) {
+        litArr[i * 3 + c] = r.lit[c]!;
+        posArr[i * 3 + c] = r.world[c]!;
+        nrmArr[i * 3 + c] = r.normal[c]!;
+      }
+    }
+    const avg = radialAverageLight(litArr, 3, posArr, nrmArr, selArr,
+      neutral.blades.worldHub, neutral.blades.worldAxis, Number(neutral.blades.step ?? 0.0015));
+    for (let i = 0; i < n; i++) {
+      const r = bladeRecords[i]!;
+      const lin: Rgb = [
+        r.albedo[0] * avg[i * 3]! * r.exposure,
+        r.albedo[1] * avg[i * 3 + 1]! * r.exposure,
+        r.albedo[2] * avg[i * 3 + 2]! * r.exposure,
+      ];
+      const disp = neutralTonemap(lin);
+      const outDisp: Rgb = [srgbEncode(disp[0]), srgbEncode(disp[1]), srgbEncode(disp[2])];
+      const m = fadeMaskGltf(r.world, neutral.passes.fade, rig, r.room);
+      for (let c = 0; c < 3; c++) img[r.idx * 3 + c] = outDisp[c]! * (1 - m) + bg[c]! * m;
+    }
+    radialAveragedTexels = n;
+  }
+  dilate(img, covered, SIZE, SIZE, DILATE_RINGS);
 
   // 8-bit output (round; production adds +-1 LSB triangular dither, omitted in this prototype)
   const rgb8 = new Uint8Array(N * 3);
@@ -436,6 +580,8 @@ for (const rig of rigs) {
   const comparison: any = {
     coverage: Number((coveredTexels / N).toFixed(5)), coverageTexels: coveredTexels, decalTexels, missingUv,
     decalMask: decalMaskReport,
+    proceduralMaterials: PROCEDURAL, radialAveragedTexels,
+    atlasLayoutCompare: ATLAS_COMPARE ? 'pixel-indexed shared production UV layout' : 'skipped (candidate atlas uses its own weighted Sculta UV layout)',
   };
   const checks: Record<string, boolean> = {
     coverageNonEmpty: coveredTexels > 0 && coveredTexels < N,
@@ -449,7 +595,7 @@ for (const rig of rigs) {
     finiteLuminance: Number.isFinite(mean) && lums.length > 0,
   };
   const productionAtlasName = productionManifest?.files?.atlas?.[rig]?.[String(SIZE)];
-  if (productionAtlasName && existsSync(resolve(repoRoot, 'public/scene', productionAtlasName))) {
+  if (ATLAS_COMPARE && productionAtlasName && existsSync(resolve(repoRoot, 'public/scene', productionAtlasName))) {
     const prod = decodeImageRaw(resolve(repoRoot, 'public/scene', productionAtlasName), SIZE);
     const our = decodeImageRaw(pngPath, SIZE);
     const a: Rgb[] = [], b: Rgb[] = [];

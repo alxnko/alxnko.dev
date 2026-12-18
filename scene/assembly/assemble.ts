@@ -71,7 +71,12 @@ const nodes = new Map<string, GNode>();
 for (const name of Object.keys(spec.nodes)) nodes.set(name, doc.createNode(name));
 for (const [name, ns] of Object.entries(spec.nodes)) {
   const n = nodes.get(name)!;
-  if (ns.extras) n.setExtras(ns.extras);
+  if (ns.extras) {
+    // Work-spec-only experiment annotation (decal atlas rect) must not leak into runtime extras.
+    const extras = { ...ns.extras };
+    delete (extras as any).atlas_uv_rect;
+    if (Object.keys(extras).length) n.setExtras(extras);
+  }
   if (ns.translation) n.setTranslation(ns.translation);
   if (ns.rotation) n.setRotation(ns.rotation);
   if (ns.scale) n.setScale(ns.scale);
@@ -311,9 +316,23 @@ for (const [target, ns] of Object.entries(spec.nodes)) {
       norm = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
       idx = [0, 1, 2, 0, 2, 3];
     }
-    attrs = { POSITION: { arr: pos, type: 'VEC3' } };
-    if (wantNormal) attrs.NORMAL = { arr: norm, type: 'VEC3' };
-    if (uvMap && uvMap !== 'none') attrs.TEXCOORD_0 = { arr: uv, type: 'VEC2' };
+    // Optional experiment atlas rect for generated atlas quads (shadow decals). The rect lives in
+    // the work spec copy only; production spec has no atlas_uv_rect extras.
+    const atlasRect = ns.extras?.atlas_uv_rect as { u?: number; v?: number; w?: number; h?: number } | undefined;
+    if (uvMap === 'none' && atlasRect && atlasRect.u !== undefined && atlasRect.v !== undefined) {
+      const mapped: number[] = [];
+      for (let i = 0; i < uv.length; i += 2) {
+        mapped.push(atlasRect.u + uv[i]! * (atlasRect.w ?? 0), atlasRect.v + uv[i + 1]! * (atlasRect.h ?? 0));
+      }
+      uv = mapped;
+      attrs = { POSITION: { arr: pos, type: 'VEC3' } };
+      if (wantNormal) attrs.NORMAL = { arr: norm, type: 'VEC3' };
+      attrs.TEXCOORD_0 = { arr: uv, type: 'VEC2' };
+    } else {
+      attrs = { POSITION: { arr: pos, type: 'VEC3' } };
+      if (wantNormal) attrs.NORMAL = { arr: norm, type: 'VEC3' };
+      if (uvMap && uvMap !== 'none') attrs.TEXCOORD_0 = { arr: uv, type: 'VEC2' };
+    }
   } else if (gen.shape === 'tiles') {
     const tiles: number[][] = gen.tiles ?? [];
     for (const [x0, z0, x1, z1] of tiles) {
@@ -352,6 +371,11 @@ const rawPath = join(work, 'assembled-raw.glb');
 const optPath = join(work, 'assembled-opt.glb');
 const checkPath = join(work, 'assembled-check.glb');
 await new NodeIO().write(rawPath, doc);
+const rawOutArg = process.argv.indexOf('--raw-out');
+if (rawOutArg >= 0 && process.argv[rawOutArg + 1]) {
+  mkdirSync(resolve(outDir), { recursive: true });
+  copyFileSync(rawPath, resolve(process.argv[rawOutArg + 1]!));
+}
 
 const opt = spawnSync(process.execPath, ['scene/optimize.ts', rawPath, optPath, checkPath], {
   cwd: repoRoot,
