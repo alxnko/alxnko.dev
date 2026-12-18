@@ -1,12 +1,10 @@
 # 2026-12-18 scene polish v2 — visual review set
 
-Refreshed 2026-12-19 after the review-fix re-bake (non-wrapping 4D moving-light
-smoothing, 16-bit UVs with seam-reduced unwrap, CSM/rest-pose guards); the final
-UV-precision-only re-optimisation keeps the same geometry/atlas look, so these review
-images remain representative. Baked closeups
-and baked comparisons now use crops from the current release poster renders; live app
-shots were recaptured on the same NVIDIA RTX 5050 ANGLE OpenGL GPU at 1440×900 DPR1 and
-Pixel 7 412×915 DPR 1.5.
+Refreshed 2026-12-19 after the 16-bit UV / review-fix re-bake (non-wrapping 4D
+moving-light smoothing, 16-bit UVs with seam-reduced unwrap, CSM/rest-pose guards).
+Baked closeups and baked comparisons use crops from the current release poster renders;
+live app shots were recaptured on the same NVIDIA RTX 5050 ANGLE OpenGL GPU at
+1440×900 DPR1 and Pixel 7 412×915 DPR 1.5 after the final GLB/atlas publish.
 
 Clay close-ups: Cycles OptiX 24 samples, neutral clay material, 800×600 (laptop 800×533).
 Before = `origin/main` c611d72; after = this branch plus the release bake.

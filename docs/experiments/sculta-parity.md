@@ -70,9 +70,9 @@ comparison. Cat face variant can be regenerated with
 | File | Bytes | Role |
 | --- | ---: | --- |
 | `desk.69468622.glb` | 119,876 | assembled + `scene/optimize.ts` output (meshopt + quantised 16-bit UV) |
-| `manifest.json` | 18,880 | cloned production manifest with experiment GLB hash/stats/atlas refs |
+| `manifest.json` | 18,871 | cloned production manifest with experiment GLB hash/stats/atlas refs |
 | `assembly-report.json` | 8,709 | source-part accounting, generated/proxy breakdown, UV coverage |
-| `parity-report.json` | 62,686 | production-vs-sculta per-node tris/verts/AABB/TRS/attrs/materials/extras + cameras |
+| `parity-report.json` | 62,685 | production-vs-sculta per-node tris/verts/AABB/TRS/attrs/materials/extras + cameras |
 | `visual-metadata.json` | 88,618 | weighted per-part atlas allocation, blade/cat/decal descriptors + exact gaps |
 | `sculta-eval-summary.json` | 727 | deterministic summary of strict Sculta eval (265/265 watertight) |
 | `sculta-preview.png` | 76,112 | Sculta software preview of the source geometry |

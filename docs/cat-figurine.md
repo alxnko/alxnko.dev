@@ -66,10 +66,11 @@ rotation-invariant bake:
   radius/facing bins).
 - `bake-info.json` and `manifest.bake.movingLight` record the mode, axis, nodes,
   grid, and per-rig texel/bin counts plus before/after within-bin luminance spread.
-  Release run (4096 atlas): day head spread `0.23644 → 0`, tail `0.05659 → 0`;
-  night head `0.0577 → 0`, tail `0.01726 → 0`. `bake.py` asserts non-empty masks,
-  a post-average residual below `1e-5`, and that recomputed post-average bin means
-  match the smoothed field.
+  Release run (4096 atlas): day head spread `0.23644 → 0.0`, tail `0.05659 → 0.0`;
+  night head `0.0577 → 0.0`, tail `0.01726 → 0.0` (8-decimal stats). `bake.py`
+  asserts non-empty masks, recomputes the post-average bin residual and bin-vs-field
+  error from a snapshot of the actual smoothed output mapped back to the original
+  texel indices, and requires both below `1e-5`.
 - Unit guards: `tests/unit/scene/cat-figurine.test.ts` checks the manifest metadata;
   `scene/assembly/visual-metadata.ts::axialAverageLight` is an exact port (per-selection
   `r0`/`z0` bin origin plus zero-padded, non-wrapping smoothing) with synthetic
@@ -120,8 +121,9 @@ path collapsed 15,388/19,876 `desk_baked` and 3,183/4,258 `static` UV triangles;
 10-bit fallback still collapsed 13,640 `desk_baked`, 2,269 `static`, 196/300
 `fan_blades`, 134/176 `kbd_accent` and 108/1,440 `cat_head` and lost 26.5%
 `paddle_glyphs` area. At 16-bit all eight key nodes retain raw UV area within ±0.2%
-and every added zero-area triangle is a pre-existing raw triangle thinner than one
-grid step (sub-grid slivers); nodes with no raw slivers add zero collapse:
+and every zero-area quantised triangle comes from a raw degenerate triangle or a raw
+triangle thinner than one grid step (sub-grid sliver); nodes with no raw slivers add
+zero collapse:
 `cat_body` 0/2,042 zero (raw 0, slivers 0; area 99.9995%), `cat_head` 0/1,440 (0, 0;
 100.0021%), `cat_tail` 0/218 (0, 0; 99.9975%), `desk_baked` 364/19,876 (raw 180,
 slivers 652; 99.9975%), `static` 4/4,258 (0, 22; 99.9693%), `fan_blades` 32/300
@@ -165,12 +167,12 @@ Sculta approximations (see `docs/experiments/sculta-parity.md`).
   posters/finalize/check/publish pass; OptiX RTX 5050, cycles+denoise 365.3 s (512
   samples, 4096 atlas), `_cat_check` verifies every shell.
 - `bash scene/sculta/run.sh` — strict eval + parity + metadata regenerated (issues []).
-- `bun run test` (520 tests / 39 files), `bun run lint` (0 errors, 0 warnings, 1
+- `bun run test` (521 tests / 39 files), `bun run lint` (0 errors, 0 warnings, 1
   pre-existing hint), `bun run build`, `bun run budget` (desk.glb 248.9 KB, lazy 3D
   169.4/170.0 KB), `bunx playwright test tests/e2e/cat.spec.ts --workers=1` (17 passed,
   1 intentional mobile skip).
 - Visual review: `docs/audit-assets/2026-12-18-scene-polish-v2/` refreshed after the
-  smoothing/UV/rest-pose re-bake (`compare-clay-cat.jpg`, `compare-clay-props.jpg`,
+  16-bit UV/rest-pose re-bake (`compare-clay-cat.jpg`, `compare-clay-props.jpg`,
   baked day/night closeups from the new release posters, refreshed live-GPU desktop/
   mobile rest/extreme app shots).
 

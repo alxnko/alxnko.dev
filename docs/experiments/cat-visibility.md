@@ -72,9 +72,10 @@ added so a bad frame cannot silently remove the head.
 
 ## Verification (2026-12-18 scene polish v2)
 
-- `bun run test` — 520 tests passed (39 files), including scene-polish v2 cat counts,
-  shell manifold/outward checks, moving-light metadata, boundary-bin/non-wrapping
-  smoothing and TS/Python origin-parity checks, UV fidelity guards, props, Sculta parity
+- `bun run test` — 521 tests passed (39 files), including scene-polish v2 cat counts,
+  shell manifold/outward checks, moving-light metadata, zero-padded boundary-bin
+  smoothing (axial/normal/radial), nonzero radial-origin and smooth=1 checks,
+  TS/Python origin-parity checks, 16-bit UV fidelity guards, props, Sculta parity
   and visual metadata.
 - `bun run lint` — 0 errors, 0 warnings, 1 pre-existing hint in `src/term/lazy.ts`.
 - `bun run build` and `bun run budget` — passed; desk.glb 248.9 KB; lazy 3D JS 169.4 / 170.0 KB.
@@ -86,7 +87,7 @@ added so a bad frame cannot silently remove the head.
   artifacts refreshed.
 - Live GPU (NVIDIA RTX 5050 ANGLE OpenGL) in-app screenshots day/night desktop/mobile at
   rest and stare+meow extreme are in `docs/audit-assets/2026-12-18-scene-polish-v2/`
-  (refreshed after the smoothing/UV/rest-pose re-bake); no missing head/tail, no static
+  (refreshed after the 16-bit UV/rest-pose re-bake); no missing head/tail, no static
   shadow band rotates with them, and body/head/tail brightness stays continuous at the
   seams.
 
