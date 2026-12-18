@@ -71,6 +71,63 @@ export interface CatTransform {
   worldFinite: boolean;
   norm: number;
   quat: number[];
+  parent: string | null;
+}
+
+export interface CatPose {
+  position: [number, number, number];
+  quaternion: [number, number, number, number];
+  scale: [number, number, number];
+  parent: string | null;
+}
+
+/** Authored local TRS and parent names for the three cat nodes. */
+export async function catPose(page: Page): Promise<Record<'cat_body' | 'cat_head' | 'cat_tail', CatPose>> {
+  return page.evaluate(() => {
+    const s = (window as any).__scene;
+    const out: any = {};
+    for (const name of ['cat_body', 'cat_head', 'cat_tail']) {
+      const o = s.scene.getObjectByName(name);
+      out[name] = {
+        position: [o.position.x, o.position.y, o.position.z],
+        quaternion: [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w],
+        scale: [o.scale.x, o.scale.y, o.scale.z],
+        parent: o.parent?.name ?? null,
+      };
+    }
+    return out;
+  });
+}
+
+/** Pixels changed in a normal-material full-scene render when one cat mesh is hidden. */
+export async function normalRenderContribution(page: Page, name: string): Promise<number> {
+  return page.evaluate((name) => {
+    const s = (window as any).__scene;
+    const gl = s.renderer.getContext();
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const mesh = s.scene.getObjectByName(name);
+    const grab = () => {
+      s.scene.updateMatrixWorld(true);
+      s.camera.updateMatrixWorld();
+      s.renderer.render(s.scene, s.camera);
+      const b = new Uint8Array(w * h * 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b);
+      return b;
+    };
+    const before = grab();
+    const vis = mesh.visible;
+    mesh.visible = false;
+    const after = grab();
+    mesh.visible = vis;
+    s.renderer.render(s.scene, s.camera);
+    let changed = 0;
+    for (let i = 0; i < before.length; i += 4) {
+      const d = Math.abs(before[i] - after[i]) + Math.abs(before[i + 1] - after[i + 1])
+        + Math.abs(before[i + 2] - after[i + 2]) + Math.abs(before[i + 3] - after[i + 3]);
+      if (d > 12) changed++;
+    }
+    return changed;
+  }, name);
 }
 
 /** Reads cat transforms and material sharing after the runtime's own frame. */
@@ -95,6 +152,7 @@ export async function catState(page: Page): Promise<Record<'cat_body' | 'cat_hea
         worldFinite: mesh.matrixWorld.elements.every(Number.isFinite),
         norm,
         quat: [q.x, q.y, q.z, q.w],
+        parent: o.parent?.name ?? null,
       };
     }
     const oldMats = ((window as any).__catDiag?.oldMats ?? ['cat_body__geo', 'cat_head__geo', 'cat_tail__geo'].map((n) => s.scene.getObjectByName(n).material));
@@ -114,6 +172,7 @@ export async function expectCatValid(page: Page) {
     expect(s[name].unit, `${name} normalized quaternion`).toBe(true);
     expect(s[name].worldFinite, `${name} finite world matrix`).toBe(true);
     expect(s[name].visible, `${name} visible`).toBe(true);
+    expect(s[name].parent, `${name} parent`).toBe(name === 'cat_body' ? 'desk_rig' : 'cat_body');
   }
   expect(s.sharedMaterial, 'cat parts share one material').toBe(true);
   expect(s.materialVisible, 'cat material is opaque and visible').toBe(true);

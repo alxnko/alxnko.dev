@@ -127,12 +127,24 @@ describe('cat runtime guards', () => {
     const cq = { x: clamped[0], y: clamped[1], z: clamped[2], w: clamped[3] };
     expect(quatAngle(rest, cq)).toBeLessThanOrEqual(CAT_HEAD_MAX + 1e-6);
     expect(quatAngle(rest, cq)).toBeCloseTo(CAT_HEAD_MAX, 5);
+    // The clamped rotation stays on the want rotation's axis, not just within the angle bound.
+    const axis = (v: number[]) => {
+      const l = Math.hypot(v[0], v[1], v[2]);
+      return [v[0] / l, v[1] / l, v[2] / l];
+    };
+    const ca = axis(clamped), wa = axis([want.x, want.y, want.z]);
+    expect(ca[0] * wa[0] + ca[1] * wa[1] + ca[2] * wa[2]).toBeCloseTo(1, 6);
     // an in-range target is untouched (up to sign), and bad input falls back to rest
     const inside = q(0.3);
     const pass = clampQuat(rest, inside, CAT_HEAD_MAX);
     expect(quatAngle(rest, { x: pass[0], y: pass[1], z: pass[2], w: pass[3] })).toBeCloseTo(0.3, 6);
     expect(clampQuat(rest, { x: NaN, y: 0, z: 0, w: 1 }, CAT_HEAD_MAX)).toEqual([0, 0, 0, 1]);
-    expect(clampQuat(rest, want, NaN).every(Number.isFinite)).toBe(true);
+    // Non-finite or negative limits clamp to zero (rest), never return an unbounded want.
+    for (const bad of [NaN, Infinity, -1]) {
+      const z = clampQuat(rest, want, bad);
+      expect(z.every(Number.isFinite)).toBe(true);
+      expect(quatAngle(rest, { x: z[0], y: z[1], z: z[2], w: z[3] })).toBeLessThanOrEqual(1e-6);
+    }
   });
 
   it('keeps gaze limits small enough for the combined limit', () => {

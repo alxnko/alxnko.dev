@@ -425,6 +425,49 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const body = node('cat_body'), head = node('cat_head'), tail = node('cat_tail');
   const catNodes = [body, head, tail] as const;
   const catRest = catNodes.map((o) => ({ p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }));
+  const root = gltf.scene;
+  // Authored local transforms and expected parents for the cat chain. Malformed hierarchy or
+  // transforms are repaired (or reset to rest) before the frame animates the cat.
+  const guarded = [
+    { o: root as Object3D, parent: scene, rest: { p: root.position.clone(), q: root.quaternion.clone(), s: root.scale.clone() } },
+    { o: rig, parent: root, rest: { p: rig.position.clone(), q: rig.quaternion.clone(), s: rig.scale.clone() } },
+    ...catNodes.map((o, i) => ({ o: o as Object3D, parent: i === 0 ? rig : body, rest: catRest[i] })),
+  ];
+  const restoreRest = (o: Object3D, r: { p: Vector3; q: Quaternion; s: Vector3 }, keepDesk = false) => {
+    o.position.copy(r.p);
+    if (keepDesk) o.position.y = r.p.y + rigDy;
+    o.quaternion.copy(r.q);
+    o.scale.copy(r.s);
+  };
+  const repairCat = (keepDesk: boolean) => {
+    let restored = false;
+    for (const g of guarded) {
+      if (g.o.parent !== g.parent) {
+        g.parent.add(g.o);
+        restoreRest(g.o, g.rest, keepDesk && g.o === rig);
+        restored = true;
+      }
+    }
+    for (let i = 0; i < guarded.length; i++) {
+      const g = guarded[i], o = g.o;
+      if (!finiteVec3(o.position) || !finiteVec3(o.scale) || !unitQuat(o.quaternion)) {
+        restoreRest(o, g.rest, keepDesk && o === rig);
+        restored = true;
+      } else {
+        const n = Math.hypot(o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w);
+        if (Math.abs(n - 1) > 1e-6) o.quaternion.normalize();
+      }
+      o.updateWorldMatrix(i === 0, false);
+      if (!o.matrixWorld.elements.every(Number.isFinite)) {
+        restoreRest(o, g.rest, keepDesk && o === rig);
+        o.updateWorldMatrix(i === 0, false);
+        restored = true;
+      }
+    }
+    return restored;
+  };
+  // Build-time validation/repair of the authored hierarchy before any parent is dereferenced.
+  repairCat(false);
   const headQ0 = head.quaternion.clone(), tailQ0 = tail.quaternion.clone();
 
   await yieldToMain();
@@ -795,28 +838,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
 
   const q = new Quaternion(), q2 = new Quaternion(), wantQ = new Quaternion(), v = new Vector3(), v2 = new Vector3();
   const upWorld = new Vector3(0, 1, 0);
-  const matrixFinite = (m: Matrix4) => m.elements.every(Number.isFinite);
-  /** Validate cat transforms every frame; an invalid node returns to its authored rest pose. */
-  const guardCat = () => {
-    let restored = false;
-    for (let i = 0; i < catNodes.length; i++) {
-      const o = catNodes[i], r = catRest[i];
-      if (!finiteVec3(o.position) || !finiteVec3(o.scale) || !unitQuat(o.quaternion)) {
-        o.position.copy(r.p); o.quaternion.copy(r.q); o.scale.copy(r.s);
-        restored = true;
-      } else {
-        const n = Math.hypot(o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w);
-        if (Math.abs(n - 1) > 1e-6) o.quaternion.normalize();
-      }
-      o.updateWorldMatrix(i === 0, false);
-      if (!matrixFinite(o.matrixWorld)) {
-        o.position.copy(r.p); o.quaternion.copy(r.q); o.scale.copy(r.s);
-        o.updateWorldMatrix(i === 0, false);
-        restored = true;
-      }
-    }
-    return restored;
-  };
+  /** Validate the cat chain every frame; malformed parents or transforms return to rest. */
+  const guardCat = () => repairCat(true);
 
   function frame(now: number) {
     if (disposed) return;
@@ -954,14 +977,15 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       } else look = screenCorners(laptopScreen)[0].clone().lerp(screenCorners(laptopScreen)[2], 0.5);
     }
     if (o.reducedMotion || (look && !finiteVec3(look))) look = null; // reduced motion: the cat keeps its pose
-    const tilt = !o.reducedMotion && tiltStart > 0 && now - tiltStart < 900
-      ? Math.sin(((now - tiltStart) / 900) * Math.PI) * CAT_TILT : 0;
+    const tiltElapsed = now - tiltStart;
+    const tilt = !o.reducedMotion && tiltStart > 0 && tiltElapsed >= 0 && tiltElapsed < 900
+      ? Math.sin((tiltElapsed / 900) * Math.PI) * CAT_TILT : 0;
     if (tilt) animating = true;
     let rate = 3;
     if (look) {
-      const wantLocal = head.parent!.worldToLocal(look.clone()).sub(head.position).normalize();
+      const wantLocal = body.worldToLocal(look.clone()).sub(head.position).normalize();
       // world up in the body's frame, so the limits are "above/below" as a cat would feel them
-      const upLocal = head.parent!.worldToLocal(head.parent!.getWorldPosition(v2).add(upWorld)).sub(head.parent!.worldToLocal(head.parent!.getWorldPosition(new Vector3()))).normalize();
+      const upLocal = body.worldToLocal(body.getWorldPosition(v2).add(upWorld)).sub(body.worldToLocal(body.getWorldPosition(new Vector3()))).normalize();
       if (finiteVec3(wantLocal) && finiteVec3(upLocal)) {
         const g = constrainGaze(restForward.toArray() as [number, number, number], wantLocal.toArray() as [number, number, number], upLocal.toArray() as [number, number, number], CAT_GAZE);
         const gaze = new Vector3(...g);
@@ -989,7 +1013,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     const ft = (now - flickStart) / 700;
     // the tail flicks outward only: swinging inward it would cut into the body and the fan
     if (ft >= 0 && ft < 1) {
-      const upLocal = tail.parent!.worldToLocal(tail.getWorldPosition(v).add(upWorld)).sub(tail.position).normalize();
+      const upLocal = body.worldToLocal(tail.getWorldPosition(v).add(upWorld)).sub(tail.position).normalize();
       if (finiteVec3(upLocal)) {
         tail.quaternion.copy(q.setFromAxisAngle(upLocal, -Math.abs(Math.sin(ft * Math.PI * 3)) * (1 - ft) * 28 * DEG)).multiply(tailQ0);
         animating = true;
@@ -1120,11 +1144,12 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
 
   // the head's resting look direction as posed in Blender: every gaze turn starts from it, so
   // a wrong one twists the head (older builds without it: towards the laptop screen)
-  head.parent!.updateWorldMatrix(true, true);
+  guardCat();
+  body.updateWorldMatrix(true, true);
   const lc = screenCorners(laptopScreen);
   const restForward = manifest.headForward
     ? new Vector3(...manifest.headForward).normalize()
-    : head.parent!.worldToLocal(lc[0].clone().lerp(lc[2], 0.5)).sub(head.position).normalize();
+    : body.worldToLocal(lc[0].clone().lerp(lc[2], 0.5)).sub(head.position).normalize();
   if (!finiteVec3(restForward) || restForward.lengthSq() < 1e-6) restForward.set(1, 0, 0);
   else restForward.normalize();
   const raycaster = new Raycaster();
@@ -1331,17 +1356,13 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     }
   };
   const onVis = () => { if (!hidden()) { last = performance.now(); invalidate(); } };
-  // Restoration can race failure cleanup; ignore any wake after disposal.
-  const onRestored = () => { if (disposed) return; guardCat(); monitor.invalidate(); fanReadout?.texture && (fanReadout.texture.needsUpdate = true); invalidate(); };
   addEventListener('resize', onResize);
   addEventListener('scene:refit', onResize);
   document.addEventListener('visibilitychange', onVis);
-  canvas.addEventListener('webglcontextrestored', onRestored);
   undo.push(() => {
     removeEventListener('resize', onResize);
     removeEventListener('scene:refit', onResize);
     document.removeEventListener('visibilitychange', onVis);
-    canvas.removeEventListener('webglcontextrestored', onRestored);
   });
 
   if (new URLSearchParams(location.search).has('test')) (window as any).__scene = { scene, camera, renderer, rail, flight, dest: () => dest, orbit, invalidate, world: () => world, hold: () => hold, pan, views: () => [...exact], intro: () => intro, releaseIntro: () => { (window as any).__holdIntro = false; beginIntro(); }, corners: () => screenCorners(laptopScreen).map(p => p.toArray()) };

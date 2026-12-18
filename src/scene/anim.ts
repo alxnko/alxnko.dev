@@ -73,10 +73,11 @@ export function clampQuat(rest: QuatLike, want: QuatLike, maxAngle: number): [nu
   if (dot < 0) { b = [-b[0], -b[1], -b[2], -b[3]]; dot = -dot; }
   dot = Math.min(1, dot);
   const angle = 2 * Math.acos(dot);
-  if (!Number.isFinite(maxAngle) || maxAngle < 0 || angle <= maxAngle) return b;
+  const limit = Number.isFinite(maxAngle) ? Math.max(0, maxAngle) : 0;
+  if (angle <= limit) return b;
   const theta = Math.acos(dot);
   if (theta < 1e-6) return a;
-  const t = maxAngle / angle, sin = Math.sin(theta);
+  const t = limit / angle, sin = Math.sin(theta);
   const s0 = Math.sin((1 - t) * theta) / sin, s1 = Math.sin(t * theta) / sin;
   const out: [number, number, number, number] = [
     a[0] * s0 + b[0] * s1, a[1] * s0 + b[1] * s1,

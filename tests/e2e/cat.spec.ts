@@ -2,7 +2,7 @@
 // from the baked atlas and tint, so a missing head cannot hide behind theme or RGB changes.
 import { expect, test, type Page } from '@playwright/test';
 import { guard } from './helpers';
-import { catPixels, expectCatValid, headInView, installCatDiagnostics, landed } from './cat-helpers';
+import { catPixels, catPose, expectCatValid, headInView, installCatDiagnostics, landed, normalRenderContribution } from './cat-helpers';
 
 const qAngle = (a: number[], b: number[]) =>
   2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
@@ -13,6 +13,18 @@ async function openCat(page: Page) {
   await page.waitForTimeout(800);
 }
 
+async function expectRestPose(page: Page, rest: Awaited<ReturnType<typeof catPose>>) {
+  const now = await catPose(page);
+  for (const name of ['cat_body', 'cat_head', 'cat_tail'] as const) {
+    for (let i = 0; i < 3; i++) {
+      expect(now[name].position[i], `${name} position[${i}]`).toBeCloseTo(rest[name].position[i], 5);
+      expect(now[name].scale[i], `${name} scale[${i}]`).toBeCloseTo(rest[name].scale[i], 5);
+    }
+    expect(qAngle(now[name].quaternion, rest[name].quaternion), `${name} quaternion`).toBeLessThan(1e-4);
+    expect(now[name].parent, `${name} parent`).toBe(name === 'cat_body' ? 'desk_rig' : 'cat_body');
+  }
+}
+
 test.describe('cat visibility regression', () => {
   test.setTimeout(90_000);
 
@@ -20,6 +32,8 @@ test.describe('cat visibility regression', () => {
     const g = await guard(page);
     await openCat(page);
     await expectCatValid(page);
+    expect(await normalRenderContribution(page, 'cat_head__geo'), 'head contributes to normal full-scene render').toBeGreaterThan(10);
+    expect(await normalRenderContribution(page, 'cat_body__geo'), 'body contributes to normal full-scene render').toBeGreaterThan(10);
     await installCatDiagnostics(page);
 
     const rest = await catPixels(page);
@@ -134,6 +148,7 @@ test.describe('cat visibility regression', () => {
     await openCat(page);
     await installCatDiagnostics(page);
     expect((await catPixels(page)).head).toBeGreaterThan(0);
+    const rest = await catPose(page);
     await page.evaluate(() => {
       const s = (window as any).__scene;
       for (const n of ['cat_body', 'cat_head', 'cat_tail']) {
@@ -146,10 +161,85 @@ test.describe('cat visibility regression', () => {
     });
     await page.waitForTimeout(350);
     await expectCatValid(page);
+    await expectRestPose(page, rest);
     const p = await catPixels(page);
     expect(p.head, 'recovered head').toBeGreaterThan(0);
     expect(p.body, 'recovered body').toBeGreaterThan(0);
     expect(p.tail, 'recovered tail').toBeGreaterThan(0);
+    g.check();
+  });
+
+  test('head-only position, quaternion and scale corruption each recover the rest pose', async ({ page }) => {
+    const g = await guard(page);
+    await openCat(page);
+    await installCatDiagnostics(page);
+    const rest = await catPose(page);
+    for (const field of ['position', 'quaternion', 'scale']) {
+      await page.evaluate((field) => {
+        const s = (window as any).__scene;
+        const o = s.scene.getObjectByName('cat_head');
+        if (field === 'position') o.position.x = NaN;
+        else if (field === 'quaternion') o.quaternion.set(0, NaN, 0, 1);
+        else o.scale.z = NaN;
+        s.invalidate();
+      }, field);
+      await page.waitForTimeout(350);
+      await expectCatValid(page);
+      await expectRestPose(page, rest);
+      expect((await catPixels(page)).head, `head after ${field} corruption`).toBeGreaterThan(0);
+    }
+    g.check();
+  });
+
+  test('non-finite rig and wrong cat parents recover to the authored hierarchy and pose', async ({ page }) => {
+    const g = await guard(page);
+    await openCat(page);
+    await installCatDiagnostics(page);
+    const rest = await catPose(page);
+    await page.evaluate(() => {
+      const s = (window as any).__scene;
+      s.scene.add(s.scene.getObjectByName('cat_head'));
+      s.invalidate();
+    });
+    await page.waitForTimeout(350);
+    await expectCatValid(page);
+    await expectRestPose(page, rest);
+    expect((await catPixels(page)).head, 'head after reparent').toBeGreaterThan(0);
+
+    await page.evaluate(() => {
+      const s = (window as any).__scene;
+      s.scene.add(s.scene.getObjectByName('cat_body'));
+      s.invalidate();
+    });
+    await page.waitForTimeout(350);
+    await expectCatValid(page);
+    await expectRestPose(page, rest);
+    expect((await catPixels(page)).head, 'head after body reparent').toBeGreaterThan(0);
+
+    await page.evaluate(() => {
+      const s = (window as any).__scene;
+      const rig = s.scene.getObjectByName('desk_rig');
+      rig.position.x = NaN;
+      rig.quaternion.set(NaN, 0, 0, 1);
+      rig.scale.z = NaN;
+      s.invalidate();
+    });
+    await page.waitForTimeout(350);
+    await expectCatValid(page);
+    await expectRestPose(page, rest);
+    const p = await catPixels(page);
+    expect(p.head, 'head after rig corruption').toBeGreaterThan(0);
+    expect(p.body, 'body after rig corruption').toBeGreaterThan(0);
+    const rig = await page.evaluate(() => {
+      const o = (window as any).__scene.scene.getObjectByName('desk_rig');
+      const q = o.quaternion;
+      return {
+        finite: [o.position.x, o.position.y, o.position.z, o.scale.x, o.scale.y, o.scale.z, q.x, q.y, q.z, q.w].every(Number.isFinite),
+        unit: Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) < 1e-3,
+      };
+    });
+    expect(rig.finite, 'rig finite after recovery').toBe(true);
+    expect(rig.unit, 'rig quaternion unit after recovery').toBe(true);
     g.check();
   });
 
