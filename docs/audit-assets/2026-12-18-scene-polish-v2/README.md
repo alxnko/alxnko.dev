@@ -7,7 +7,9 @@ Before = `origin/main` c611d72; after = this branch plus the release bake.
 - `compare-clay-props.jpg` — headphones, gamepad, fan, mouse before/after.
 - `compare-baked-cat.jpg` + `after-baked-cat-{day,night}.jpg` — day/night baked cat
   close-ups (before from the committed v1 check render, after from the release check render).
-- `compare-baked-headphones.jpg` — before/after baked headphones close-up.
+- `compare-baked-headphones.jpg` — before/after baked headphones close-up; the fixed
+  rest pose lies flat on the cushions/band (`after-baked-headphones-{day,night}.jpg`
+  show the corrected day and night close-ups).
 - `compare-app-cat-extremes.jpg` — cropped rest vs stare/meow extreme (head tilt + tail
   flick) from the hardware-GPU day/night app shots.
 - `before-*.jpg` / `after-*.jpg` — individual clay views (cat front/3q/face/close,

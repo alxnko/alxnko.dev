@@ -76,7 +76,12 @@ rotation-invariant bake:
   sleeves, metal slider strips, hinge blocks/pins and C-shaped yokes with pivot bosses;
   layered oval cups (rounded bowl shell, outer plate, concentric medallion, trim ring);
   thick oval-ring cushions with inner baffles. 2,920 tris vs the old 1,392-tri smooth
-  blob; 24-segment smooth silhouettes.
+  blob; 24-segment smooth silhouettes. `rest_pose()` now prefers well-supported convex-hull
+  faces (COM margin >= 5% of the contact patch radius) so tiny off-axis hull slivers from
+  rounded parts cannot win over the broad resting face; the headphones settle laid flat on
+  the desk (up ≈ `(0, 0.986, -0.168)`, 4 hull vertices on the desk, 8.4 cm tall vs 14.4 cm
+  for the old upright stack), with the slimmed trim ring flush so the cushions and band
+  contact the desk. Guarded by `tests/unit/scene/headphones.test.ts`.
 - **Gamepad**: same DS4-style body, now 3,050 tris with smoother sticks/caps, welled
   D-pad with centre hub, 14-segment face buttons with index dots, 20-segment wells,
   bevelled shoulders and light bar; small over-beveled parts were simplified to free
@@ -105,16 +110,16 @@ extended bake margins); positions remain 14-bit.
 
 | Asset / stat | v1 smooth (2026-12-18 redesign) | v2 scene polish (release) |
 | --- | ---: | ---: |
-| `desk.<hash>.glb` bytes (budget 256,000) | 252,740 | 252,916 |
+| `desk.<hash>.glb` bytes (budget 256,000) | 252,740 | 254,316 |
 | Total unique-mesh tris (budget 40,000) | 29,160 | 30,534 |
-| Total verts | 29,186 | 29,965 |
+| Total verts | 29,186 | 30,180 |
 | Cat tris (body / head / tail) | 2,824 (1,650 / 936 / 238) | 3,700 (2,042 / 1,440 / 218) |
 | Cat optimized verts (body / head / tail) | 1,133 / 711 / 193 | 1,687 / 1,155 / 165 |
-| Atlas day 2048 / 1024 WebP | 171,196 / 75,638 | 183,492 / 79,854 |
-| Atlas night 2048 / 1024 WebP | 426,264 / 122,844 | 432,710 / 121,860 |
-| Poster day 1600 / 800 AVIF | 81,631 / 43,382 | 83,289 / 44,055 |
-| Poster night 1600 / 800 AVIF | 71,247 / 34,001 | 72,354 / 34,501 |
-| `og.png` | 679,504 | 685,584 |
+| Atlas day 2048 / 1024 WebP | 171,196 / 75,638 | 185,866 / 79,412 |
+| Atlas night 2048 / 1024 WebP | 426,264 / 122,844 | 430,808 / 121,464 |
+| Poster day 1600 / 800 AVIF | 81,631 / 43,382 | 82,721 / 43,554 |
+| Poster night 1600 / 800 AVIF | 71,247 / 34,001 | 72,266 / 34,238 |
+| `og.png` | 679,504 | 682,470 |
 
 ## Sculta experiment
 
@@ -130,14 +135,14 @@ Sculta approximations (see `docs/experiments/sculta-parity.md`).
 
 - `python3 -m py_compile scene/*.py ...`
 - `SCENE_PROFILE=release bash scene/run.sh` — build/bake/export/optimize/screens/
-  posters/finalize/check/publish pass; OptiX RTX 5050, cycles+denoise 378.7 s (512
+  posters/finalize/check/publish pass; OptiX RTX 5050, cycles+denoise 362.7 s (512
   samples, 4096 atlas), `_cat_check` verifies every shell.
 - `bash scene/sculta/run.sh` — strict eval + parity + metadata regenerated.
 - `bun run test`, `bun run lint`, `bun run build`, `bun run budget`,
   `bunx playwright test tests/e2e/cat.spec.ts --workers=1`.
 - Visual review: `docs/audit-assets/2026-12-18-scene-polish-v2/` (`compare-clay-cat.jpg`,
-  `compare-clay-props.jpg`, before/after closeups, baked day/night, desktop/mobile
-  in-app rest/extreme shots).
+  `compare-clay-props.jpg`, before/after closeups, baked day/night including
+  `after-baked-headphones-{day,night}.jpg`, desktop/mobile in-app rest/extreme shots).
 
 ## Limitations / notes
 

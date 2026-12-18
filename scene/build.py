@@ -2086,8 +2086,8 @@ def build_headphones(m):
                              (s1 + 0.0066, 0.18)], ry, rz, 16)
         bmesh.ops.translate(med, vec=(0, 0, cz), verts=med.verts)
         add_bm(f"hp_medal{tag_}", mirror_side(med, sx), m["hp"], 65.0)
-        # trim/seam ring around the shell rim
-        trim = bm_oval_ring_x(sx * (s0 + 0.006), ry * 0.985, rz * 0.985, cz, 0.0028, 0.0028, 24, 4)
+        # slim trim/seam ring flush with the shell rim (keeps the cushion contact face lowest)
+        trim = bm_oval_ring_x(sx * (s0 + 0.006), ry * 0.95, rz * 0.95, cz, 0.0020, 0.0028, 24, 4)
         add_bm(f"hp_trim{tag_}", trim, m["hp_metal"], 65.0)
         # plush ring cushion + dark inner baffle
         cush = bm_cushion_x(c0, c1, ry, rz, cz, 24, 8, rrad=0.0092, k=0.80)
@@ -2106,7 +2106,9 @@ def rest_pose(parts, up_want, yaw, at):
     support polygon contains the centre of mass. Of those stable faces, take the one whose
     'up' is closest to `up_want` (object frame); yaw it about the vertical and put the face
     on the plane at `at` (x, y = centre of the footprint, z = the surface). Several hull
-    vertices end up exactly on the surface: real contacts, no hover, no intersection."""
+    vertices end up exactly on the surface: real contacts, no hover, no intersection.
+    Prefer well-supported faces (centre of mass away from the support edge) so a tiny
+    off-axis hull sliver from rounded parts cannot win over a broad resting face."""
     pts = [p.matrix_world @ v.co for p in parts for v in p.data.vertices]
     com = sum(pts, Vector()) / len(pts)
     bm = bmesh.new()
@@ -2115,6 +2117,7 @@ def rest_pose(parts, up_want, yaw, at):
     bmesh.ops.convex_hull(bm, input=list(bm.verts), use_existing_faces=False)
     for v in [v for v in bm.verts if not v.link_faces]:
         bm.verts.remove(v)
+    bm.verts.index_update()
     bm.normal_update()
     hc = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
     up_want = up_want.normalized()
@@ -2128,15 +2131,34 @@ def rest_pose(parts, up_want, yaw, at):
         c = com - n * d
         coplanar = [g for g in bm.faces if abs(abs(g.normal.dot(n)) - 1) < 1e-4
                     and abs((g.verts[0].co - f.verts[0].co).dot(n)) < 1e-5]
-        inside = any(all(((g.verts[(i + 1) % len(g.verts)].co - g.verts[i].co).cross(c - g.verts[i].co)).dot(n)
-                         >= -1e-9 for i in range(len(g.verts)))
-                     or all(((g.verts[(i + 1) % len(g.verts)].co - g.verts[i].co).cross(c - g.verts[i].co)).dot(n)
-                            <= 1e-9 for i in range(len(g.verts))) for g in coplanar)
-        if not inside:
+        edges: dict[tuple[int, int], int] = {}
+        area = 0.0
+        for g in coplanar:
+            area += g.calc_area()
+            vs = g.verts
+            for i in range(len(vs)):
+                key = tuple(sorted((vs[i].index, vs[(i + 1) % len(vs)].index)))
+                edges[key] = edges.get(key, 0) + 1
+        margin = None
+        for g in coplanar:
+            vs = g.verts
+            for i in range(len(vs)):
+                a, b = vs[i], vs[(i + 1) % len(vs)]
+                if edges[tuple(sorted((a.index, b.index)))] != 1:
+                    continue
+                e = b.co - a.co
+                if e.length < 1e-9:
+                    continue
+                dist = n.dot(e.cross(c - a.co)) / e.length
+                margin = dist if margin is None else min(margin, dist)
+        if margin is None or margin < 0:
             continue
         score = (-n).dot(up_want)
-        if best is None or score > best[0]:
-            best = (score, n.copy())
+        # A genuine resting face keeps the centre of mass well inside its contact patch.
+        supported = margin >= 0.05 * math.sqrt(area / math.pi)
+        key = (supported, score)
+        if best is None or key > best[0]:
+            best = (key, n.copy())
     bm.free()
     Rq = (-best[1]).rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
     Rz = Matrix.Rotation(R(yaw), 4, "Z")

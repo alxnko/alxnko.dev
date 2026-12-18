@@ -1,8 +1,8 @@
 {
   "production": {
-    "glb": "public/scene/desk.2707eaec.glb",
+    "glb": "public/scene/desk.5ea6d13e.glb",
     "manifest": "public/scene/manifest.json",
-    "version": "2707eaec"
+    "version": "5ea6d13e"
   },
   "assembled": {
     "dir": "docs/experiments/sculta-parity",
@@ -11,9 +11,9 @@
   },
   "totals": {
     "production": {
-      "bytes": 252916,
+      "bytes": 254316,
       "tris": 30582,
-      "verts": 29997,
+      "verts": 30212,
       "meshNodes": 34,
       "contractNodes": 37,
       "materials": 8,
@@ -43,9 +43,9 @@
       "proxies": 8
     },
     "ratios": {
-      "bytes": 0.474,
+      "bytes": 0.471,
       "tris": 0.823,
-      "verts": 0.475
+      "verts": 0.471
     },
     "missingAtlasUV": [
       "cat_head",
@@ -856,7 +856,7 @@
       "hit": true,
       "production": {
         "tris": 19876,
-        "verts": 20070,
+        "verts": 20285,
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
@@ -902,7 +902,7 @@
       "delta": {
         "tris": -4592,
         "trisPct": 76.9,
-        "verts": -11738,
+        "verts": -11953,
         "bounds": {
           "min": [
             -0.00014,
