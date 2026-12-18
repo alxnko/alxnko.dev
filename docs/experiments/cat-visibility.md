@@ -77,11 +77,11 @@ added so a bad frame cannot silently remove the head.
   smoothing and TS/Python origin-parity checks, UV fidelity guards, props, Sculta parity
   and visual metadata.
 - `bun run lint` — 0 errors, 0 warnings, 1 pre-existing hint in `src/term/lazy.ts`.
-- `bun run build` and `bun run budget` — passed; desk.glb 236.7 KB; lazy 3D JS 169.4 / 170.0 KB.
+- `bun run build` and `bun run budget` — passed; desk.glb 248.9 KB; lazy 3D JS 169.4 / 170.0 KB.
 - `bunx playwright test tests/e2e/cat.spec.ts --workers=1` — 17 passed, 1 intentional
   desktop rapid-pointer/mobile skip; 9 tests × desktop/mobile on SwiftShader.
 - `SCENE_PROFILE=release bash scene/run.sh` — full build/bake (OptiX RTX 5050, 4096/512,
-  cycles+denoise 362.6 s)/export/optimize/screens/posters/finalize/check/publish passed.
+  cycles+denoise 365.3 s)/export/optimize/screens/posters/finalize/check/publish passed.
 - `bash scene/sculta/run.sh` — strict eval 265/265 watertight, parity 0 contract issues,
   artifacts refreshed.
 - Live GPU (NVIDIA RTX 5050 ANGLE OpenGL) in-app screenshots day/night desktop/mobile at

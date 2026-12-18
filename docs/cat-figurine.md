@@ -66,9 +66,10 @@ rotation-invariant bake:
   radius/facing bins).
 - `bake-info.json` and `manifest.bake.movingLight` record the mode, axis, nodes,
   grid, and per-rig texel/bin counts plus before/after within-bin luminance spread.
-  Release run (4096 atlas): day head spread `0.23644 → 4e-8`, tail `0.05658 → 2e-8`;
-  night head `0.0577 → 1e-8`, tail `0.01726 → 0`. `bake.py` asserts non-empty masks
-  and a post-average residual below `1e-5`.
+  Release run (4096 atlas): day head spread `0.23644 → 0`, tail `0.05659 → 0`;
+  night head `0.0577 → 0`, tail `0.01726 → 0`. `bake.py` asserts non-empty masks,
+  a post-average residual below `1e-5`, and that recomputed post-average bin means
+  match the smoothed field.
 - Unit guards: `tests/unit/scene/cat-figurine.test.ts` checks the manifest metadata;
   `scene/assembly/visual-metadata.ts::axialAverageLight` is an exact port (per-selection
   `r0`/`z0` bin origin plus zero-padded, non-wrapping smoothing) with synthetic
@@ -113,26 +114,37 @@ rotation-invariant bake:
 atlases, posters, `og.png`, check/publish) passes. Budget changes for the richer geometry:
 `scene/bake.py` raises rest smart-project angle to 89.8° (and cat to 89°) so near-coplanar
 faces share projections and UV seams split fewer vertices (desk_baked 20,285 → 17,495,
-total 30,180 → 27,330 verts). `scene/optimize.ts` ships full 10-bit UVs (1/1024 grid:
-≤ 2 runtime texels at the 2048 atlas, ≤ 1 at 1024) instead of 9-bit, which had collapsed
-cat/prop UV triangles (cat_head 252/1,440 vs 108/1,440 at 10-bit); positions remain
-14-bit. `manifest.stats.uv` records raw vs quantised UV area and zero-area counts per key
-primitive; `tests/unit/scene/uv-fidelity.test.ts` checks the 10-bit grid, area retention
-(≥ 95% on key surfaces) and collapse bounds while accounting for raw pre-existing
-degenerate UVs (`desk_baked` rawZero 180).
+total 30,180 → 27,330 verts). `scene/optimize.ts` ships 16-bit UVs (1/65535 grid, the
+widest KHR_mesh_quantization texcoord type; positions remain 14-bit). The earlier 9-bit
+path collapsed 15,388/19,876 `desk_baked` and 3,183/4,258 `static` UV triangles; the
+10-bit fallback still collapsed 13,640 `desk_baked`, 2,269 `static`, 196/300
+`fan_blades`, 134/176 `kbd_accent` and 108/1,440 `cat_head` and lost 26.5%
+`paddle_glyphs` area. At 16-bit all eight key nodes retain raw UV area within ±0.2%
+and every added zero-area triangle is a pre-existing raw triangle thinner than one
+grid step (sub-grid slivers); nodes with no raw slivers add zero collapse:
+`cat_body` 0/2,042 zero (raw 0, slivers 0; area 99.9995%), `cat_head` 0/1,440 (0, 0;
+100.0021%), `cat_tail` 0/218 (0, 0; 99.9975%), `desk_baked` 364/19,876 (raw 180,
+slivers 652; 99.9975%), `static` 4/4,258 (0, 22; 99.9693%), `fan_blades` 32/300
+(0, 62; 100.0787%), `kbd_accent` 0/176 (0, 0; 99.8524%), `paddle_glyphs` 0/204 (0, 0;
+100.0036%). The GLB grows 242,348 → 254,856 B, still under the 256,000 B cap.
+`manifest.stats.uv` records `rawZero`, `rawSlivers`, `rawArea`, `quantZero` and
+`quantArea` per key primitive; `tests/unit/scene/uv-fidelity.test.ts` checks the
+16-bit grid, ±0.2% area error on all eight nodes, and `quantZero <= rawZero +
+rawSlivers` (which fails on the 10-bit baseline and forces zero added collapse where
+there are no sub-grid raw slivers).
 
 | Asset / stat | v1 smooth (2026-12-18 redesign) | v2 scene polish (release) |
 | --- | ---: | ---: |
-| `desk.<hash>.glb` bytes (budget 256,000) | 252,740 | 242,348 |
+| `desk.<hash>.glb` bytes (budget 256,000) | 252,740 | 254,856 |
 | Total unique-mesh tris (budget 40,000) | 29,160 | 30,534 |
 | Total verts | 29,186 | 27,330 |
 | Cat tris (body / head / tail) | 2,824 (1,650 / 936 / 238) | 3,700 (2,042 / 1,440 / 218) |
 | Cat optimized verts (body / head / tail) | 1,133 / 711 / 193 | 1,687 / 1,155 / 165 |
-| Atlas day 2048 / 1024 WebP | 171,196 / 75,638 | 172,002 / 74,194 |
-| Atlas night 2048 / 1024 WebP | 426,264 / 122,844 | 437,006 / 114,810 |
-| Poster day 1600 / 800 AVIF | 81,631 / 43,382 | 82,737 / 43,859 |
-| Poster night 1600 / 800 AVIF | 71,247 / 34,001 | 71,918 / 34,284 |
-| `og.png` | 679,504 | 681,977 |
+| Atlas day 2048 / 1024 WebP | 171,196 / 75,638 | 171,954 / 74,112 |
+| Atlas night 2048 / 1024 WebP | 426,264 / 122,844 | 436,996 / 115,038 |
+| Poster day 1600 / 800 AVIF | 81,631 / 43,382 | 82,685 / 43,859 |
+| Poster night 1600 / 800 AVIF | 71,247 / 34,001 | 71,958 / 34,389 |
+| `og.png` | 679,504 | 682,164 |
 
 ## Sculta experiment
 
@@ -140,8 +152,8 @@ degenerate UVs (`desk_baked` rawZero 180).
 tail and fan-blade definitions were updated to the fuller tail controls and 4×4
 cambered blade grid. `bash scene/sculta/run.sh` regenerates committed artifacts +
 `scene/assembly/desk.spec.json`; strict eval remains 265/265 watertight and parity has
-0 contract issues; production reference is now 242,348 B / 27,330 verts and assembled
-Sculta is 119,876 B / 25,132 manifest tris / 14,206 verts (49.5% bytes, 82.3% tris,
+0 contract issues; production reference is now 254,856 B / 27,330 verts and assembled
+Sculta is 119,876 B / 25,132 manifest tris / 14,206 verts (47.0% bytes, 82.3% tris,
 52.0% verts). Max world-AABB delta 2.4 mm (`cat_body` lobe approximation), tail
 2.2 mm, head 0.37 mm, `desk_baked` 0.37 mm, `static` 1.02 mm. Cat head/body remain
 Sculta approximations (see `docs/experiments/sculta-parity.md`).
@@ -150,11 +162,11 @@ Sculta approximations (see `docs/experiments/sculta-parity.md`).
 
 - `python3 -m py_compile scene/*.py ...`
 - `SCENE_PROFILE=release bash scene/run.sh` — build/bake/export/optimize/screens/
-  posters/finalize/check/publish pass; OptiX RTX 5050, cycles+denoise 362.6 s (512
+  posters/finalize/check/publish pass; OptiX RTX 5050, cycles+denoise 365.3 s (512
   samples, 4096 atlas), `_cat_check` verifies every shell.
 - `bash scene/sculta/run.sh` — strict eval + parity + metadata regenerated (issues []).
 - `bun run test` (520 tests / 39 files), `bun run lint` (0 errors, 0 warnings, 1
-  pre-existing hint), `bun run build`, `bun run budget` (desk.glb 236.7 KB, lazy 3D
+  pre-existing hint), `bun run build`, `bun run budget` (desk.glb 248.9 KB, lazy 3D
   169.4/170.0 KB), `bunx playwright test tests/e2e/cat.spec.ts --workers=1` (17 passed,
   1 intentional mobile skip).
 - Visual review: `docs/audit-assets/2026-12-18-scene-polish-v2/` refreshed after the

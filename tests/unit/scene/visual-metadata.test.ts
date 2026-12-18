@@ -112,7 +112,22 @@ describe('rotating cat part axial averaging (scene/bake.py axial_average port)',
     expect(out[3]).toBeCloseTo(0.4, 6);
   });
 
-  it('does not wrap axial or normal boundary bins when smoothing with radius 1', () => {
+  it('bins radial distance relative to the per-selection radial minimum (nonzero r0)', () => {
+    // Absolute r/dr floors are 3 and 4, but subtracting the selection's r0=0.038 puts both
+    // samples in radial bin 0; same z and normals -> they share one averaged bin.
+    const pos = new Float32Array([
+      0.038, 0, 0.01,
+      0.040, 0, 0.01,
+    ]);
+    const nrm = new Float32Array([1, 0, 0, 1, 0, 0]);
+    const sel = new Uint8Array([1, 1]);
+    const light = new Float32Array([0.2, 0.2, 0.2, 0.6, 0.6, 0.6]);
+    const out = axialAverageLight(light, 3, pos, nrm, sel, [0, 0, 0], [0, 0, 1], 0.01, 0.01, 0.3, 0);
+    expect(out[0]).toBeCloseTo(0.4, 6);
+    expect(out[3]).toBeCloseTo(0.4, 6);
+  });
+
+  it('does not wrap axial, normal or radial boundary bins when smoothing with radius 1', () => {
     // Axial min/max bins far apart: no wrap from the top of the grid into the bottom.
     const pos = new Float32Array([0.03, 0, 0, 0.03, 0, 1]);
     const nrm = new Float32Array([1, 0, 0, 1, 0, 0]);
@@ -129,6 +144,15 @@ describe('rotating cat part axial averaging (scene/bake.py axial_average port)',
     const outN = axialAverageLight(lightN, 3, posN, nrmN, sel, [0, 0, 0], [0, 0, 1], 0.01, 0.01, 0.24, 1);
     expect(outN[0]).toBeCloseTo(0.25, 6);
     expect(outN[3]).toBeCloseTo(0.75, 6);
+
+    // Radial bins 0 and 2 (dr=.01 relative to r0=.03) with bin 1 empty: smoothing radius 1
+    // must not wrap the radial seam and mix bin 0 with bin 2.
+    const posR = new Float32Array([0.03, 0, 0.01, 0.051, 0, 0.01]);
+    const nrmR = new Float32Array([1, 0, 0, 1, 0, 0]);
+    const lightR = new Float32Array([0.2, 0.2, 0.2, 0.8, 0.8, 0.8]);
+    const outR = axialAverageLight(lightR, 3, posR, nrmR, sel, [0, 0, 0], [0, 0, 1], 0.01, 0.01, 0.3, 1);
+    expect(outR[0]).toBeCloseTo(0.2, 6);
+    expect(outR[3]).toBeCloseTo(0.8, 6);
   });
 
   it('smooth=1 averages count-weighted neighbours and clips at the axial lower bound', () => {

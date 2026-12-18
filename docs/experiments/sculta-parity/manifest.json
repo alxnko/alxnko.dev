@@ -1,5 +1,5 @@
 {
-  "version": "0ef79eee",
+  "version": "69468622",
   "deskBase": 0.74,
   "presets": [
     0.74,
@@ -138,36 +138,36 @@
     }
   },
   "files": {
-    "glb": "desk.0ef79eee.glb",
+    "glb": "desk.69468622.glb",
     "atlas": {
       "day": {
-        "1024": "atlas-day-1024.efdf5b92.webp",
-        "2048": "atlas-day-2048.23e53dc0.webp"
+        "1024": "atlas-day-1024.7c0d4333.webp",
+        "2048": "atlas-day-2048.10475573.webp"
       },
       "night": {
-        "1024": "atlas-night-1024.b26e8c98.webp",
-        "2048": "atlas-night-2048.37ce1955.webp"
+        "1024": "atlas-night-1024.21e59513.webp",
+        "2048": "atlas-night-2048.0add8288.webp"
       }
     },
     "poster": {
       "day": {
         "800": {
-          "avif": "poster-day-800.f45108fb.avif",
-          "webp": "poster-day-800.242ad158.webp"
+          "avif": "poster-day-800.aa812887.avif",
+          "webp": "poster-day-800.1f7415db.webp"
         },
         "1600": {
-          "avif": "poster-day-1600.fa486c0e.avif",
-          "webp": "poster-day-1600.31c20bdc.webp"
+          "avif": "poster-day-1600.6246d86b.avif",
+          "webp": "poster-day-1600.dc350a5b.webp"
         }
       },
       "night": {
         "800": {
-          "avif": "poster-night-800.ccc93882.avif",
-          "webp": "poster-night-800.1a9120e9.webp"
+          "avif": "poster-night-800.f916bd1d.avif",
+          "webp": "poster-night-800.9374f420.webp"
         },
         "1600": {
-          "avif": "poster-night-1600.13ddb624.avif",
-          "webp": "poster-night-1600.c18924eb.webp"
+          "avif": "poster-night-1600.1d74bc41.avif",
+          "webp": "poster-night-1600.e617dca2.webp"
         }
       }
     },
@@ -690,14 +690,14 @@
             "texels": 1320901,
             "bins": 1603,
             "spreadBefore": 0.23644,
-            "spreadAfter": 4e-8,
+            "spreadAfter": 0,
             "mean": 0.7484
           },
           "cat_tail": {
             "texels": 366901,
             "bins": 2027,
-            "spreadBefore": 0.05658,
-            "spreadAfter": 2e-8,
+            "spreadBefore": 0.05659,
+            "spreadAfter": 0,
             "mean": 0.3177
           }
         },
@@ -706,7 +706,7 @@
             "texels": 1320901,
             "bins": 1603,
             "spreadBefore": 0.0577,
-            "spreadAfter": 1e-8,
+            "spreadAfter": 0,
             "mean": 0.1373
           },
           "cat_tail": {
@@ -724,20 +724,20 @@
     "tris": 25132,
     "verts": 14206,
     "bytes": {
-      "atlas-day-2048.23e53dc0.webp": 172002,
-      "atlas-day-1024.efdf5b92.webp": 74194,
-      "atlas-night-2048.37ce1955.webp": 437006,
-      "atlas-night-1024.b26e8c98.webp": 114810,
-      "poster-day-1600.fa486c0e.avif": 82737,
-      "poster-day-1600.31c20bdc.webp": 75322,
-      "poster-day-800.f45108fb.avif": 43859,
-      "poster-day-800.242ad158.webp": 39878,
-      "poster-night-1600.13ddb624.avif": 71918,
-      "poster-night-1600.c18924eb.webp": 66122,
-      "poster-night-800.ccc93882.avif": 34284,
-      "poster-night-800.1a9120e9.webp": 30164,
-      "../og.png": 681977,
-      "desk.0ef79eee.glb": 119876
+      "atlas-day-2048.10475573.webp": 171954,
+      "atlas-day-1024.7c0d4333.webp": 74112,
+      "atlas-night-2048.0add8288.webp": 436996,
+      "atlas-night-1024.21e59513.webp": 115038,
+      "poster-day-1600.6246d86b.avif": 82685,
+      "poster-day-1600.dc350a5b.webp": 75250,
+      "poster-day-800.aa812887.avif": 43859,
+      "poster-day-800.1f7415db.webp": 39810,
+      "poster-night-1600.1d74bc41.avif": 71958,
+      "poster-night-1600.e617dca2.webp": 66134,
+      "poster-night-800.f916bd1d.avif": 34389,
+      "poster-night-800.9374f420.webp": 30240,
+      "../og.png": 682164,
+      "desk.69468622.glb": 119876
     },
     "quality": {
       "atlas-day-2048": 82,
@@ -754,7 +754,7 @@
       "poster-night-800-webp": 84
     },
     "uv": {
-      "bits": 10,
+      "bits": 16,
       "nodes": {}
     }
   }

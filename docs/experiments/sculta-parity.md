@@ -1,9 +1,9 @@
 # Sculta desk + room geometry parity
 
 Updated for the 2026-12-18 scene polish v2 slice (2026-12-19 review-fix re-bake).
-Production reference: `public/scene/manifest.json` version `89ce8e59`,
-`public/scene/desk.89ce8e59.glb` (242,348 B, 30,534 unique-mesh tris,
-27,330 verts; 10-bit UVs). Production assets are read-only reference inputs to the
+Production reference: `public/scene/manifest.json` version `88aea249`,
+`public/scene/desk.88aea249.glb` (254,856 B, 30,534 unique-mesh tris,
+27,330 verts; 16-bit UVs). Production assets are read-only reference inputs to the
 experiment; no Blender-free cutover is claimed.
 
 ## TL;DR
@@ -18,7 +18,7 @@ experiment; no Blender-free cutover is claimed.
   **119,876 B, 25,132 unique GLB tris (manifest; node-sum 25,180), 14,206 unique GLB
   verts, 71 nodes / 37 contract nodes / 34 mesh nodes / 30 meshes, 8 unlit role
   materials, 2 cameras, 26/26 node extras preserved**. Versus production:
-  **49.5% GLB bytes, 82.3% triangles (node-sum), 52.0% verts**.
+  **47.0% GLB bytes, 82.3% triangles (node-sum), 52.0% verts**.
 - **Cat tail and fan blades mirror the v2 geometry changes.** Cat body remains 7
   overlapping oriented ellipsoid loaf lobes + hind haunch, swept front paws, lofted
   rounded-diamond head + ear lofts and 12-sided tapered wrapped tail (updated to the
@@ -69,7 +69,7 @@ comparison. Cat face variant can be regenerated with
 
 | File | Bytes | Role |
 | --- | ---: | --- |
-| `desk.0ef79eee.glb` | 119,876 | assembled + `scene/optimize.ts` output (meshopt + quantised 10-bit UV) |
+| `desk.69468622.glb` | 119,876 | assembled + `scene/optimize.ts` output (meshopt + quantised 16-bit UV) |
 | `manifest.json` | 18,880 | cloned production manifest with experiment GLB hash/stats/atlas refs |
 | `assembly-report.json` | 8,709 | source-part accounting, generated/proxy breakdown, UV coverage |
 | `parity-report.json` | 62,686 | production-vs-sculta per-node tris/verts/AABB/TRS/attrs/materials/extras + cameras |
@@ -112,13 +112,13 @@ production; selected rows).
 
 | Artifact | Bytes | Tris | Verts | Nodes (total / mesh) | Materials / cameras |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Production `public/scene/desk.89ce8e59.glb` | 242,348 | 30,534 manifest (node-sum 30,582) | 27,330 manifest (node-sum 27,362) | 71 / 34 | 8 unlit / 2 |
+| Production `public/scene/desk.88aea249.glb` | 254,856 | 30,534 manifest (node-sum 30,582) | 27,330 manifest (node-sum 27,362) | 71 / 34 | 8 unlit / 2 |
 | Sculta raw source GLB (`$SCULTA_WORK/desk-raw.glb`) | 1,079,560 | 25,180 assembled node-sum (24,464 source-eval) | 14,238 node-sum (13,218 source-eval) | 266 / 265 | 27 PBR preview / 0 |
-| **Assembled optimized `desk.0ef79eee.glb`** | **119,876** | **25,132 unique GLB tris (manifest; node-sum 25,180)** | **14,206 raw / 14,238 node-sum** | **71 / 34** (30 meshes) | **8 unlit / 2** |
-| Ratios vs production | 0.495× | 0.823× | 0.520× | exact | exact |
+| **Assembled optimized `desk.69468622.glb`** | **119,876** | **25,132 unique GLB tris (manifest; node-sum 25,180)** | **14,206 raw / 14,238 node-sum** | **71 / 34** (30 meshes) | **8 unlit / 2** |
+| Ratios vs production | 0.470× | 0.823× | 0.520× | exact | exact |
 
 - Raw assembled -> optimized: **1,079,560 → 119,876 B (9.0×)**, same
-  `scene/optimize.ts` path as production (weld, dedup, quantise 14/10/8, meshopt).
+  `scene/optimize.ts` path as production (weld, dedup, quantise 14/16/8, meshopt).
 - Strict source eval: 265/265 watertight, 0 NM/boundary/degenerate/NaN, 13,218 verts /
   24,464 tris; 4 bevel-width clamp warnings (`lid_panel`, `gp_body`, both slide soles)
   are recorded in `sculta-eval-summary.json`.

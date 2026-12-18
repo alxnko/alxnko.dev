@@ -205,15 +205,22 @@ def axial_average(light, pos, nrm, sel, pivot, axis, dr=0.0030, dz=0.0030, dn=0.
 
     # measured azimuth spread within invariant bins before/after (relative luminance units)
     lum_b = 0.2126 * vals[:, 0] + 0.7152 * vals[:, 1] + 0.0722 * vals[:, 2]
-    mean_bin = np.bincount(flat, weights=lum_b, minlength=total) / np.maximum(
-        np.bincount(flat, minlength=total), 1)
+    cnt_b = np.bincount(flat, minlength=total)
+    mean_bin = np.bincount(flat, weights=lum_b, minlength=total) / np.maximum(cnt_b, 1)
     spread_before = float(np.sqrt(np.mean((lum_b - mean_bin[flat]) ** 2)))
-    vals_a = out[idx]
+    # Recompute post-average bin means from a snapshot of the actual output mapped back to
+    # the original texels. This checks the real smoothed result (mapping/grouping), not the
+    # same avg entries just written into out, and compares it with the smoothed field.
+    smoothed = out.copy()
+    vals_a = smoothed[idx]
     lum_a = 0.2126 * vals_a[:, 0] + 0.7152 * vals_a[:, 1] + 0.0722 * vals_a[:, 2]
+    post_mean = np.bincount(flat, weights=lum_a, minlength=total) / np.maximum(cnt_b, 1)
     field = avg[ri, zi, nzi, nri]
     lum_f = 0.2126 * field[:, 0] + 0.7152 * field[:, 1] + 0.0722 * field[:, 2]
-    spread_after = float(np.sqrt(np.mean((lum_a - lum_f) ** 2)))
+    spread_after = float(np.sqrt(np.mean((lum_a - post_mean[flat]) ** 2)))
+    bin_error = float(np.sqrt(np.mean((post_mean[flat] - lum_f) ** 2)))
     assert spread_after < 1e-5, f"axial_average residual {spread_after:.3e} (expected rotation-invariant)"
+    assert bin_error < 1e-5, f"axial_average bin error {bin_error:.3e} (expected smoothed field)"
     stats = {"texels": n_sel, "bins": int((cnt > 0).sum()), "spreadBefore": round(spread_before, 5),
              "spreadAfter": round(spread_after, 8), "mean": round(float(lum_a.mean()), 4)}
     return out, stats
@@ -312,7 +319,7 @@ def apply_fixed_uvs(o, fixed):
 
 CAT_SUBSET = {"cat_body", "cat_head", "cat_tail"}
 CAT_ANGLE = 89.0   # smooth cat: fewer UV seams -> fewer split verts in the GLB budget
-REST_ANGLE = 89.8  # rest of the desk: near-coplanar faces share projections (10-bit UV budget)
+REST_ANGLE = 89.8  # rest of the desk: near-coplanar faces share projections (fewer seams/split verts)
 
 
 def smart_project(subset, angle):

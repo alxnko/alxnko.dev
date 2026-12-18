@@ -1,17 +1,17 @@
 {
   "production": {
-    "glb": "public/scene/desk.89ce8e59.glb",
+    "glb": "public/scene/desk.88aea249.glb",
     "manifest": "public/scene/manifest.json",
-    "version": "89ce8e59"
+    "version": "88aea249"
   },
   "assembled": {
     "dir": "docs/experiments/sculta-parity",
-    "glb": "desk.0ef79eee.glb",
-    "version": "0ef79eee"
+    "glb": "desk.69468622.glb",
+    "version": "69468622"
   },
   "totals": {
     "production": {
-      "bytes": 242348,
+      "bytes": 254856,
       "tris": 30582,
       "verts": 27362,
       "meshNodes": 34,
@@ -43,7 +43,7 @@
       "proxies": 8
     },
     "ratios": {
-      "bytes": 0.495,
+      "bytes": 0.47,
       "tris": 0.823,
       "verts": 0.52
     },

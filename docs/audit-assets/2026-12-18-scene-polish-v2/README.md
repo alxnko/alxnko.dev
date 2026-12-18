@@ -1,7 +1,9 @@
 # 2026-12-18 scene polish v2 — visual review set
 
 Refreshed 2026-12-19 after the review-fix re-bake (non-wrapping 4D moving-light
-smoothing, 10-bit UVs with seam-reduced unwrap, CSM/rest-pose guards). Baked closeups
+smoothing, 16-bit UVs with seam-reduced unwrap, CSM/rest-pose guards); the final
+UV-precision-only re-optimisation keeps the same geometry/atlas look, so these review
+images remain representative. Baked closeups
 and baked comparisons now use crops from the current release poster renders; live app
 shots were recaptured on the same NVIDIA RTX 5050 ANGLE OpenGL GPU at 1440×900 DPR1 and
 Pixel 7 412×915 DPR 1.5.

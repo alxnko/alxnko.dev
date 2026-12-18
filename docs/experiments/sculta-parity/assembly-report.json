@@ -2,12 +2,12 @@
   "specVersion": 1,
   "sculta": "desk-raw.glb",
   "output": {
-    "glb": "desk.0ef79eee.glb",
+    "glb": "desk.69468622.glb",
     "bytes": 119876,
     "rawBytes": 1079560,
     "rawVerts": 31556,
     "rawTris": 25180,
-    "hash": "0ef79eee",
+    "hash": "69468622",
     "manifest": "manifest.json"
   },
   "stats": {
