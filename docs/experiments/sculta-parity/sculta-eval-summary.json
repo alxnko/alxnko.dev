@@ -10,8 +10,8 @@
   "boundaryEdges": 0,
   "degenerateFaces": 0,
   "nanVerts": 0,
-  "verts": 11638,
-  "tris": 21308,
+  "verts": 13181,
+  "tris": 24390,
   "warnings": [
     "line 86 ('lid_panel'): bevel: width=0.0006 clamped to 0.0004 to fit edge geometry",
     "line 134 ('gp_body'): bevel: width=0.006 clamped to 0.0050 to fit edge geometry",

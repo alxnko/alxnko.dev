@@ -3,8 +3,8 @@
   "name": "alxnko.dev desk scene contract skeleton",
   "generatedFrom": {
     "manifest": "public/scene/manifest.json",
-    "glb": "public/scene/desk.c58033e8.glb",
-    "manifestVersion": "c58033e8"
+    "glb": "public/scene/desk.457c905d.glb",
+    "manifestVersion": "457c905d"
   },
   "dimensions": {
     "units": "m",
@@ -146,17 +146,18 @@
       "uv": "atlas",
       "boundsLocal": {
         "min": [
-          -0.02864,
-          -0.0151,
-          -0.02912
+          -0.03244,
+          -0.01701,
+          -0.0329
         ],
         "max": [
-          0.02174,
-          0.03947,
-          0.02249
+          0.0298,
+          0.05412,
+          0.03031
         ]
       },
       "extras": {
+        "smooth_angle": 75,
         "bake": true,
         "pivot_at": "neck",
         "forward": [
@@ -182,17 +183,18 @@
       "uv": "atlas",
       "boundsLocal": {
         "min": [
-          -0.01044,
-          -0.0211,
-          -0.00674
+          -0.01146,
+          -0.02431,
+          -0.00782
         ],
         "max": [
-          0.07199,
-          0.04539,
-          0.05627
+          0.07867,
+          0.05751,
+          0.05911
         ]
       },
       "extras": {
+        "smooth_angle": 75,
         "bake": true,
         "pivot_at": "tail_base"
       }
@@ -213,17 +215,18 @@
       "uv": "atlas",
       "boundsLocal": {
         "min": [
-          -0.10817,
-          -0.05698,
+          -0.11283,
+          -0.0534,
           -0.02149
         ],
         "max": [
-          0.05636,
-          0.05131,
-          0.07573
+          0.05955,
+          0.05568,
+          0.08712
         ]
       },
       "extras": {
+        "smooth_angle": 75,
         "bake": true
       }
     },
@@ -1304,12 +1307,12 @@
       "encoding": "TEXCOORD_0 standard glTF (flipY=false); atlas is display-referred sRGB: sample as SRGBColorSpace, output unlit, no tone mapping",
       "files": {
         "day": {
-          "1024": "atlas-day-1024.bbd0421f.webp",
-          "2048": "atlas-day-2048.c4b11a0e.webp"
+          "1024": "atlas-day-1024.d39bf64d.webp",
+          "2048": "atlas-day-2048.68beca69.webp"
         },
         "night": {
-          "1024": "atlas-night-1024.dc0f6f9d.webp",
-          "2048": "atlas-night-2048.0e0ab6dc.webp"
+          "1024": "atlas-night-1024.141a81a7.webp",
+          "2048": "atlas-night-2048.1306b13e.webp"
         }
       }
     },
@@ -3056,8 +3059,8 @@
       ],
       "cat_head": [
         "cat_head",
-        "cat_ear_0",
-        "cat_ear_1"
+        "cat_ear_1",
+        "cat_ear_0"
       ],
       "cat_tail": [
         "cat_tail"
@@ -3073,9 +3076,9 @@
       "static": "room/floor/walls/window recess+frame/sill/radiator/skirting/socket/conduit, lower legs/feet/levelers, server body/front/ears/bays/slots/power and slides are modelled; atlas UVs missing",
       "desk_baked": "desk frame/tray/paddle+buttons, laptop lid/deck/keys/vent/grille, laptop stand, 1500R monitor+stand, 96% keyboard+knobs+rim, pad/mouse, DS4-style gamepad, fan body/grille/bracket, headphones are modelled; atlas UVs missing",
       "kbd_accent": "accent keycaps modelled per slot; atlas UVs missing",
-      "cat_body": "loaf body/chest/rump/paws modelled approx from build_cat arc; atlas UVs missing",
-      "cat_head": "diamond-inspired head, ears from build_cat pose; atlas UVs missing",
-      "cat_tail": "wrapped tail tube from build_cat arc; atlas UVs missing",
+      "cat_body": "smooth chubby loaf lobes, tucked hind haunch and 12-sided swept front paws with wider rounded ends modelled from build_cat; atlas UVs missing",
+      "cat_head": "rounded diamond lofted head, 10-sided rounded-triangle ears, subtle closed sleeping eye relief from build_cat pose; atlas UVs missing",
+      "cat_tail": "wrapped 12-sided tapered tail sweep with rounded tip from build_cat arc; atlas UVs missing",
       "fan_blades": "five swept blade petals around hub; atlas UVs missing",
       "ring": "curved 1500R ring torus; role ring needs no texture",
       "fan_ring": "annular emitter ring on bezel; role ring needs no texture",
@@ -3084,7 +3087,7 @@
     }
   },
   "manifest": {
-    "version": "c58033e8",
+    "version": "457c905d",
     "deskBase": 0.74,
     "presets": [
       0.74,
@@ -3223,36 +3226,36 @@
       }
     },
     "files": {
-      "glb": "desk.c58033e8.glb",
+      "glb": "desk.457c905d.glb",
       "atlas": {
         "day": {
-          "1024": "atlas-day-1024.bbd0421f.webp",
-          "2048": "atlas-day-2048.c4b11a0e.webp"
+          "1024": "atlas-day-1024.d39bf64d.webp",
+          "2048": "atlas-day-2048.68beca69.webp"
         },
         "night": {
-          "1024": "atlas-night-1024.dc0f6f9d.webp",
-          "2048": "atlas-night-2048.0e0ab6dc.webp"
+          "1024": "atlas-night-1024.141a81a7.webp",
+          "2048": "atlas-night-2048.1306b13e.webp"
         }
       },
       "poster": {
         "day": {
           "800": {
-            "avif": "poster-day-800.3172e90b.avif",
-            "webp": "poster-day-800.db1a1467.webp"
+            "avif": "poster-day-800.00fe4997.avif",
+            "webp": "poster-day-800.d925ed97.webp"
           },
           "1600": {
-            "avif": "poster-day-1600.dee7885c.avif",
-            "webp": "poster-day-1600.87161c8a.webp"
+            "avif": "poster-day-1600.9cbf2535.avif",
+            "webp": "poster-day-1600.b46ef5bf.webp"
           }
         },
         "night": {
           "800": {
-            "avif": "poster-night-800.96c085fe.avif",
-            "webp": "poster-night-800.f71147fa.webp"
+            "avif": "poster-night-800.8f6c888c.avif",
+            "webp": "poster-night-800.81990ddf.webp"
           },
           "1600": {
-            "avif": "poster-night-1600.4bc9d3cd.avif",
-            "webp": "poster-night-1600.95396411.webp"
+            "avif": "poster-night-1600.3a55ec6e.avif",
+            "webp": "poster-night-1600.188c35a0.webp"
           }
         }
       },
@@ -3759,32 +3762,32 @@
       }
     },
     "stats": {
-      "tris": 26776,
-      "verts": 27654,
+      "tris": 29160,
+      "verts": 29186,
       "bytes": {
-        "desk.c58033e8.glb": 249032,
-        "atlas-day-2048.c4b11a0e.webp": 163362,
-        "atlas-day-1024.bbd0421f.webp": 72012,
-        "atlas-night-2048.0e0ab6dc.webp": 356824,
-        "atlas-night-1024.dc0f6f9d.webp": 115862,
-        "poster-day-1600.dee7885c.avif": 84273,
-        "poster-day-1600.87161c8a.webp": 75988,
-        "poster-day-800.3172e90b.avif": 41911,
-        "poster-day-800.db1a1467.webp": 40352,
-        "poster-night-1600.4bc9d3cd.avif": 72364,
-        "poster-night-1600.95396411.webp": 66414,
-        "poster-night-800.96c085fe.avif": 34812,
-        "poster-night-800.f71147fa.webp": 30382,
-        "../og.png": 681114
+        "desk.457c905d.glb": 252740,
+        "atlas-day-2048.68beca69.webp": 171196,
+        "atlas-day-1024.d39bf64d.webp": 75638,
+        "atlas-night-2048.1306b13e.webp": 426264,
+        "atlas-night-1024.141a81a7.webp": 122844,
+        "poster-day-1600.9cbf2535.avif": 81631,
+        "poster-day-1600.b46ef5bf.webp": 74340,
+        "poster-day-800.00fe4997.avif": 43382,
+        "poster-day-800.d925ed97.webp": 39516,
+        "poster-night-1600.3a55ec6e.avif": 71247,
+        "poster-night-1600.188c35a0.webp": 65826,
+        "poster-night-800.8f6c888c.avif": 34001,
+        "poster-night-800.81990ddf.webp": 29942,
+        "../og.png": 679504
       },
       "quality": {
         "atlas-day-2048": 82,
         "atlas-day-1024": 78,
         "atlas-night-2048": 99,
-        "atlas-night-1024": 95,
+        "atlas-night-1024": 93,
         "poster-day-1600-avif": 80,
         "poster-day-1600-webp": 84,
-        "poster-day-800-avif": 78,
+        "poster-day-800-avif": 80,
         "poster-day-800-webp": 84,
         "poster-night-1600-avif": 80,
         "poster-night-1600-webp": 84,
