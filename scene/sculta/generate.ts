@@ -97,8 +97,8 @@ const mats: Record<string, Mat> = {
   shark_fin: { color: '#d7e59f', rough: 0.7 },
   shark_head: { color: '#8fc7c7', rough: 0.7 },
   shark_sole: { color: '#52bfa6', rough: 0.7 },
-  cat: { color: SC.cat, rough: 0.45 },
-  cat_tint: { color: SC.tintBase, rough: 0.45 },
+  cat: { color: SC.cat, rough: 0.6 },
+  cat_tint: { color: SC.tintBase, rough: 0.6 },
   legend: { color: SC.legend, rough: 0.5 },
   legend_tint: { color: SC.tintBase, rough: 0.5 },
   server: { color: G['850'], rough: 0.55 },
@@ -171,7 +171,7 @@ const D = {
   MOUSE: { x: 0.46, y: -0.13, yaw: -8, size: [0.105, 0.072, 0.07], tilt: 57 },
   GAMEPAD: { x: 0, y: 0.02, yaw: -5, width: 0.161 },
   FAN: { x: -0.487, y: -0.25, yaw: 6, r: 0.09, depth: 0.1, center_h: 0.106 },
-  CAT: { head_w: 0.064, head_yaw: 40, head_tilt: 6, y_shift: -0.015, phi_shift: -8, pivot: [0, 0, -0.008] },
+  CAT: { head_w: 0.0717, head_yaw: 40, head_tilt: 6, y_shift: -0.015, phi_shift: -8, pivot: [0, 0, -0.008], head_lift: 0.005, face: process.env.CAT_FACE ?? 'sleep' },
   HEADPHONES: { x: -0.25, y: -0.198, yaw: -118, up: [0.6, 0.7, -0.2], band_r: 0.072, band_w: 0.036, band_t: 0.011, cup: [0.041, 0.05], shell: [0.03, 0.056], cushion: [0.005, 0.03] },
   SLIDES: { size: [0.11, 0.28], pair: [[0.2, -0.07, 9], [0.402, -0.03, -5]] },
   SERVER: { x: 0.84, y: 0.17, size: [0.45, 0.3, 0.18] },
@@ -729,50 +729,177 @@ const fanCenter = [D.FAN.x, D.FAN.y, H + D.FAN.center_h];
   }
 }
 
-// cat built in the fan/cat frame, projected around the housing arc from build_cat formulas
+// cat built in the fan/cat frame, following build_cat's smooth figurine (lofted rounded
+// diamond head, rounded ears, overlapping lofted body lobes, swept paws/tail).
 {
   const F = D.FAN, Ct = D.CAT;
   const rt = F.r + 0.001;
   const base = [F.x, F.y, H + F.center_h + rt];
-  const yaw = F.yaw * R;
+  const fanYaw = F.yaw;
   const W = (p: number[]) => [
-    base[0] + Math.cos(yaw) * p[0] - Math.sin(yaw) * p[1],
-    base[1] + Math.sin(yaw) * p[0] + Math.cos(yaw) * p[1],
+    base[0] + Math.cos(fanYaw * R) * p[0] - Math.sin(fanYaw * R) * p[1],
+    base[1] + Math.sin(fanYaw * R) * p[0] + Math.cos(fanYaw * R) * p[1],
     base[2] + p[2],
   ];
   const A = (phi: number, y: number, h: number) => {
     const a = (phi + Ct.phi_shift) * R;
     const rr = rt + h - 0.0025;
-    return W([rr * Math.sin(a), y + Ct.y_shift, rr * Math.cos(a) - rt]);
+    return [rr * Math.sin(a), y + Ct.y_shift, rr * Math.cos(a) - rt];
   };
-  // Bounds tuned to build_cat's loaf/rump/chest/paws; lower-poly facets follow the production
-  // 294-tri faceted loaf instead of dense spheres.
-  const bodyCenter = [-0.518, -0.278, 0.955];
-  part('cat_body', pipe(sphere(1, 12, 6), scale(0.0772, 0.042, 0.0333), move(bodyCenter[0], bodyCenter[1], bodyCenter[2])), 'cat', 'cat_body');
-  // lower flank wraps the fan drum down toward the bezel; chest/hip lobes + paws
-  part('cat_rump', pipe(sphere(1, 12, 6), scale(0.055, 0.0486, 0.05), move(-0.53, -0.2771, 0.93)), 'cat', 'cat_body');
-  part('cat_chest', pipe(sphere(1, 8, 4), scale(0.04, 0.038, 0.033), move(-0.47064, -0.275, 0.952)), 'cat', 'cat_body');
-  for (const [i, phi] of [[0, 27], [1, 14]]) {
-    const top = A(phi, -0.026, 0.016);
-    const paw = A(phi + 2, -0.051, -0.013);
-    const mid = [(top[0] + paw[0]) / 2, (top[1] + paw[1]) / 2, (top[2] + paw[2]) / 2];
-    part(`cat_paw_${i}`, pipe(sphere(1, 6, 3), scale(0.012, 0.026, 0.010), move(mid[0], mid[1], mid[2])), 'cat', 'cat_body');
+  const signPow = (x: number, e: number) => (x ? Math.sign(x) * Math.abs(x) ** e : 0);
+  const catmull = (pts: number[][], samples: number) => {
+    const ext = [
+      pts[0].map((v, i) => 2 * v - pts[1][i]),
+      ...pts,
+      pts[pts.length - 1].map((v, i) => 2 * v - pts[pts.length - 2][i]),
+    ];
+    const out: number[][] = [];
+    for (let i = 1; i < ext.length - 2; i++) {
+      const [p0, p1, p2, p3] = [ext[i - 1], ext[i], ext[i + 1], ext[i + 2]];
+      for (let s = 0; s < samples; s++) {
+        const t = s / samples, t2 = t * t, t3 = t2 * t;
+        out.push(p0.map((_, k) => 0.5 * (
+          2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2
+          + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3
+        )));
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  };
+  const circleProf = (r: number, n: number) =>
+    Array.from({ length: n }, (_, i) => [r * Math.cos(2 * Math.PI * i / n), r * Math.sin(2 * Math.PI * i / n)]);
+  const sweepStr = (prof: number[][], path: number[][], scaleEnd = 1) =>
+    `sweep([${prof.map(v3).join(', ')}], [${path.map(v3).join(', ')}], scale_end=${num(scaleEnd)})`;
+  const loftStr = (rings: [number, number[][]][]) =>
+    `loft([${rings.map(([z, pts]) => `(${num(z)}, [${pts.map((p) => `(${num(p[0])}, ${num(p[1])})`).join(', ')}])`).join(', ')}])`;
+  const fanOps = [rot(0, 0, fanYaw), move(base[0], base[1], base[2])];
+
+  // body: 7 overlapping ellipsoid lobes along the fan arc (rounded chubby loaf)
+  const Y0 = -0.004, hc = 0.027, phi0 = -63, phi1 = 38;
+  const arcLen = (phi1 - phi0) * R * (rt + hc);
+  const bodyParams = (u: number) => {
+    const bell = Math.sin(Math.PI * u) ** 0.55;
+    const ry = 0.042 * bell * (0.84 + 0.26 * u + 0.06 * Math.sin(Math.PI * u));
+    const rzt = 0.031 * bell * (0.92 + 0.16 * u + 0.08 * Math.sin(Math.PI * u));
+    const rzb = 0.026 * bell * (0.90 + 0.14 * Math.sin(Math.PI * u));
+    return { phi: phi0 + (phi1 - phi0) * u, yc: Y0 - 0.0012 * (2 * u - 1), ry, rzt, rzb };
+  };
+  const lobe = (u: number, rScale = 1) => {
+    const p = bodyParams(u);
+    const hCenter = hc + 0.5 * (p.rzt - p.rzb);
+    const rz = 0.5 * (p.rzt + p.rzb);
+    const cp = A(p.phi, p.yc, hCenter);
+    const rTang = (arcLen / 7) * 0.56 * rScale;
+    return pipe(sphere(1, 14, 8), scale(rTang, p.ry, rz), rot(0, p.phi + Ct.phi_shift, 0),
+                move(cp[0], cp[1], cp[2]), ...fanOps);
+  };
+  const lobes = Array.from({ length: 7 }, (_, i) => lobe((i + 0.5) / 7));
+  part('cat_body', `union([${lobes.slice(1, 6).join(', ')}])`, 'cat', 'cat_body');
+  // hind haunch tucked into the rump lobe (soft bump on the front flank, same affine frame)
+  const hip = A(-38, Y0 - 0.018, 0.022);
+  const haunch = pipe(sphere(1, 10, 6), scale(0.014, 0.0115, 0.012),
+                      rot(0, -38 + Ct.phi_shift, 0), move(hip[0], hip[1], hip[2]), ...fanOps);
+  part('cat_rump', `union([${lobes[0]}, ${haunch}])`, 'cat', 'cat_body');
+  part('cat_chest', lobes[6], 'cat', 'cat_body');
+  // front paws: 12-sided curved sweeps with wider rounded end caps, asymmetric
+  for (const [i, [phi, drop, ybias]] of [[27.0, 0.0, 0.0], [13.0, -0.0025, -0.0015]].entries()) {
+    const pts = [
+      A(phi - 1.5, Y0 + 0.002, 0.036),
+      A(phi + 0.3, Y0 - 0.026, 0.032),
+      A(phi + 1.1, Y0 - 0.046, 0.016),
+      A(phi + 1.8, Y0 - 0.055 + ybias * 0.5, 0.000 + drop * 0.5),
+      A(phi + 2.2, Y0 - 0.058 + ybias, -0.010 + drop),
+    ];
+    const tip = pts[pts.length - 1];
+    const pawTip = pipe(sphere(1, 10, 6), scale(0.0118, 0.0118, 0.0105),
+                        move(tip[0], tip[1], tip[2]), ...fanOps);
+    const leg = pipe(tube(pts, 0.0102), ...fanOps);
+    part(`cat_paw_${i}`, `union([${leg}, ${pawTip}])`, 'cat', 'cat_body');
   }
-  const head = pipe(sphere(1, 8, 4), scale(0.0252, 0.026, 0.0273), move(-0.45, -0.2745, 0.997));
-  part('cat_head', head, 'cat', 'cat_head');
-  part('cat_ear_0', pipe(cone(0.01, 0.0, 0.016, 4), move(-0.454, -0.286, 1.01635)), 'cat', 'cat_head');
-  part('cat_ear_1', pipe(cone(0.01, 0.0, 0.016, 4), move(-0.444, -0.262, 1.01635)), 'cat', 'cat_head');
-  // tail: exact build_cat arc path (yo + tip at A(-11,...)) swept with a 6-gon profile so the
-  // wrapped tail meets the production bounds and stays watertight.
-  const tailPts = [
-    A(-57, 0.0, 0.020), A(-64, -0.012, 0.015), A(-63, -0.032, 0.011), A(-54, -0.046, 0.008),
-    A(-42, -0.052, 0.006), A(-30, -0.054, 0.005), A(-19, -0.054, 0.006), A(-11, -0.052, 0.008),
+
+  // head: smooth rounded-diamond loft + optional closed-eye ridges, matching build_cat pose
+  const neck = A(21, Y0 - 0.002, 0.036);
+  const hcHead = [0.016, 0, 0.024 + Ct.head_lift];
+  const hs = Ct.head_w / 0.064;
+  const hw = 0.5 * Ct.head_w, ht = (52 / 122) * Ct.head_w, ad = 0.021 * hs;
+  const [px, pyz] = [2.2, 1.5];
+  const headRings: [number, number[][]][] = [];
+  const nHead = 13;
+  for (let i = 0; i < nHead; i++) {
+    const ux = -0.997 + 1.994 * i / (nHead - 1);
+    const sr = Math.max(0, 1 - Math.abs(ux) ** px) ** (1 / px);
+    const pts: number[][] = [];
+    for (let j = 0; j < 20; j++) {
+      const th = 2 * Math.PI * j / 20;
+      const cy = signPow(Math.cos(th), 2 / pyz), sz = signPow(Math.sin(th), 2 / pyz);
+      let yy = hw * sr * cy;
+      const zz = ht * sr * sz;
+      if (sz < 0) yy *= 1 + 0.05 * (-sz);
+      pts.push([-zz, yy]);                     // pre-rot frame: local x=-up, y=left
+    }
+    headRings.push([ad * ux, pts]);             // local z=gaze
+  }
+  const headParts = [loftStr(headRings)];
+  if (Ct.face === 'sleep') {
+    for (const sgn of [1, -1]) {
+      const eyePts: number[][] = [];
+      for (const t of [-1, -0.5, 0, 0.5, 1]) {
+        const yy = sgn * (0.0175 + 0.0062 * t);
+        const zz = 0.0030 + 0.0030 * t * t;
+        const term = (Math.abs(yy) / hw) ** pyz + (Math.abs(zz) / ht) ** pyz;
+        const xx = ad * Math.max(0, 1 - term ** (px / pyz)) ** (1 / px) - 0.0005;
+        eyePts.push([-zz, yy, xx]);            // same pre-rot frame as the loft
+      }
+      headParts.push(tube(eyePts, 0.00095));
+    }
+  } else if (Ct.face !== 'smooth') {
+    throw new Error(`unknown cat face variant: ${Ct.face}`);
+  }
+  const headPose = [
+    move(hcHead[0], hcHead[1], hcHead[2]),
+    rot(0, -Ct.head_tilt, 0),
+    rot(0, 0, -90 + Ct.head_yaw),
+    move(neck[0], neck[1], neck[2]),
+    ...fanOps,
   ];
-  const tailProf = Array.from({ length: 6 }, (_, i) => {
-    const a = (2 * Math.PI * i) / 6;
-    return [0.012 * Math.cos(a), 0.012 * Math.sin(a)];
-  });
-  part('cat_tail', pipe(`sweep([${tailProf.map(v3).join(', ')}], [${tailPts.map(v3).join(', ')}], scale_end=0.05)`), 'cat', 'cat_tail');
+  const headUnion = headParts.length > 1 ? `union([${headParts.join(', ')}])` : headParts[0];
+  part('cat_head', pipe(headUnion, rot(0, 90, 0), ...headPose, 'smooth(75)'), 'cat', 'cat_head');
+
+  // ears: rounded triangular lofts with thicker bases and rounded tips, tilted outward
+  for (const sgn of [1, -1]) {
+    const eb = [-0.004, sgn * 0.0150, 0.002];
+    const et = [-0.006, sgn * 0.0295, 0.0380];
+    const dx = et[0] - eb[0], dyOut = et[1] - eb[1], dz = et[2] - eb[2];
+    const L = Math.hypot(dx, dyOut, dz);
+    const tilt = Math.atan2(dyOut, dz) / R;
+    const earRings: [number, number[][]][] = [];
+    for (let k = 0; k < 7; k++) {
+      const t = 0.86 * k / 6;
+      const wx = 0.0050 * (1 - 0.30 * t);
+      const wy = 0.0195 * (1 - 0.77 * t);
+      earRings.push([L * t, circleProf(1, 12).map(([c, s]) => [c * wx, s * wy])]);
+    }
+    const rxc = 0.0050 * (1 - 0.30), ryc = 0.0195 * (1 - 0.77), rc = 0.5 * (rxc + ryc);
+    for (const [off, sc] of [[0.58, 0.815], [0.88, 0.475], [0.99, 0.16]] as const) {
+      earRings.push([L + rc * off, circleProf(1, 12).map(([c, s]) => [c * rxc * sc, s * ryc * sc])]);
+    }
+    const earGeom = pipe(loftStr(earRings), rot(-sgn * tilt, 0, 0),
+                         move(eb[0], eb[1], eb[2]), ...headPose, 'smooth(75)');
+    part(`cat_ear_${sgn < 0 ? 0 : 1}`, earGeom, 'cat', 'cat_head');
+  }
+
+  // tail: 14-sided curved taper wrapped around the hip and forward, with a rounded tip
+  const tailCtrl = [
+    A(-57.0, 0.0, 0.020), A(-64.0, -0.012, 0.016), A(-64.0, -0.030, 0.011),
+    A(-56.0, -0.046, 0.008), A(-44.0, -0.053, 0.007), A(-31.0, -0.055, 0.008),
+    A(-19.0, -0.055, 0.010), A(-10.0, -0.052, 0.013),
+  ];
+  const tEnd = tailCtrl[tailCtrl.length - 1];
+  const tailTip = pipe(sphere(1, 10, 6), scale(0.0068, 0.0068, 0.0068),
+                       move(tEnd[0], tEnd[1], tEnd[2]), ...fanOps);
+  const tailSweep = pipe(sweepStr(circleProf(0.0112, 14), tailCtrl, 0.60), ...fanOps);
+  part('cat_tail', pipe(`union([${tailSweep}, ${tailTip}])`, 'smooth(75)'), 'cat', 'cat_tail');
 }
 
 // ------------------------------------------------------------------ headphones

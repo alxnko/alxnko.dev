@@ -231,6 +231,23 @@ def apply_fixed_uvs(o, fixed):
     return r
 
 
+CAT_SUBSET = {"cat_body", "cat_head", "cat_tail"}
+CAT_ANGLE = 88.0   # smooth cat: fewer UV seams than 66 deg -> fewer split verts in the GLB budget
+
+
+def smart_project(subset, angle):
+    ctx = bpy.context
+    for o in ctx.view_layer.objects:
+        o.select_set(o in subset)
+    ctx.view_layer.objects.active = subset[0]
+    ctx.scene.tool_settings.use_uv_select_sync = True
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=0.0, area_weight=0.0,
+                             correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
 def unwrap(objs):
     fixed = {o.name: read_fixed_uvs(o) for o in objs}
     for o in objs:
@@ -240,16 +257,16 @@ def unwrap(objs):
         me.uv_layers.new(name="UVMap")
         me.uv_layers.active_index = 0
         me.uv_layers[0].active_render = True
+    rest = [o for o in objs if o.name not in CAT_SUBSET]
+    cats = [o for o in objs if o.name in CAT_SUBSET]
+    if rest:
+        smart_project(rest, 66.0)
+    if cats:
+        smart_project(cats, CAT_ANGLE)
     ctx = bpy.context
     for o in ctx.view_layer.objects:
         o.select_set(o in objs)
     ctx.view_layer.objects.active = objs[0]
-    ctx.scene.tool_settings.use_uv_select_sync = True
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0, area_weight=0.0,
-                             correct_aspect=True, scale_to_bounds=False)
-    bpy.ops.object.mode_set(mode="OBJECT")
     # texel-density weighting (face attribute 'uvw' set in build.py)
     for o in objs:
         me = o.data
