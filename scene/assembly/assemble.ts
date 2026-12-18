@@ -408,6 +408,7 @@ manifest.stats = {
   tris: stats.tris,
   verts: stats.verts,
   bytes: statsBytes,
+  ...(stats.uv ? { uv: stats.uv } : {}),
 };
 writeFileSync(join(outAbs, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 

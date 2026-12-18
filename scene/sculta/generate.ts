@@ -713,19 +713,23 @@ const fanCenter = [D.FAN.x, D.FAN.y, H + D.FAN.center_h];
     const a0 = (2 * Math.PI * bi) / 5;
     const rows: string[][] = [];
     for (let ri = 0; ri < 4; ri++) {
-      const rad = 0.022 + ((0.074 - 0.022) * ri) / 3;
+      const rn = ri / 3;
+      const rad = 0.020 + ((0.074 - 0.020) * rn);
+      const chord = 0.58 + 0.32 * rn;
       const row: string[] = [];
-      for (let ci = 0; ci < 3; ci++) {
-        const a = a0 + (ci / 2 - 0.5) * (0.62 + (0.25 * ri) / 3);
-        const twist = (ci / 2 - 0.5) * 0.016 * (1 - (0.4 * ri) / 3);
-        // sheet() thickens symmetrically about the input surface; offset by half the 2.2 mm thickness
-        // so the finished blade matches build.py's extrusion from the top surface toward +Y.
-        row.push(v3([rad * Math.cos(a), twist + 0.0011, rad * Math.sin(a)]));
+      for (let ci = 0; ci < 4; ci++) {
+        const c = ci / 3 - 0.5;
+        const a = a0 + c * chord;
+        const camber = 0.0034 * (1.0 - 4.0 * c * c) * (0.55 + 0.45 * rn);
+        const twist = c * 0.017 * (1.0 - 0.42 * rn) + camber * 0.65;
+        // sheet() thickens symmetrically about the input surface; offset by half the 2.0 mm thickness
+        // so the finished blade matches build.py's cambered extrusion toward +Y.
+        row.push(v3([rad * Math.cos(a), twist + 0.0010, rad * Math.sin(a)]));
       }
       rows.push(row);
     }
     const grid = `[${rows.map((r) => `[${r.join(', ')}]`).join(', ')}]`;
-    part(`fan_blade_${bi}`, pipe(`sheet(${grid}, t=0.0022)`, ...bladeOps), 'blade', 'fan_blades');
+    part(`fan_blade_${bi}`, pipe(`sheet(${grid}, t=0.0020)`, ...bladeOps), 'blade', 'fan_blades');
   }
 }
 
@@ -891,14 +895,14 @@ const fanCenter = [D.FAN.x, D.FAN.y, H + D.FAN.center_h];
 
   // tail: 14-sided curved taper wrapped around the hip and forward, with a rounded tip
   const tailCtrl = [
-    A(-57.0, 0.0, 0.020), A(-64.0, -0.012, 0.016), A(-64.0, -0.030, 0.011),
-    A(-56.0, -0.046, 0.008), A(-44.0, -0.053, 0.007), A(-31.0, -0.055, 0.008),
-    A(-19.0, -0.055, 0.010), A(-10.0, -0.052, 0.013),
+    A(-57.0, 0.0, 0.020), A(-65.0, -0.012, 0.018), A(-66.0, -0.030, 0.012),
+    A(-59.0, -0.046, 0.007), A(-48.0, -0.054, 0.005), A(-36.0, -0.058, 0.006),
+    A(-24.0, -0.058, 0.009), A(-15.0, -0.055, 0.013), A(-9.0, -0.050, 0.019),
   ];
   const tEnd = tailCtrl[tailCtrl.length - 1];
-  const tailTip = pipe(sphere(1, 10, 6), scale(0.0068, 0.0068, 0.0068),
+  const tailTip = pipe(sphere(1, 10, 6), scale(0.0066, 0.0066, 0.0066),
                        move(tEnd[0], tEnd[1], tEnd[2]), ...fanOps);
-  const tailSweep = pipe(sweepStr(circleProf(0.0112, 14), tailCtrl, 0.60), ...fanOps);
+  const tailSweep = pipe(sweepStr(circleProf(0.0118, 12), tailCtrl, 0.55), ...fanOps);
   part('cat_tail', pipe(`union([${tailSweep}, ${tailTip}])`, 'smooth(75)'), 'cat', 'cat_tail');
 }
 

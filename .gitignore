@@ -18,5 +18,9 @@ dist/
 test-results/
 playwright-report/
 
+# Python bytecode
+__pycache__/
+*.pyc
+
 # Experiment artifacts (large/derived outputs)
 experiments/artifacts/

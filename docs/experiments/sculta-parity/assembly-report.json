@@ -2,17 +2,17 @@
   "specVersion": 1,
   "sculta": "desk-raw.glb",
   "output": {
-    "glb": "desk.f9f2015f.glb",
-    "bytes": 119580,
-    "rawBytes": 1077284,
-    "rawVerts": 31498,
-    "rawTris": 25106,
-    "hash": "f9f2015f",
+    "glb": "desk.69468622.glb",
+    "bytes": 119876,
+    "rawBytes": 1079560,
+    "rawVerts": 31556,
+    "rawTris": 25180,
+    "hash": "69468622",
     "manifest": "manifest.json"
   },
   "stats": {
-    "tris": 25058,
-    "verts": 14169,
+    "tris": 25132,
+    "verts": 14206,
     "meshes": 30
   },
   "contract": {
@@ -375,9 +375,9 @@
     "static": "room/floor/walls/window recess+frame/sill/radiator/skirting/socket/conduit, lower legs/feet/levelers, server body/front/ears/bays/slots/power and slides are modelled; atlas UVs missing",
     "desk_baked": "desk frame/tray/paddle+buttons, laptop lid/deck/keys/vent/grille, laptop stand, 1500R monitor+stand, 96% keyboard+knobs+rim, pad/mouse, DS4-style gamepad, fan body/grille/bracket, headphones are modelled; atlas UVs missing",
     "kbd_accent": "accent keycaps modelled per slot; atlas UVs missing",
-    "cat_body": "smooth chubby loaf lobes, tucked hind haunch and 12-sided swept front paws with wider rounded ends modelled from build_cat; atlas UVs missing",
-    "cat_head": "rounded diamond lofted head, 10-sided rounded-triangle ears, subtle closed sleeping eye relief from build_cat pose; atlas UVs missing",
-    "cat_tail": "wrapped 12-sided tapered tail sweep with rounded tip from build_cat arc; atlas UVs missing",
+    "cat_body": "sculpted superellipse loaf with waist/shoulder shaping, bent front limbs with wider paws and three rounded toe lobes each, haunch + tucked hind paw/toes, chest bib + ruff lobes modelled from build_cat; atlas UVs missing",
+    "cat_head": "rounded-diamond lofted head, wider dished rounded-triangle ears with inner lining, muzzle pads/chin, dark nose/mouth and closed sleeping eye/lash reliefs modelled from build_cat; atlas UVs missing",
+    "cat_tail": "fuller 9-control 10-sided tapered tail sweep with rounded tip and darker tip accent modelled from build_cat; atlas UVs missing",
     "fan_blades": "five swept blade petals around hub; atlas UVs missing",
     "ring": "curved 1500R ring torus; role ring needs no texture",
     "fan_ring": "annular emitter ring on bezel; role ring needs no texture",

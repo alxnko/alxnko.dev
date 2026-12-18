@@ -277,9 +277,10 @@ def build_manifest(version, files, info, bake, crop, stats, sizes, quality):
         "cameras": info["cameras"],
         "bounds": info["bounds"],
         "bake": {"samples": bake["samples"], "size": bake["size"], "exposure": bake["exposure"],
-                 "fade": bake["fade"], "bg": {"day": T["semantic"]["light"]["bg"], "night": T["semantic"]["dark"]["bg"]}},
+                 "fade": bake["fade"], "bg": {"day": T["semantic"]["light"]["bg"], "night": T["semantic"]["dark"]["bg"]},
+                 **({"movingLight": bake["movingLight"]} if "movingLight" in bake else {})},
         "stats": {"tris": stats["tris"], "verts": stats["verts"], "bytes": {k: v for k, v in sizes.items()},
-                  "quality": quality},
+                  "quality": quality, **({"uv": stats["uv"]} if "uv" in stats else {})},
     }
 
 

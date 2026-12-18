@@ -1,5 +1,5 @@
 {
-  "version": "f9f2015f",
+  "version": "69468622",
   "deskBase": 0.74,
   "presets": [
     0.74,
@@ -138,36 +138,36 @@
     }
   },
   "files": {
-    "glb": "desk.f9f2015f.glb",
+    "glb": "desk.69468622.glb",
     "atlas": {
       "day": {
-        "1024": "atlas-day-1024.d39bf64d.webp",
-        "2048": "atlas-day-2048.68beca69.webp"
+        "1024": "atlas-day-1024.7c0d4333.webp",
+        "2048": "atlas-day-2048.10475573.webp"
       },
       "night": {
-        "1024": "atlas-night-1024.141a81a7.webp",
-        "2048": "atlas-night-2048.1306b13e.webp"
+        "1024": "atlas-night-1024.21e59513.webp",
+        "2048": "atlas-night-2048.0add8288.webp"
       }
     },
     "poster": {
       "day": {
         "800": {
-          "avif": "poster-day-800.00fe4997.avif",
-          "webp": "poster-day-800.d925ed97.webp"
+          "avif": "poster-day-800.aa812887.avif",
+          "webp": "poster-day-800.1f7415db.webp"
         },
         "1600": {
-          "avif": "poster-day-1600.9cbf2535.avif",
-          "webp": "poster-day-1600.b46ef5bf.webp"
+          "avif": "poster-day-1600.6246d86b.avif",
+          "webp": "poster-day-1600.dc350a5b.webp"
         }
       },
       "night": {
         "800": {
-          "avif": "poster-night-800.8f6c888c.avif",
-          "webp": "poster-night-800.81990ddf.webp"
+          "avif": "poster-night-800.f916bd1d.avif",
+          "webp": "poster-night-800.9374f420.webp"
         },
         "1600": {
-          "avif": "poster-night-1600.3a55ec6e.avif",
-          "webp": "poster-night-1600.188c35a0.webp"
+          "avif": "poster-night-1600.1d74bc41.avif",
+          "webp": "poster-night-1600.e617dca2.webp"
         }
       }
     },
@@ -671,32 +671,79 @@
     "bg": {
       "day": "#e9e8e4",
       "night": "#0a0a0b"
+    },
+    "movingLight": {
+      "mode": "axisymmetric-average",
+      "axis": "+Z",
+      "nodes": [
+        "cat_head",
+        "cat_tail"
+      ],
+      "blades": "radial-average",
+      "dr": 0.003,
+      "dz": 0.003,
+      "dn": 0.24,
+      "smooth": 1,
+      "stats": {
+        "day": {
+          "cat_head": {
+            "texels": 1320901,
+            "bins": 1603,
+            "spreadBefore": 0.23644,
+            "spreadAfter": 0,
+            "mean": 0.7484
+          },
+          "cat_tail": {
+            "texels": 366901,
+            "bins": 2027,
+            "spreadBefore": 0.05659,
+            "spreadAfter": 0,
+            "mean": 0.3177
+          }
+        },
+        "night": {
+          "cat_head": {
+            "texels": 1320901,
+            "bins": 1603,
+            "spreadBefore": 0.0577,
+            "spreadAfter": 0,
+            "mean": 0.1373
+          },
+          "cat_tail": {
+            "texels": 366901,
+            "bins": 2027,
+            "spreadBefore": 0.01726,
+            "spreadAfter": 0,
+            "mean": 0.0518
+          }
+        }
+      }
     }
   },
   "stats": {
-    "tris": 25058,
-    "verts": 14169,
+    "tris": 25132,
+    "verts": 14206,
     "bytes": {
-      "atlas-day-2048.68beca69.webp": 171196,
-      "atlas-day-1024.d39bf64d.webp": 75638,
-      "atlas-night-2048.1306b13e.webp": 426264,
-      "atlas-night-1024.141a81a7.webp": 122844,
-      "poster-day-1600.9cbf2535.avif": 81631,
-      "poster-day-1600.b46ef5bf.webp": 74340,
-      "poster-day-800.00fe4997.avif": 43382,
-      "poster-day-800.d925ed97.webp": 39516,
-      "poster-night-1600.3a55ec6e.avif": 71247,
-      "poster-night-1600.188c35a0.webp": 65826,
-      "poster-night-800.8f6c888c.avif": 34001,
-      "poster-night-800.81990ddf.webp": 29942,
-      "../og.png": 679504,
-      "desk.f9f2015f.glb": 119580
+      "atlas-day-2048.10475573.webp": 171954,
+      "atlas-day-1024.7c0d4333.webp": 74112,
+      "atlas-night-2048.0add8288.webp": 436996,
+      "atlas-night-1024.21e59513.webp": 115038,
+      "poster-day-1600.6246d86b.avif": 82685,
+      "poster-day-1600.dc350a5b.webp": 75250,
+      "poster-day-800.aa812887.avif": 43859,
+      "poster-day-800.1f7415db.webp": 39810,
+      "poster-night-1600.1d74bc41.avif": 71958,
+      "poster-night-1600.e617dca2.webp": 66134,
+      "poster-night-800.f916bd1d.avif": 34389,
+      "poster-night-800.9374f420.webp": 30240,
+      "../og.png": 682164,
+      "desk.69468622.glb": 119876
     },
     "quality": {
       "atlas-day-2048": 82,
       "atlas-day-1024": 78,
       "atlas-night-2048": 99,
-      "atlas-night-1024": 93,
+      "atlas-night-1024": 92,
       "poster-day-1600-avif": 80,
       "poster-day-1600-webp": 84,
       "poster-day-800-avif": 80,
@@ -705,6 +752,10 @@
       "poster-night-1600-webp": 84,
       "poster-night-800-avif": 80,
       "poster-night-800-webp": 84
+    },
+    "uv": {
+      "bits": 16,
+      "nodes": {}
     }
   }
 }

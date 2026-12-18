@@ -3,8 +3,8 @@
   "name": "alxnko.dev desk scene contract skeleton",
   "generatedFrom": {
     "manifest": "public/scene/manifest.json",
-    "glb": "public/scene/desk.457c905d.glb",
-    "manifestVersion": "457c905d"
+    "glb": "public/scene/desk.88aea249.glb",
+    "manifestVersion": "88aea249"
   },
   "dimensions": {
     "units": "m",
@@ -146,14 +146,14 @@
       "uv": "atlas",
       "boundsLocal": {
         "min": [
-          -0.03244,
-          -0.01701,
-          -0.0329
+          -0.03143,
+          -0.01759,
+          -0.03185
         ],
         "max": [
-          0.0298,
-          0.05412,
-          0.03031
+          0.02947,
+          0.05441,
+          0.02996
         ]
       },
       "extras": {
@@ -183,14 +183,14 @@
       "uv": "atlas",
       "boundsLocal": {
         "min": [
-          -0.01146,
-          -0.02431,
-          -0.00782
+          -0.01581,
+          -0.02924,
+          -0.00921
         ],
         "max": [
-          0.07867,
-          0.05751,
-          0.05911
+          0.07875,
+          0.064,
+          0.0637
         ]
       },
       "extras": {
@@ -215,14 +215,14 @@
       "uv": "atlas",
       "boundsLocal": {
         "min": [
-          -0.11283,
+          -0.11237,
           -0.0534,
-          -0.02149
+          -0.02175
         ],
         "max": [
-          0.05955,
-          0.05568,
-          0.08712
+          0.06127,
+          0.05645,
+          0.0888
         ]
       },
       "extras": {
@@ -278,14 +278,14 @@
       "uv": "atlas",
       "boundsLocal": {
         "min": [
-          -0.07262,
-          -0.07346,
-          -0.0102
+          -0.07282,
+          -0.07332,
+          -0.0105
         ],
         "max": [
-          0.074,
-          0.07346,
-          0.008
+          0.07317,
+          0.07332,
+          0.0085
         ]
       },
       "extras": {
@@ -1307,12 +1307,12 @@
       "encoding": "TEXCOORD_0 standard glTF (flipY=false); atlas is display-referred sRGB: sample as SRGBColorSpace, output unlit, no tone mapping",
       "files": {
         "day": {
-          "1024": "atlas-day-1024.d39bf64d.webp",
-          "2048": "atlas-day-2048.68beca69.webp"
+          "1024": "atlas-day-1024.7c0d4333.webp",
+          "2048": "atlas-day-2048.10475573.webp"
         },
         "night": {
-          "1024": "atlas-night-1024.141a81a7.webp",
-          "2048": "atlas-night-2048.1306b13e.webp"
+          "1024": "atlas-night-1024.21e59513.webp",
+          "2048": "atlas-night-2048.0add8288.webp"
         }
       }
     },
@@ -3076,9 +3076,9 @@
       "static": "room/floor/walls/window recess+frame/sill/radiator/skirting/socket/conduit, lower legs/feet/levelers, server body/front/ears/bays/slots/power and slides are modelled; atlas UVs missing",
       "desk_baked": "desk frame/tray/paddle+buttons, laptop lid/deck/keys/vent/grille, laptop stand, 1500R monitor+stand, 96% keyboard+knobs+rim, pad/mouse, DS4-style gamepad, fan body/grille/bracket, headphones are modelled; atlas UVs missing",
       "kbd_accent": "accent keycaps modelled per slot; atlas UVs missing",
-      "cat_body": "smooth chubby loaf lobes, tucked hind haunch and 12-sided swept front paws with wider rounded ends modelled from build_cat; atlas UVs missing",
-      "cat_head": "rounded diamond lofted head, 10-sided rounded-triangle ears, subtle closed sleeping eye relief from build_cat pose; atlas UVs missing",
-      "cat_tail": "wrapped 12-sided tapered tail sweep with rounded tip from build_cat arc; atlas UVs missing",
+      "cat_body": "sculpted superellipse loaf with waist/shoulder shaping, bent front limbs with wider paws and three rounded toe lobes each, haunch + tucked hind paw/toes, chest bib + ruff lobes modelled from build_cat; atlas UVs missing",
+      "cat_head": "rounded-diamond lofted head, wider dished rounded-triangle ears with inner lining, muzzle pads/chin, dark nose/mouth and closed sleeping eye/lash reliefs modelled from build_cat; atlas UVs missing",
+      "cat_tail": "fuller 9-control 10-sided tapered tail sweep with rounded tip and darker tip accent modelled from build_cat; atlas UVs missing",
       "fan_blades": "five swept blade petals around hub; atlas UVs missing",
       "ring": "curved 1500R ring torus; role ring needs no texture",
       "fan_ring": "annular emitter ring on bezel; role ring needs no texture",
@@ -3087,7 +3087,7 @@
     }
   },
   "manifest": {
-    "version": "457c905d",
+    "version": "88aea249",
     "deskBase": 0.74,
     "presets": [
       0.74,
@@ -3226,36 +3226,36 @@
       }
     },
     "files": {
-      "glb": "desk.457c905d.glb",
+      "glb": "desk.88aea249.glb",
       "atlas": {
         "day": {
-          "1024": "atlas-day-1024.d39bf64d.webp",
-          "2048": "atlas-day-2048.68beca69.webp"
+          "1024": "atlas-day-1024.7c0d4333.webp",
+          "2048": "atlas-day-2048.10475573.webp"
         },
         "night": {
-          "1024": "atlas-night-1024.141a81a7.webp",
-          "2048": "atlas-night-2048.1306b13e.webp"
+          "1024": "atlas-night-1024.21e59513.webp",
+          "2048": "atlas-night-2048.0add8288.webp"
         }
       },
       "poster": {
         "day": {
           "800": {
-            "avif": "poster-day-800.00fe4997.avif",
-            "webp": "poster-day-800.d925ed97.webp"
+            "avif": "poster-day-800.aa812887.avif",
+            "webp": "poster-day-800.1f7415db.webp"
           },
           "1600": {
-            "avif": "poster-day-1600.9cbf2535.avif",
-            "webp": "poster-day-1600.b46ef5bf.webp"
+            "avif": "poster-day-1600.6246d86b.avif",
+            "webp": "poster-day-1600.dc350a5b.webp"
           }
         },
         "night": {
           "800": {
-            "avif": "poster-night-800.8f6c888c.avif",
-            "webp": "poster-night-800.81990ddf.webp"
+            "avif": "poster-night-800.f916bd1d.avif",
+            "webp": "poster-night-800.9374f420.webp"
           },
           "1600": {
-            "avif": "poster-night-1600.3a55ec6e.avif",
-            "webp": "poster-night-1600.188c35a0.webp"
+            "avif": "poster-night-1600.1d74bc41.avif",
+            "webp": "poster-night-1600.e617dca2.webp"
           }
         }
       },
@@ -3759,32 +3759,79 @@
       "bg": {
         "day": "#e9e8e4",
         "night": "#0a0a0b"
+      },
+      "movingLight": {
+        "mode": "axisymmetric-average",
+        "axis": "+Z",
+        "nodes": [
+          "cat_head",
+          "cat_tail"
+        ],
+        "blades": "radial-average",
+        "dr": 0.003,
+        "dz": 0.003,
+        "dn": 0.24,
+        "smooth": 1,
+        "stats": {
+          "day": {
+            "cat_head": {
+              "texels": 1320901,
+              "bins": 1603,
+              "spreadBefore": 0.23644,
+              "spreadAfter": 0,
+              "mean": 0.7484
+            },
+            "cat_tail": {
+              "texels": 366901,
+              "bins": 2027,
+              "spreadBefore": 0.05659,
+              "spreadAfter": 0,
+              "mean": 0.3177
+            }
+          },
+          "night": {
+            "cat_head": {
+              "texels": 1320901,
+              "bins": 1603,
+              "spreadBefore": 0.0577,
+              "spreadAfter": 0,
+              "mean": 0.1373
+            },
+            "cat_tail": {
+              "texels": 366901,
+              "bins": 2027,
+              "spreadBefore": 0.01726,
+              "spreadAfter": 0,
+              "mean": 0.0518
+            }
+          }
+        }
       }
     },
     "stats": {
-      "tris": 29160,
-      "verts": 29186,
+      "tris": 30534,
+      "verts": 27330,
       "bytes": {
-        "desk.457c905d.glb": 252740,
-        "atlas-day-2048.68beca69.webp": 171196,
-        "atlas-day-1024.d39bf64d.webp": 75638,
-        "atlas-night-2048.1306b13e.webp": 426264,
-        "atlas-night-1024.141a81a7.webp": 122844,
-        "poster-day-1600.9cbf2535.avif": 81631,
-        "poster-day-1600.b46ef5bf.webp": 74340,
-        "poster-day-800.00fe4997.avif": 43382,
-        "poster-day-800.d925ed97.webp": 39516,
-        "poster-night-1600.3a55ec6e.avif": 71247,
-        "poster-night-1600.188c35a0.webp": 65826,
-        "poster-night-800.8f6c888c.avif": 34001,
-        "poster-night-800.81990ddf.webp": 29942,
-        "../og.png": 679504
+        "desk.88aea249.glb": 254856,
+        "atlas-day-2048.10475573.webp": 171954,
+        "atlas-day-1024.7c0d4333.webp": 74112,
+        "atlas-night-2048.0add8288.webp": 436996,
+        "atlas-night-1024.21e59513.webp": 115038,
+        "poster-day-1600.6246d86b.avif": 82685,
+        "poster-day-1600.dc350a5b.webp": 75250,
+        "poster-day-800.aa812887.avif": 43859,
+        "poster-day-800.1f7415db.webp": 39810,
+        "poster-night-1600.1d74bc41.avif": 71958,
+        "poster-night-1600.e617dca2.webp": 66134,
+        "poster-night-800.f916bd1d.avif": 34389,
+        "poster-night-800.9374f420.webp": 30240,
+        "../og.png": 682164
       },
       "quality": {
         "atlas-day-2048": 82,
         "atlas-day-1024": 78,
         "atlas-night-2048": 99,
-        "atlas-night-1024": 93,
+        "atlas-night-1024": 92,
         "poster-day-1600-avif": 80,
         "poster-day-1600-webp": 84,
         "poster-day-800-avif": 80,
@@ -3793,6 +3840,75 @@
         "poster-night-1600-webp": 84,
         "poster-night-800-avif": 80,
         "poster-night-800-webp": 84
+      },
+      "uv": {
+        "bits": 16,
+        "nodes": {
+          "cat_body": {
+            "tris": 2042,
+            "rawZero": 0,
+            "rawSlivers": 0,
+            "rawArea": 0.30064824,
+            "quantZero": 0,
+            "quantArea": 0.30064668
+          },
+          "cat_head": {
+            "tris": 1440,
+            "rawZero": 0,
+            "rawSlivers": 0,
+            "rawArea": 0.07783127,
+            "quantZero": 0,
+            "quantArea": 0.07783291
+          },
+          "cat_tail": {
+            "tris": 218,
+            "rawZero": 0,
+            "rawSlivers": 0,
+            "rawArea": 0.02172721,
+            "quantZero": 0,
+            "quantArea": 0.02172667
+          },
+          "desk_baked": {
+            "tris": 19876,
+            "rawZero": 180,
+            "rawSlivers": 652,
+            "rawArea": 0.02332876,
+            "quantZero": 364,
+            "quantArea": 0.02332818
+          },
+          "static": {
+            "tris": 4258,
+            "rawZero": 0,
+            "rawSlivers": 22,
+            "rawArea": 0.01187105,
+            "quantZero": 4,
+            "quantArea": 0.0118674
+          },
+          "fan_blades": {
+            "tris": 300,
+            "rawZero": 0,
+            "rawSlivers": 62,
+            "rawArea": 0.00006355,
+            "quantZero": 32,
+            "quantArea": 0.0000636
+          },
+          "kbd_accent": {
+            "tris": 176,
+            "rawZero": 0,
+            "rawSlivers": 0,
+            "rawArea": 0.00007452,
+            "quantZero": 0,
+            "quantArea": 0.00007441
+          },
+          "paddle_glyphs": {
+            "tris": 204,
+            "rawZero": 0,
+            "rawSlivers": 0,
+            "rawArea": 0.00027542,
+            "quantZero": 0,
+            "quantArea": 0.00027543
+          }
+        }
       }
     }
   }
