@@ -9,9 +9,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  verify:
+  static:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -19,17 +19,160 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'package.json', 'bunfig.toml') }}
+          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - run: bun run tokens:check
       - run: bun run lint
       - run: bun run test
       - run: bun run build
       - run: bun run budget
-      - run: bunx playwright install --with-deps chromium
-      - run: bun run e2e
-      - if: failure()
+      - name: Prepare verified build artifact and expected Playwright inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf ci-artifacts
+          mkdir -p ci-artifacts
+          cp -R dist ci-artifacts/dist
+          bun scripts/ci-inventory.ts build-info --dist ci-artifacts/dist --git-sha "$(git rev-parse HEAD)" --out ci-artifacts/build-info.json
+          bun scripts/ci-inventory.ts write --out ci-artifacts/inventory.json
+      - name: Upload verified build artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: playwright-report
+          name: web-dist-${{ github.sha }}
+          path: ci-artifacts/
+          if-no-files-found: error
+          overwrite: true
+          include-hidden-files: true
+          retention-days: 3
+
+  e2e:
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - name: Download verified build artifact and expected inventory
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: web-dist-${{ github.sha }}
+          path: ci-artifacts
+      - name: Verify build matches checked-out HEAD
+        shell: bash
+        run: |
+          set -euo pipefail
+          mv ci-artifacts/dist dist
+          bun scripts/ci-inventory.ts verify-build --dist dist --info ci-artifacts/build-info.json --git-sha "$(git rev-parse HEAD)"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'package.json', 'bunfig.toml') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Read Playwright version
+        id: pw-ver
+        run: echo "version=$(bun -e 'console.log(require("./package.json").devDependencies["@playwright/test"])')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright Chromium headless shell
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-shell-${{ runner.os }}-${{ steps.pw-ver.outputs.version }}
+      - name: Install Playwright OS dependencies
+        run: bunx playwright install-deps chromium
+      - name: Install Chromium headless shell
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: bunx playwright install chromium --only-shell
+      - name: Run Playwright E2E (shard ${{ matrix.shard }}/2)
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-reports/shard-${{ matrix.shard }}
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: shard-${{ matrix.shard }}.zip
+        run: bunx playwright test --shard=${{ matrix.shard }}/2 --workers=2 --add-reporter=blob
+      - name: Upload shard blob report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-blob-${{ matrix.shard }}
+          path: blob-reports/shard-${{ matrix.shard }}/shard-${{ matrix.shard }}.zip
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-failure-shard-${{ matrix.shard }}
           path: test-results/
+          if-no-files-found: ignore
+          overwrite: true
           retention-days: 7
+
+  e2e-report:
+    needs: [static, e2e]
+    if: always() && needs.static.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'package.json', 'bunfig.toml') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Download verified build artifact and expected inventory
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: web-dist-${{ github.sha }}
+          path: ci-artifacts
+      - name: Verify build matches checked-out HEAD
+        run: bun scripts/ci-inventory.ts verify-build --dist ci-artifacts/dist --info ci-artifacts/build-info.json --git-sha "$(git rev-parse HEAD)"
+      - name: Download shard blob reports
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: e2e-blob-*
+          path: blob-reports
+          merge-multiple: true
+      - name: Verify every shard report is present
+        run: bun scripts/ci-inventory.ts verify-shards --dir blob-reports --shards 2
+      - name: Merge shard reports
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ci-artifacts/merged-report.json
+        run: bunx playwright merge-reports --reporter=list,json blob-reports
+      - name: Validate merged results against expected inventory
+        run: bun scripts/ci-inventory.ts validate --inventory ci-artifacts/inventory.json --report ci-artifacts/merged-report.json
+
+  verify:
+    needs: [static, e2e, e2e-report]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - name: Verify all CI gates succeeded
+        env:
+          STATIC_RESULT: ${{ needs.static.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+          REPORT_RESULT: ${{ needs.e2e-report.result }}
+        run: bun scripts/ci-inventory.ts verdict

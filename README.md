@@ -43,6 +43,11 @@ bun run e2e          # Playwright (desktop + mobile) against dist/ with the real
 `scripts/serve-dist.ts` serves `dist/` with `_headers` applied. It reads them once at
 startup, so restart it after every build.
 
+CI keeps the required `verify` check as the final aggregate gate over a static job, two
+Playwright shards that share one verified offline build artifact, and a report merge and
+inventory-validation job. See [docs/ci.md](docs/ci.md) for the artifact flow, validation
+rules and local measurements.
+
 ## The 3D desk
 
 ```bash
