@@ -4698,7 +4698,7 @@
       "nr": 0.24,
       "smooth": 1
     },
-    "note": "scene/bake.py::axial_average() averages baked light/AO over rotation-invariant (radius, axial, normal axial/radial) bins for yawing cat head/tail; 4D box smoothing is zero-padded (no bin wrap) and no static-pose shadow band rotates with the part",
+    "note": "scene/bake.py::axial_average() (nearest-bin variant; bake.py now interpolates) averages baked light/AO over rotation-invariant (radius, axial, normal axial/radial) bins for yawing cat head/tail; 4D box smoothing is zero-padded (no bin wrap) and no static-pose shadow band rotates with the part",
     "exactGap": "pass light/pos/normal arrays are not produced by the Sculta geometry stage; axialAverageLight() is ready and tested for the compositor"
   },
   "blades": {

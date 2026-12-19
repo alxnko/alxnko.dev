@@ -2062,15 +2062,15 @@ def build_headphones(m):
         # cup shell: rounded bowl, then one big matte outer plate (no bullseye rings)
         shell = bm_lathe_oval([(s0, 0.86), (s0 + 0.08 * t, 0.95), (s0 + 0.25 * t, 1.0),
                                (s0 + 0.58 * t, 1.0), (s0 + 0.80 * t, 0.955),
-                               (s0 + 0.93 * t, 0.865), (s1, 0.66)], ry, rz, 20)
+                               (s0 + 0.93 * t, 0.865), (s1, 0.66)], ry, rz, 28)
         bmesh.ops.translate(shell, vec=(0, 0, cz), verts=shell.verts)
         add_bm(f"hp_cup{tag_}", mirror_side(shell, sx), m["hp"], 65.0)
         plate = bm_lathe_oval([(s1 - 0.0015, 0.64), (s1 + 0.0012, 0.64),
-                               (s1 + 0.0030, 0.60), (s1 + 0.0036, 0.54)], ry, rz, 20)
+                               (s1 + 0.0030, 0.60), (s1 + 0.0036, 0.54)], ry, rz, 28)
         bmesh.ops.translate(plate, vec=(0, 0, cz), verts=plate.verts)
         add_bm(f"hp_plate{tag_}", mirror_side(plate, sx), m["hp"], 65.0)
         # plush ring cushion
-        cush = bm_cushion_x(c0, c1, ry, rz, cz, 20, 6, rrad=0.0105, k=0.84)
+        cush = bm_cushion_x(c0, c1, ry, rz, cz, 28, 6, rrad=0.0105, k=0.84)
         add_bm(f"hp_cush{tag_}", mirror_side(cush, sx), m["hp_soft"], 70.0)
 
     M = rest_pose(parts, Vector(H["up"]), H["yaw"], (H["x"], H["y"], D.DESK_H))

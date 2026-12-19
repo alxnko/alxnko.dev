@@ -88,7 +88,7 @@ describe('smooth cat figurine production contract', () => {
     expect(total).toBe(3700);
     expect(total).toBeGreaterThanOrEqual(3000);
     expect(total).toBeLessThanOrEqual(5000);
-    expect(manifest.stats.tris).toBe(29246);
+    expect(manifest.stats.tris).toBe(29790);
     expect(manifest.stats.tris).toBeLessThanOrEqual(40_000);
     expect(statSync(glbPath).size).toBeLessThanOrEqual(250 * 1024);
   });

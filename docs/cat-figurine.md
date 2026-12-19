@@ -86,11 +86,9 @@ rotation-invariant bake:
 - **Headphones** (QCY H3S, owner photos 4.jpg/6.jpg): wide swept rounded headband with a plush
   underside pad; per side one flat slider strut and one flat C-shaped yoke arm hugging the cup
   rim (the old crossing sleeves/metal sliders/hinge pins and polygonal yokes read as a zigzag);
-  oval cups = rounded bowl shell + one outer plate (20-segment; the bullseye medallion and trim
+  oval cups = rounded bowl shell + one outer plate (28-segment, smoother than the 24-segment original; the bullseye medallion and trim
   ring were removed because they made the cups read as stacked discs), set ~4 cm apart (was 1 cm,
-  touching) with thick ring cushions (20x6). Detail level is deliberately the same chunky,
-  faceted-smooth level as the other props (the previous 24-36-segment versions were smoother than
-  the rest of the desk) and the desk.glb stays under budget (240 KB). Fixed a real band-path bug:
+  touching) with thick ring cushions (28x6). Cup smoothness matches the rest of the desk props and desk.glb stays under budget (243 KB; 28 segments is the most the byte budget allows, 32 gave 257 KB). Fixed a real band-path bug:
   the swept path was built from mirrored/reversed pieces and jumped across the opening, drawing two
   diagonal strips (the "X") inside the loop. `rest_pose()` now prefers well-supported convex-hull
   faces (COM margin >= 5% of the contact patch radius) so tiny off-axis hull slivers from
