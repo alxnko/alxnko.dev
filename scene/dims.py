@@ -77,10 +77,12 @@ CAT = dict(head_w=0.0717, head_yaw=40.0, head_tilt=6.0,     # yaw: turned toward
 # QCY H3S over-ear headphones set down on the desk in front of the laptop, right of the fan
 # (headphones/1.jpg). Modelled unworn (the band's spring pulls the cups together), then laid
 # down the way a rigid object comes to rest (build.rest_pose): on a stable face of its convex
-# hull, the one whose up is closest to `up` (model frame: cups along x, band towards +z).
-HEADPHONES = dict(x=-0.250, y=-0.198, yaw=-118.0, up=(0.6, 0.7, -0.2),
-                  band_r=0.072, band_w=0.036, band_t=0.011,
-                  cup=(0.041, 0.050), shell=(0.030, 0.056), cushion=(0.005, 0.030))
+# hull, the one whose up is closest to `up` (model frame: cups along x, band towards +z). `up` is the
+# flat-lying face (cup oval across y up), NOT the cup outer plate (+x): with a diagonal up the plates
+# scored higher and the pair stood on end like a totem.
+HEADPHONES = dict(x=-0.250, y=-0.198, yaw=62.0, up=(0.0, 0.98, -0.17),
+                  band_r=0.080, band_w=0.036, band_t=0.011,
+                  cup=(0.041, 0.050), shell=(0.048, 0.074), cushion=(0.022, 0.048))
 # sharkslides foam slides on the floor under the desk's right end, left of the right foot,
 # toes towards the viewer (sharks/4jpg), casually splayed. Real size (EU 42-43): 28 x 11 cm,
 # 7-8 cm tall at the head. x/y centre, yaw (deg)

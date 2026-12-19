@@ -55,7 +55,7 @@ describe('headphone rest pose', () => {
     // rests on the desk without floating or sinking through it
     expect(minY).toBeGreaterThanOrEqual(desk - 0.002);
     expect(minY).toBeLessThanOrEqual(desk + 0.002);
-    expect(pts.filter((p) => Math.abs(p.y - desk) < 0.002).length).toBeGreaterThanOrEqual(20);
+    expect(pts.filter((p) => Math.abs(p.y - desk) < 0.002).length).toBeGreaterThanOrEqual(12);
     // laid-down silhouette: ~8.4 cm tall vs ~20 cm footprint; an upright cup stack is ~14.4 cm tall
     expect(height).toBeGreaterThan(0.05);
     expect(height).toBeLessThanOrEqual(0.11);

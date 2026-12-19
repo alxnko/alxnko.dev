@@ -153,8 +153,9 @@ def axial_average(light, pos, nrm, sel, pivot, axis, dr=0.0030, dz=0.0030, dn=0.
     A baked texel on a rotating part can only depend on quantities unchanged by a rotation
     about the pivot axis: the axial coordinate, the radial distance from the axis, and the
     normal's axial/radial components. All scene light, static cast shadows and contact AO
-    baked at the rest pose are averaged over those invariant bins (and lightly smoothed), so
-    no static-pose shadow band can rotate with the head or tail."""
+    baked at the rest pose are averaged over those invariant bins, lightly smoothed and then
+    read back by quadrilinear interpolation (nearest-bin lookup left visible contour rings on
+    the head), so no static-pose shadow band can rotate with the head or tail."""
     idx = np.nonzero(sel)
     n_sel = int(len(idx[0]))
     if n_sel == 0:
@@ -162,15 +163,22 @@ def axial_average(light, pos, nrm, sel, pivot, axis, dr=0.0030, dz=0.0030, dn=0.
     axis = np.asarray(axis, dtype=np.float32)
     axis = axis / np.linalg.norm(axis)
     pivot = np.asarray(pivot, dtype=np.float32)
-    p = pos[idx] - pivot
-    z = p @ axis
-    radial = p - np.outer(z, axis)
-    r = np.linalg.norm(radial, axis=1)
-    rhat = radial / np.maximum(r, 1e-9)[:, None]
-    n = nrm[idx]
-    nz = n @ axis
-    nr_ = np.sum(n * rhat, axis=1)
+    def coords(pos_, nrm_):
+        """Continuous rotation-invariant coordinates (radial, axial, n.axis, n.radial) in bin units."""
+        p = pos_[idx] - pivot
+        z = p @ axis
+        radial = p - np.outer(z, axis)
+        r = np.linalg.norm(radial, axis=1)
+        rhat = radial / np.maximum(r, 1e-9)[:, None]
+        n = nrm_[idx]
+        return r, z, n @ axis, np.sum(n * rhat, axis=1)
+
+    r, z, nz, nr_ = coords(pos, nrm)
     r0, z0 = float(r.min()), float(z.min())
+
+    def cells(r, z, nz, nr_):
+        """Bin-centred continuous coordinates, so the field can be interpolated between bins."""
+        return [(r - r0) / dr - 0.5, (z - z0) / dz - 0.5, (nz + 1.0) / dn - 0.5, (nr_ + 1.0) / nr - 0.5]
     ri = np.floor((r - r0) / dr).astype(np.int64)
     zi = np.floor((z - z0) / dz).astype(np.int64)
     nzi = np.clip(np.floor((nz + 1.0) / dn), 0, int(round(2.0 / dn))).astype(np.int64)
@@ -199,28 +207,46 @@ def axial_average(light, pos, nrm, sel, pivot, axis, dr=0.0030, dz=0.0030, dn=0.
         return out
     cnt_s = box4(cnt, smooth)
     sum_s = box4(sums, smooth)
-    avg = sum_s / np.maximum(cnt_s[..., None], 1e-9)
-    out = light.copy()
-    out[idx] = avg[ri, zi, nzi, nri].astype(light.dtype)
 
-    # measured azimuth spread within invariant bins before/after (relative luminance units)
-    lum_b = 0.2126 * vals[:, 0] + 0.7152 * vals[:, 1] + 0.0722 * vals[:, 2]
+    def field(cs):
+        # quadrilinear interpolation of the smoothed (sum, count) field: continuous in the
+        # invariant coordinates, so nearest-bin terracing (visible contour rings on the head)
+        # cannot appear, and still a pure function of them (rotation-invariant).
+        lo = [np.floor(c).astype(np.int64) for c in cs]
+        fr = [c - l for c, l in zip(cs, lo)]
+        num = np.zeros((n_sel, 3))
+        den = np.zeros(n_sel)
+        for corner in range(16):
+            w = np.ones(n_sel)
+            ix = []
+            for d in range(4):
+                bit = (corner >> d) & 1
+                w = w * (fr[d] if bit else 1.0 - fr[d])
+                ix.append(np.clip(lo[d] + bit, 0, dims[d] - 1))
+            ix = tuple(ix)
+            num += w[:, None] * sum_s[ix]
+            den += w * cnt_s[ix]
+        return num / np.maximum(den, 1e-12)[:, None]
+
+    out = light.copy()
+    out[idx] = field(cells(r, z, nz, nr_)).astype(light.dtype)
+
+    # measured azimuth spread within invariant bins before (relative luminance units)
+    lum = lambda v: 0.2126 * v[:, 0] + 0.7152 * v[:, 1] + 0.0722 * v[:, 2]
+    vals = light[idx]
+    lum_b = lum(vals)
     cnt_b = np.bincount(flat, minlength=total)
     mean_bin = np.bincount(flat, weights=lum_b, minlength=total) / np.maximum(cnt_b, 1)
     spread_before = float(np.sqrt(np.mean((lum_b - mean_bin[flat]) ** 2)))
-    # Recompute post-average bin means from a snapshot of the actual output mapped back to
-    # the original texels. This checks the real smoothed result (mapping/grouping), not the
-    # same avg entries just written into out, and compares it with the smoothed field.
-    smoothed = out.copy()
-    vals_a = smoothed[idx]
-    lum_a = 0.2126 * vals_a[:, 0] + 0.7152 * vals_a[:, 1] + 0.0722 * vals_a[:, 2]
-    post_mean = np.bincount(flat, weights=lum_a, minlength=total) / np.maximum(cnt_b, 1)
-    field = avg[ri, zi, nzi, nri]
-    lum_f = 0.2126 * field[:, 0] + 0.7152 * field[:, 1] + 0.0722 * field[:, 2]
-    spread_after = float(np.sqrt(np.mean((lum_a - post_mean[flat]) ** 2)))
-    bin_error = float(np.sqrt(np.mean((post_mean[flat] - lum_f) ** 2)))
-    assert spread_after < 1e-5, f"axial_average residual {spread_after:.3e} (expected rotation-invariant)"
-    assert bin_error < 1e-5, f"axial_average bin error {bin_error:.3e} (expected smoothed field)"
+    # Rotation-invariance proof: yaw every texel position/normal 0.7 rad about the axis and
+    # re-evaluate the field; the result must not change.
+    c_, s_ = math.cos(0.7), math.sin(0.7)
+    K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]], dtype=np.float64)
+    Rm = (np.eye(3) + s_ * K + (1 - c_) * (K @ K)).astype(np.float32)
+    rot = field(cells(*coords((pos - pivot) @ Rm.T + pivot, nrm @ Rm.T)))
+    spread_after = float(np.abs(rot - out[idx]).max())
+    assert spread_after < 1e-4, f"axial_average yaw residual {spread_after:.3e} (expected rotation-invariant)"
+    lum_a = lum(out[idx])
     stats = {"texels": n_sel, "bins": int((cnt > 0).sum()), "spreadBefore": round(spread_before, 5),
              "spreadAfter": round(spread_after, 8), "mean": round(float(lum_a.mean()), 4)}
     return out, stats
