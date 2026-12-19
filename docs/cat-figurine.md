@@ -66,8 +66,7 @@ rotation-invariant bake:
   radius/facing bins).
 - `bake-info.json` and `manifest.bake.movingLight` record the mode, axis, nodes,
   grid, and per-rig texel/bin counts plus before/after within-bin luminance spread.
-  Release run (4096 atlas): day head spread `0.23644 → 0.0`, tail `0.05659 → 0.0`;
-  night head `0.0577 → 0.0`, tail `0.01726 → 0.0` (8-decimal stats). `bake.py`
+  `spreadBefore` is the RMS luminance spread within a bin at rest; `spreadAfter` is a different metric (max RGB difference after a 0.7 rad yaw, not a smoothness measure). Release run: day head `0.23613` / `7.7e-6`; see `manifest.bake.movingLight.stats` for the rest. `bake.py`
   asserts non-empty masks. The smoothed bin field is read back with **quadrilinear
   interpolation** (a nearest-bin lookup left visible contour rings on the head: the
   banding seen on the forehead), so the result is continuous in the invariant
@@ -84,12 +83,16 @@ rotation-invariant bake:
 
 ## Props polish
 
-- **Headphones**: wide swept rounded headband with plush underside pad; slider
-  sleeves, metal slider strips, hinge blocks/pins (the thin C-shaped yoke brackets were removed: their polygonal
-  arcs read as a zigzag across the band);
-  oval cups (rounded bowl shell + one outer plate, 20-segment; the bullseye medallion and trim ring were removed because they made the cups read as stacked discs), set ~4 cm apart (was 1 cm, touching) so each cup reads separately beside the band loop, one flat C-shaped yoke arm per side (the old crossing sleeves/sliders and polygonal yokes read as a zigzag). Fixed a real band-path bug: the swept path was built from mirrored/reversed pieces and jumped across the opening, drawing two diagonal strips (the "X") inside the loop;
-  thick oval-ring cushions with inner baffles. 36-segment smooth cup silhouettes (was 24, visibly
-  faceted). `rest_pose()` now prefers well-supported convex-hull
+- **Headphones** (QCY H3S, owner photos 4.jpg/6.jpg): wide swept rounded headband with a plush
+  underside pad; per side one flat slider strut and one flat C-shaped yoke arm hugging the cup
+  rim (the old crossing sleeves/metal sliders/hinge pins and polygonal yokes read as a zigzag);
+  oval cups = rounded bowl shell + one outer plate (20-segment; the bullseye medallion and trim
+  ring were removed because they made the cups read as stacked discs), set ~4 cm apart (was 1 cm,
+  touching) with thick ring cushions (20x6). Detail level is deliberately the same chunky,
+  faceted-smooth level as the other props (the previous 24-36-segment versions were smoother than
+  the rest of the desk) and the desk.glb stays under budget (240 KB). Fixed a real band-path bug:
+  the swept path was built from mirrored/reversed pieces and jumped across the opening, drawing two
+  diagonal strips (the "X") inside the loop. `rest_pose()` now prefers well-supported convex-hull
   faces (COM margin >= 5% of the contact patch radius) so tiny off-axis hull slivers from
   rounded parts cannot win over the broad resting face; the COM is an unweighted vertex
   average (tessellation-biased approximation of the true volume centroid, documented in

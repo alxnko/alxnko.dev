@@ -64,7 +64,8 @@ describe('production UV quantisation fidelity', () => {
       const { minStep } = liveUv(name);
       // 16-bit quantize => ~1/65535 step (float32 rounds adjacent steps to 1/65536 in
       // places); 10-bit => 1/1024 (0.0009765625).
-      // small nodes may have no two adjacent grid values, so allow a 2-step gap (still 32x finer than 10-bit)
+      // small nodes may have no two adjacent grid values, so a 2-step gap is allowed. This bounds fidelity
+      // against the 10-bit grid only (a 15-bit grid would also pass); 16 bits is asserted via manifest uv.bits below.
       expect(minStep, `${name} UV grid step`).toBeLessThanOrEqual(2 / 65535 + 1e-7);
       expect(minStep, `${name} UV grid step`).toBeGreaterThanOrEqual(1 / 65536 - 1e-8);
     }
@@ -89,7 +90,7 @@ describe('production UV quantisation fidelity', () => {
   it('keeps raw UV area and bounds quantisation collapse within the 16-bit budget', () => {
     const uv = manifest.stats.uv.nodes;
     // Every key node keeps raw UV area within +-0.4% (16-bit measured 99.74-100.08%; the tiny islands of fan_blades/kbd_accent'
-    // (~6e-5 uv area) shift by ~0.05% with atlas layout; 10-bit lost 15-26% on
+    // (~6e-5 uv area; paddle_glyphs is 2.7e-4 uv^2 total, so 0.3% there is under 1e-6 uv^2 absolute) shift by ~0.05% with atlas layout; 10-bit lost 15-26% on
     // kbd_accent/paddle_glyphs and 3.6% on fan_blades, so the guard still rejects it).
     for (const name of KEY_NODES) {
       const n = uv[name];

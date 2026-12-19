@@ -2004,9 +2004,8 @@ def bm_cushion_x(c0, c1, ry, rz, cz, major=24, minor=8, rrad=0.0095, k=0.80):
 
 def build_headphones(m):
     """QCY H3S-style over-ear headphones, light warm grey matte: wide softly rounded
-    headband with a plush underside pad, telescoping sliders + sleeves, hinged yokes,
-    oval cups (rounded shell, outer plate),
-    thick ring cushions with inner baffles. Modelled worn (cups along X, band arc in XZ),
+    headband with a plush underside pad, one slider strut + C-shaped yoke arm per side,
+    oval cups (rounded shell, outer plate), thick ring cushions. Modelled worn (cups along X, band arc in XZ),
     then laid on a stable hull face by rest_pose."""
     H = D.HEADPHONES
     Rb, bw, bt = H["band_r"], H["band_w"], H["band_t"]
