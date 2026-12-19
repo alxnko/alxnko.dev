@@ -1,8 +1,8 @@
 {
   "production": {
-    "glb": "public/scene/desk.88aea249.glb",
+    "glb": "public/scene/desk.fcd8dae2.glb",
     "manifest": "public/scene/manifest.json",
-    "version": "88aea249"
+    "version": "fcd8dae2"
   },
   "assembled": {
     "dir": "docs/experiments/sculta-parity",
@@ -11,9 +11,9 @@
   },
   "totals": {
     "production": {
-      "bytes": 254856,
-      "tris": 30582,
-      "verts": 27362,
+      "bytes": 248704,
+      "tris": 29838,
+      "verts": 26700,
       "meshNodes": 34,
       "contractNodes": 37,
       "materials": 8,
@@ -22,7 +22,7 @@
         "EXT_meshopt_compression",
         "KHR_materials_unlit"
       ],
-      "manifestStats": 30534
+      "manifestStats": 29790
     },
     "sculta": {
       "bytes": 119876,
@@ -43,9 +43,9 @@
       "proxies": 8
     },
     "ratios": {
-      "bytes": 0.47,
-      "tris": 0.823,
-      "verts": 0.52
+      "bytes": 0.482,
+      "tris": 0.844,
+      "verts": 0.533
     },
     "missingAtlasUV": [
       "cat_head",
@@ -855,8 +855,8 @@
     "desk_baked": {
       "hit": true,
       "production": {
-        "tris": 19876,
-        "verts": 17495,
+        "tris": 19132,
+        "verts": 16833,
         "attrs": [
           "POSITION",
           "TEXCOORD_0"
@@ -900,9 +900,9 @@
         }
       },
       "delta": {
-        "tris": -4592,
-        "trisPct": 76.9,
-        "verts": -9163,
+        "tris": -3848,
+        "trisPct": 79.9,
+        "verts": -8501,
         "bounds": {
           "min": [
             -0.00014,

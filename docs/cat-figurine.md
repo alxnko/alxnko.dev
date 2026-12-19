@@ -66,24 +66,31 @@ rotation-invariant bake:
   radius/facing bins).
 - `bake-info.json` and `manifest.bake.movingLight` record the mode, axis, nodes,
   grid, and per-rig texel/bin counts plus before/after within-bin luminance spread.
-  Release run (4096 atlas): day head spread `0.23644 → 0.0`, tail `0.05659 → 0.0`;
-  night head `0.0577 → 0.0`, tail `0.01726 → 0.0` (8-decimal stats). `bake.py`
-  asserts non-empty masks, recomputes the post-average bin residual and bin-vs-field
-  error from a snapshot of the actual smoothed output mapped back to the original
-  texel indices, and requires both below `1e-5`.
+  `spreadBefore` is the RMS luminance spread within a bin at rest; `spreadAfter` is a different metric (max RGB difference after a 0.7 rad yaw, not a smoothness measure). Release run: day head `0.23613` / `7.7e-6`; see `manifest.bake.movingLight.stats` for the rest. `bake.py`
+  asserts non-empty masks. The smoothed bin field is read back with **quadrilinear
+  interpolation** (a nearest-bin lookup left visible contour rings on the head: the
+  banding seen on the forehead), so the result is continuous in the invariant
+  coordinates. `spreadAfter` is now the measured yaw residual: every texel is rotated
+  0.7 rad about the pivot axis and re-evaluated, the max difference must stay below
+  `1e-4`.
 - Unit guards: `tests/unit/scene/cat-figurine.test.ts` checks the manifest metadata;
-  `scene/assembly/visual-metadata.ts::axialAverageLight` is an exact port (per-selection
-  `r0`/`z0` bin origin plus zero-padded, non-wrapping smoothing) with synthetic
+  `scene/assembly/visual-metadata.ts::axialAverageLight` is a port of the **nearest-bin**
+  version (per-selection `r0`/`z0` bin origin plus zero-padded, non-wrapping smoothing;
+  it does not interpolate yet, so the experimental Sculta compositor would still show
+  contour rings until it is updated) with synthetic
   boundary-bin (`r`/`z`/normal extremes, `smooth=1`) and origin-parity tests in
   `tests/unit/scene/visual-metadata.test.ts`.
 
 ## Props polish
 
-- **Headphones**: wide swept rounded headband with plush underside pad; slider
-  sleeves, metal slider strips, hinge blocks/pins and C-shaped yokes with pivot bosses;
-  layered oval cups (rounded bowl shell, outer plate, concentric medallion, trim ring);
-  thick oval-ring cushions with inner baffles. 2,920 tris vs the old 1,392-tri smooth
-  blob; 24-segment smooth silhouettes. `rest_pose()` now prefers well-supported convex-hull
+- **Headphones** (QCY H3S, owner photos 4.jpg/6.jpg): wide swept rounded headband with a plush
+  underside pad; per side one flat slider strut and one flat C-shaped yoke arm hugging the cup
+  rim (the old crossing sleeves/metal sliders/hinge pins and polygonal yokes read as a zigzag);
+  oval cups = rounded bowl shell + one outer plate (28-segment, smoother than the 24-segment original; the bullseye medallion and trim
+  ring were removed because they made the cups read as stacked discs), set ~4 cm apart (was 1 cm,
+  touching) with thick ring cushions (28x6). Cup smoothness matches the rest of the desk props and desk.glb stays under budget (243 KB; 28 segments is the most the byte budget allows, 32 gave 257 KB). Fixed a real band-path bug:
+  the swept path was built from mirrored/reversed pieces and jumped across the opening, drawing two
+  diagonal strips (the "X") inside the loop. `rest_pose()` now prefers well-supported convex-hull
   faces (COM margin >= 5% of the contact patch radius) so tiny off-axis hull slivers from
   rounded parts cannot win over the broad resting face; the COM is an unweighted vertex
   average (tessellation-biased approximation of the true volume centroid, documented in

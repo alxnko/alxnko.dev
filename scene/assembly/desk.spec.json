@@ -3,8 +3,8 @@
   "name": "alxnko.dev desk scene contract skeleton",
   "generatedFrom": {
     "manifest": "public/scene/manifest.json",
-    "glb": "public/scene/desk.88aea249.glb",
-    "manifestVersion": "88aea249"
+    "glb": "public/scene/desk.fcd8dae2.glb",
+    "manifestVersion": "fcd8dae2"
   },
   "dimensions": {
     "units": "m",
@@ -1307,12 +1307,12 @@
       "encoding": "TEXCOORD_0 standard glTF (flipY=false); atlas is display-referred sRGB: sample as SRGBColorSpace, output unlit, no tone mapping",
       "files": {
         "day": {
-          "1024": "atlas-day-1024.7c0d4333.webp",
-          "2048": "atlas-day-2048.10475573.webp"
+          "1024": "atlas-day-1024.46e0686a.webp",
+          "2048": "atlas-day-2048.a1ee7b1c.webp"
         },
         "night": {
-          "1024": "atlas-night-1024.21e59513.webp",
-          "2048": "atlas-night-2048.0add8288.webp"
+          "1024": "atlas-night-1024.a67c40ab.webp",
+          "2048": "atlas-night-2048.bca078c1.webp"
         }
       }
     },
@@ -3087,7 +3087,7 @@
     }
   },
   "manifest": {
-    "version": "88aea249",
+    "version": "fcd8dae2",
     "deskBase": 0.74,
     "presets": [
       0.74,
@@ -3226,36 +3226,36 @@
       }
     },
     "files": {
-      "glb": "desk.88aea249.glb",
+      "glb": "desk.fcd8dae2.glb",
       "atlas": {
         "day": {
-          "1024": "atlas-day-1024.7c0d4333.webp",
-          "2048": "atlas-day-2048.10475573.webp"
+          "1024": "atlas-day-1024.46e0686a.webp",
+          "2048": "atlas-day-2048.a1ee7b1c.webp"
         },
         "night": {
-          "1024": "atlas-night-1024.21e59513.webp",
-          "2048": "atlas-night-2048.0add8288.webp"
+          "1024": "atlas-night-1024.a67c40ab.webp",
+          "2048": "atlas-night-2048.bca078c1.webp"
         }
       },
       "poster": {
         "day": {
           "800": {
-            "avif": "poster-day-800.aa812887.avif",
-            "webp": "poster-day-800.1f7415db.webp"
+            "avif": "poster-day-800.b2869745.avif",
+            "webp": "poster-day-800.c78b4d01.webp"
           },
           "1600": {
-            "avif": "poster-day-1600.6246d86b.avif",
-            "webp": "poster-day-1600.dc350a5b.webp"
+            "avif": "poster-day-1600.91e416a0.avif",
+            "webp": "poster-day-1600.27a442f2.webp"
           }
         },
         "night": {
           "800": {
-            "avif": "poster-night-800.f916bd1d.avif",
-            "webp": "poster-night-800.9374f420.webp"
+            "avif": "poster-night-800.654d6768.avif",
+            "webp": "poster-night-800.652920e7.webp"
           },
           "1600": {
-            "avif": "poster-night-1600.1d74bc41.avif",
-            "webp": "poster-night-1600.e617dca2.webp"
+            "avif": "poster-night-1600.c8e6f2c4.avif",
+            "webp": "poster-night-1600.122bb6ea.webp"
           }
         }
       },
@@ -3775,63 +3775,63 @@
         "stats": {
           "day": {
             "cat_head": {
-              "texels": 1320901,
-              "bins": 1603,
-              "spreadBefore": 0.23644,
-              "spreadAfter": 0,
-              "mean": 0.7484
+              "texels": 1323269,
+              "bins": 1592,
+              "spreadBefore": 0.23619,
+              "spreadAfter": 0.0000045,
+              "mean": 0.7482
             },
             "cat_tail": {
-              "texels": 366901,
-              "bins": 2027,
-              "spreadBefore": 0.05659,
-              "spreadAfter": 0,
-              "mean": 0.3177
+              "texels": 367518,
+              "bins": 2022,
+              "spreadBefore": 0.05661,
+              "spreadAfter": 0.00002437,
+              "mean": 0.3182
             }
           },
           "night": {
             "cat_head": {
-              "texels": 1320901,
-              "bins": 1603,
-              "spreadBefore": 0.0577,
-              "spreadAfter": 0,
+              "texels": 1323269,
+              "bins": 1592,
+              "spreadBefore": 0.05761,
+              "spreadAfter": 0.00000175,
               "mean": 0.1373
             },
             "cat_tail": {
-              "texels": 366901,
-              "bins": 2027,
-              "spreadBefore": 0.01726,
-              "spreadAfter": 0,
-              "mean": 0.0518
+              "texels": 367518,
+              "bins": 2022,
+              "spreadBefore": 0.01724,
+              "spreadAfter": 0.00001044,
+              "mean": 0.0517
             }
           }
         }
       }
     },
     "stats": {
-      "tris": 30534,
-      "verts": 27330,
+      "tris": 29790,
+      "verts": 26668,
       "bytes": {
-        "desk.88aea249.glb": 254856,
-        "atlas-day-2048.10475573.webp": 171954,
-        "atlas-day-1024.7c0d4333.webp": 74112,
-        "atlas-night-2048.0add8288.webp": 436996,
-        "atlas-night-1024.21e59513.webp": 115038,
-        "poster-day-1600.6246d86b.avif": 82685,
-        "poster-day-1600.dc350a5b.webp": 75250,
-        "poster-day-800.aa812887.avif": 43859,
-        "poster-day-800.1f7415db.webp": 39810,
-        "poster-night-1600.1d74bc41.avif": 71958,
-        "poster-night-1600.e617dca2.webp": 66134,
-        "poster-night-800.f916bd1d.avif": 34389,
-        "poster-night-800.9374f420.webp": 30240,
-        "../og.png": 682164
+        "desk.fcd8dae2.glb": 248704,
+        "atlas-day-2048.a1ee7b1c.webp": 167008,
+        "atlas-day-1024.46e0686a.webp": 72888,
+        "atlas-night-2048.bca078c1.webp": 410032,
+        "atlas-night-1024.a67c40ab.webp": 121498,
+        "poster-day-1600.91e416a0.avif": 82749,
+        "poster-day-1600.27a442f2.webp": 75284,
+        "poster-day-800.b2869745.avif": 44050,
+        "poster-day-800.c78b4d01.webp": 40004,
+        "poster-night-1600.c8e6f2c4.avif": 71969,
+        "poster-night-1600.122bb6ea.webp": 66034,
+        "poster-night-800.654d6768.avif": 34453,
+        "poster-night-800.652920e7.webp": 30144,
+        "../og.png": 683602
       },
       "quality": {
         "atlas-day-2048": 82,
         "atlas-day-1024": 78,
         "atlas-night-2048": 99,
-        "atlas-night-1024": 92,
+        "atlas-night-1024": 94,
         "poster-day-1600-avif": 80,
         "poster-day-1600-webp": 84,
         "poster-day-800-avif": 80,
@@ -3848,65 +3848,65 @@
             "tris": 2042,
             "rawZero": 0,
             "rawSlivers": 0,
-            "rawArea": 0.30064824,
+            "rawArea": 0.30113885,
             "quantZero": 0,
-            "quantArea": 0.30064668
+            "quantArea": 0.30113555
           },
           "cat_head": {
             "tris": 1440,
             "rawZero": 0,
             "rawSlivers": 0,
-            "rawArea": 0.07783127,
+            "rawArea": 0.07796019,
             "quantZero": 0,
-            "quantArea": 0.07783291
+            "quantArea": 0.07795937
           },
           "cat_tail": {
             "tris": 218,
             "rawZero": 0,
             "rawSlivers": 0,
-            "rawArea": 0.02172721,
+            "rawArea": 0.02176319,
             "quantZero": 0,
-            "quantArea": 0.02172667
+            "quantArea": 0.02176288
           },
           "desk_baked": {
-            "tris": 19876,
+            "tris": 19132,
             "rawZero": 180,
-            "rawSlivers": 652,
-            "rawArea": 0.02332876,
-            "quantZero": 364,
-            "quantArea": 0.02332818
+            "rawSlivers": 656,
+            "rawArea": 0.02373545,
+            "quantZero": 363,
+            "quantArea": 0.0237377
           },
           "static": {
             "tris": 4258,
             "rawZero": 0,
             "rawSlivers": 22,
-            "rawArea": 0.01187105,
-            "quantZero": 4,
-            "quantArea": 0.0118674
+            "rawArea": 0.01216466,
+            "quantZero": 0,
+            "quantArea": 0.01216478
           },
           "fan_blades": {
             "tris": 300,
             "rawZero": 0,
             "rawSlivers": 62,
-            "rawArea": 0.00006355,
-            "quantZero": 32,
-            "quantArea": 0.0000636
+            "rawArea": 0.00006306,
+            "quantZero": 44,
+            "quantArea": 0.00006311
           },
           "kbd_accent": {
             "tris": 176,
             "rawZero": 0,
             "rawSlivers": 0,
-            "rawArea": 0.00007452,
+            "rawArea": 0.00007348,
             "quantZero": 0,
-            "quantArea": 0.00007441
+            "quantArea": 0.00007347
           },
           "paddle_glyphs": {
             "tris": 204,
             "rawZero": 0,
             "rawSlivers": 0,
-            "rawArea": 0.00027542,
+            "rawArea": 0.00026901,
             "quantZero": 0,
-            "quantArea": 0.00027543
+            "quantArea": 0.00026918
           }
         }
       }

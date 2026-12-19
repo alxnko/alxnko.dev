@@ -2004,9 +2004,8 @@ def bm_cushion_x(c0, c1, ry, rz, cz, major=24, minor=8, rrad=0.0095, k=0.80):
 
 def build_headphones(m):
     """QCY H3S-style over-ear headphones, light warm grey matte: wide softly rounded
-    headband with a plush underside pad, telescoping sliders + sleeves, hinged yokes,
-    layered oval cups (rounded shell, outer plate, concentric medallion, trim ring),
-    thick ring cushions with inner baffles. Modelled worn (cups along X, band arc in XZ),
+    headband with a plush underside pad, one slider strut + C-shaped yoke arm per side,
+    oval cups (rounded shell, outer plate), thick ring cushions. Modelled worn (cups along X, band arc in XZ),
     then laid on a stable hull face by rest_pose."""
     H = D.HEADPHONES
     Rb, bw, bt = H["band_r"], H["band_w"], H["band_t"]
@@ -2029,10 +2028,11 @@ def build_headphones(m):
 
     # --- headband: smoothly swept rounded-rect band with side scoops down to the sliders ---
     arc = [(Rb * 0.985 * math.cos(R(a)), 0.0, Rb * math.sin(R(a))) for a in range(18, 163, 7)]
-    left = [(-0.0645, 0.0, 0.010), (-0.0630, 0.0, 0.002)]
+    # one continuous left -> over the top -> right path (the old mirrored/reversed pieces made the
+    # band jump across the opening: the "X" strips inside the loop)
+    left = [(-Rb * 0.875, 0.0, 0.002), (-Rb * 0.896, 0.0, 0.010)]
     right = [(-x, y, z) for x, y, z in reversed(left)]
-    arc_rev = [(-x, y, z) for x, y, z in reversed(arc)]
-    path = left + arc_rev + right
+    path = left + list(reversed(arc)) + right
     add_ob(C.sweep("hp_band", path, rounded_rect(bt, bw, 0.0045, seg=1), mat_=m["hp"], up=(0, 1, 0)))
     add_ob(C.sweep("hp_pad",
                    [((Rb - bt * 0.55 - 0.004) * math.cos(R(a)), 0.0,
@@ -2047,50 +2047,30 @@ def build_headphones(m):
 
     for sx in (-1, 1):
         tag_ = "m1" if sx < 0 else "1"
-        # slider sleeve at band end
-        endp = Vector((sx * 0.0638, 0.0, 0.008))
-        add_ob(C.box(f"hp_sleeve{tag_}", (0.0125, 0.022, 0.015), (sx * 0.0638, 0.0, 0.0055),
-                     bevel=0.0035, segs=1, mat_=m["hp"]), 60.0)
-        # telescoping slider strip from sleeve down to hinge block
-        hinge_p = Vector((sx * (s1 - 0.001), 0.0, cz + rz + 0.009))
-        mid_p = (endp + hinge_p) / 2
-        add_ob(C.sweep(f"hp_slider{tag_}",
-                       [(sx * 0.0635, 0.0, 0.001), mid_p, hinge_p + Vector((0, 0, 0.004))],
-                       rounded_rect(0.0062, 0.015, 0.0022, seg=1), mat_=m["hp_metal"], up=(0, 1, 0)), 55.0)
-        # hinge block + pivot pin
-        add_ob(C.box(f"hp_hinge{tag_}", (0.0115, 0.023, 0.0125),
-                     (hinge_p.x, 0.0, hinge_p.z + 0.001), bevel=0.0032, segs=1, mat_=m["hp"]), 60.0)
-        add_ob(C.cyl(f"hp_pin{tag_}", 0.0030, 0.028, (hinge_p.x, 0.0, hinge_p.z + 0.001),
-                     rot=(90, 0, 0), segs=12, mat_=m["hp_metal"]), 60.0)
-        # yoke: C-shaped bracket hugging the cup around the outer face
-        yx = sx * (s1 - 0.0030)
-        yry, yrz = ry * 0.925, rz * 0.925
-        yangles = list(range(-8, 189, 25))
-        ypath = [(yx, yry * math.cos(R(a)), cz + yrz * math.sin(R(a))) for a in yangles]
-        add_ob(C.sweep(f"hp_yoke{tag_}", ypath, rounded_rect(0.0058, 0.0092, 0.0024, seg=1),
-                       mat_=m["hp"], up=(1, 0, 0)), 62.0)
-        # cup shell: rounded layered bowl
         t = s1 - s0
+        # One smooth arm per side (headphones/4.jpg, 6.jpg): a short straight slider drops from
+        # the band end, then a C-shaped yoke hugs the cup's outer rim. No crossing sleeves.
+        ex = sx * (s1 - 0.003)
+        yry, yrz = ry * 0.93, rz * 0.93
+        ztop = cz + yrz
+        ypath = [(ex, yry * math.cos(R(a)), cz + yrz * math.sin(R(a))) for a in range(0, 181, 12)]
+        add_ob(C.sweep(f"hp_yoke{tag_}", ypath, C.rect_profile(0.0050, 0.0125),
+                       mat_=m["hp"], up=(1, 0, 0)), 68.0)
+        add_ob(C.sweep(f"hp_slider{tag_}", [(ex, 0.0, 0.003), (ex, 0.0, 0.5 * (0.003 + ztop)),
+                                            (ex, 0.0, ztop + 0.001)],
+                       C.rect_profile(bt * 0.8, bw * 0.62), mat_=m["hp"], up=(0, 1, 0)), 62.0)
+        # cup shell: rounded bowl, then one big matte outer plate (no bullseye rings)
         shell = bm_lathe_oval([(s0, 0.86), (s0 + 0.08 * t, 0.95), (s0 + 0.25 * t, 1.0),
                                (s0 + 0.58 * t, 1.0), (s0 + 0.80 * t, 0.955),
-                               (s0 + 0.93 * t, 0.865), (s1, 0.66)], ry, rz, 24)
+                               (s0 + 0.93 * t, 0.865), (s1, 0.66)], ry, rz, 28)
         bmesh.ops.translate(shell, vec=(0, 0, cz), verts=shell.verts)
         add_bm(f"hp_cup{tag_}", mirror_side(shell, sx), m["hp"], 65.0)
-        # outer layered plate
-        plate = bm_lathe_oval([(s1 - 0.0015, 0.655), (s1 + 0.0015, 0.665),
-                               (s1 + 0.0038, 0.625), (s1 + 0.0048, 0.55)], ry, rz, 20)
+        plate = bm_lathe_oval([(s1 - 0.0015, 0.64), (s1 + 0.0012, 0.64),
+                               (s1 + 0.0030, 0.60), (s1 + 0.0036, 0.54)], ry, rz, 28)
         bmesh.ops.translate(plate, vec=(0, 0, cz), verts=plate.verts)
-        add_bm(f"hp_plate{tag_}", mirror_side(plate, sx), m["hp_metal"], 65.0)
-        # concentric medallion
-        med = bm_lathe_oval([(s1 + 0.0032, 0.34), (s1 + 0.0058, 0.31),
-                             (s1 + 0.0066, 0.18)], ry, rz, 16)
-        bmesh.ops.translate(med, vec=(0, 0, cz), verts=med.verts)
-        add_bm(f"hp_medal{tag_}", mirror_side(med, sx), m["hp"], 65.0)
-        # slim trim/seam ring flush with the shell rim (keeps the cushion contact face lowest)
-        trim = bm_oval_ring_x(sx * (s0 + 0.006), ry * 0.95, rz * 0.95, cz, 0.0020, 0.0028, 24, 4)
-        add_bm(f"hp_trim{tag_}", trim, m["hp_metal"], 65.0)
-        # plush ring cushion + dark inner baffle
-        cush = bm_cushion_x(c0, c1, ry, rz, cz, 24, 8, rrad=0.0092, k=0.80)
+        add_bm(f"hp_plate{tag_}", mirror_side(plate, sx), m["hp"], 65.0)
+        # plush ring cushion
+        cush = bm_cushion_x(c0, c1, ry, rz, cz, 28, 6, rrad=0.0105, k=0.84)
         add_bm(f"hp_cush{tag_}", mirror_side(cush, sx), m["hp_soft"], 70.0)
 
     M = rest_pose(parts, Vector(H["up"]), H["yaw"], (H["x"], H["y"], D.DESK_H))

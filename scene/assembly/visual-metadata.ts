@@ -32,7 +32,7 @@ export const AXIAL_REFS = {
   nodes: ['cat_head', 'cat_tail'],
   axis: [0, 0, 1],
   grid: { dr: 0.003, dz: 0.003, dn: 0.24, nr: 0.24, smooth: 1 },
-  note: 'scene/bake.py::axial_average() averages baked light/AO over rotation-invariant (radius, axial, normal axial/radial) bins for yawing cat head/tail; 4D box smoothing is zero-padded (no bin wrap) and no static-pose shadow band rotates with the part',
+  note: 'scene/bake.py::axial_average() (nearest-bin variant; bake.py now interpolates) averages baked light/AO over rotation-invariant (radius, axial, normal axial/radial) bins for yawing cat head/tail; 4D box smoothing is zero-padded (no bin wrap) and no static-pose shadow band rotates with the part',
 } as const;
 
 export const DECAL_REFS = {
@@ -113,7 +113,7 @@ export function radialAverageLight(
 }
 
 /**
- * Exact port of scene/bake.py::axial_average: rotation-invariant light/AO for a part rotating
+ * Port of the NEAREST-BIN version of scene/bake.py::axial_average (bake.py now interpolates the bin field; this experimental port does not yet): rotation-invariant light/AO for a part rotating
  * about an axis through `pivot`. Samples are binned by (radius, axial coord, normal axial
  * component, normal radial component), relative to the per-selection radial/axial minima as
  * in bake.py, and averaged over those invariant bins with a zero-padded 4D box smoothing
