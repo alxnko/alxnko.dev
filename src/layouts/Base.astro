@@ -7,7 +7,6 @@ import '../styles/page.css';
 import '../styles/terminal.css';
 import '../styles/scene.css';
 import jbRegular from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
-import markFont from '../assets/fonts/vt323-mark.woff2?url';
 import { SITE } from '../content/site';
 import { readSceneAssets } from '../lib/poster';
 import { structuredData } from '../lib/structured-data';
@@ -132,7 +131,6 @@ const introScript = (await transform(`(${bootstrapConsole.toString()})(${console
         so they download alongside scene.js instead of after scene/manifest.json (which the loader still fetches,
         and falls back on if these names are stale). */}
     <link rel="preload" href={jbRegular} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={markFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

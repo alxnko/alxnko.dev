@@ -131,68 +131,37 @@
   padding-block: var(--sp-6) var(--sp-5);
 }
 
-.eyebrow {
-  color: var(--c-fg-subtle);
-  font-size: var(--fs-1);
-  line-height: 1;
-}
-
 .mark-h {
-  margin-top: var(--sp-4);
-  font-weight: 400;
-  line-height: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-family: var(--font-sans);
+  font-size: var(--fs-6);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.06em;
 }
 
-.mark {
-  display: inline-block;
-  font-family: var(--font-mark);
-  font-size: var(--fs-7);
-  line-height: 0.8;
-  color: var(--c-fg);
-  /* VT323 sits high in its box; pull the baseline onto the 4px grid. */
-  transform: translateY(0.04em);
-}
-
-.mark .blink {
-  color: var(--c-accent);
-}
-
-.name {
+.who {
   margin-top: var(--sp-3);
   color: var(--c-fg-muted);
+  font-family: var(--font-sans);
   font-size: var(--fs-4);
-  line-height: 1.5;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: var(--sp-3);
-  margin-top: var(--sp-5);
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--c-line);
-  font-size: var(--fs-3);
-  line-height: 1.6;
+.who .role {
+  display: inline-block;
 }
 
-.facts > div {
-  display: contents;
+.who .role::first-letter {
+  text-transform: uppercase;
 }
 
-.facts dt {
-  min-width: 6ch;
-  padding-block: 3px;
-  color: var(--c-fg-subtle);
-  text-align: right;
-}
-
-.facts dt::after {
-  content: ":";
-}
-
-.facts dd {
-  padding-block: 3px;
-  color: var(--c-fg);
+/* quick access is the desk's overlay; the page already shows the terminal and the links */
+.quick {
+  display: none;
 }
 
 /* 44px hit area without changing the line box. */
@@ -278,7 +247,6 @@
 .poster img {
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 5;
   object-fit: cover;
   border: 1px solid var(--c-line);
   border-radius: var(--r-m);
@@ -404,11 +372,6 @@
     padding-block: var(--sp-7) var(--sp-6);
   }
 
-  .mark {
-    font-size: calc(var(--fs-7) * 1.6);
-  }
-
-
   .nf-term {
     padding: var(--sp-5);
     font-size: var(--fs-3);
@@ -458,8 +421,8 @@
     padding-top: var(--sp-5);
   }
 
-  .mark {
-    font-size: calc(var(--fs-7) * 2);
+  .mark-h {
+    font-size: var(--fs-7);
   }
 }
 

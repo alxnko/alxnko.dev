@@ -8,8 +8,8 @@ export type PosterTheme = 'day' | 'night';
 export interface PosterSet {
   /** 1600×1000 landscape. */
   wide: { avif: string; webp: string };
-  /** 800×1000 portrait crop for phones. */
-  tall: { avif: string; webp: string };
+  /** The phone camera's own render; `size` is its pixels. */
+  tall: { avif: string; webp: string; size: [number, number] };
 }
 export type Posters = Record<PosterTheme, PosterSet>;
 
@@ -37,13 +37,15 @@ export function readPosters(root = process.cwd()): Posters | null {
     const webp = file(p?.webp);
     return avif && webp ? { avif, webp } : null;
   };
+  const size = obj(obj(obj(m)?.posters)?.portrait)?.size;
+  const tallSize: [number, number] = Array.isArray(size) && size.length === 2 && size.every((n) => Number.isInteger(n) && n > 0) ? (size as [number, number]) : [800, 1000];
   const out: Partial<Posters> = {};
   for (const t of ['day', 'night'] as const) {
     const th = obj(src[t]);
     const wide = pair(th?.['1600']);
     const tall = pair(th?.['800']);
     if (!wide || !tall) return null;
-    out[t] = { wide, tall };
+    out[t] = { wide, tall: { ...tall, size: tallSize } };
   }
   return out as Posters;
 }

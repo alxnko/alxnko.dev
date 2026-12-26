@@ -34,8 +34,8 @@ const PORTRAIT = '(max-width: 719px)';
       <figure class="poster">
         <picture id="poster">
           {(['avif', 'webp'] as const).flatMap((f) => [
-            <source type={`image/${f}`} media={`${PORTRAIT} and (prefers-color-scheme: light)`} srcset={posters.day.tall[f]} width="800" height="1000" data-theme-src={tset('tall', f)} />,
-            <source type={`image/${f}`} media={PORTRAIT} srcset={posters.night.tall[f]} width="800" height="1000" data-theme-src={tset('tall', f)} />,
+            <source type={`image/${f}`} media={`${PORTRAIT} and (prefers-color-scheme: light)`} srcset={posters.day.tall[f]} width={posters.day.tall.size[0]} height={posters.day.tall.size[1]} data-theme-src={tset('tall', f)} />,
+            <source type={`image/${f}`} media={PORTRAIT} srcset={posters.night.tall[f]} width={posters.night.tall.size[0]} height={posters.night.tall.size[1]} data-theme-src={tset('tall', f)} />,
             <source type={`image/${f}`} media="(prefers-color-scheme: light)" srcset={posters.day.wide[f]} width="1600" height="1000" data-theme-src={tset('wide', f)} />,
             <source type={`image/${f}`} srcset={posters.night.wide[f]} width="1600" height="1000" data-theme-src={tset('wide', f)} />,
           ])}
@@ -53,6 +53,7 @@ const PORTRAIT = '(max-width: 719px)';
       </figure>
     )}
   </main>
+  <button id="cat-btn" class="cat-btn" type="button" aria-label="meow at the cat" hidden></button>
   <button id="back" class="back" type="button" hidden aria-keyshortcuts="Escape">
     <span aria-hidden="true">←</span> desk <kbd>esc</kbd>
   </button>

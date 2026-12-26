@@ -32,7 +32,7 @@ TINTED = {"kbd_accent": C.RGB["green"]["tint"], "cat_body": C.RGB["green"]["tint
           "cat_head": C.RGB["green"]["tint"], "cat_tail": C.RGB["green"]["tint"],
           "paddle_glyphs": C.RGB["green"]["fill"]}
 POSTER = (1600, 1000)
-PORTRAIT = (800, 1000)
+PORTRAIT = (780, 1688)  # a 390x844 phone at 2x
 RING = {"day": 0.9, "night": 1.0}          # ring emissive (display-referred)
 GLOW = {"day": 0.22, "night": 0.40}        # additive wall glow peak
 BACKLIGHT = {"day": 0.6, "night": 0.9}     # additive keyboard backlight (flat, soft edge)
@@ -367,19 +367,17 @@ def main():
                 render(cam, 1200, 750, C.WORK / f"check-atlas-{cam}-{rig}.png")
         else:
             render("cam_desk", *POSTER, C.WORK / f"poster-{rig}.png")
-            # portrait: same camera, same *horizontal* FOV (sensor fit horizontal), taller
-            # frame. This is the runtime rule for aspect < 1.6 (spec §3.4: the desk's
-            # horizontal extent always fits), so the mobile cross-fade matches too.
-            render("cam_desk", *PORTRAIT, C.WORK / f"poster-{rig}-portrait.png")
+            # portrait: the phone's own camera at the phone's aspect (the runtime picks it
+            # below aspect .78, keeping its horizontal FOV)
+            render("cam_portrait", *PORTRAIT, C.WORK / f"poster-{rig}-portrait.png")
     if mode != "check":
-        cam = bpy.data.objects["cam_desk"]
+        cam = bpy.data.objects["cam_portrait"]
         hf = cam.data.angle
         yf = 2 * math.atan(math.tan(hf / 2) / (PORTRAIT[0] / PORTRAIT[1]))
         (C.WORK / "poster-portrait.json").write_text(json.dumps({
-            "size": list(PORTRAIT), "camera": "cam_desk", "hfovDeg": round(math.degrees(hf), 4),
+            "size": list(PORTRAIT), "camera": "cam_portrait", "hfovDeg": round(math.degrees(hf), 4),
             "yfovDeg": round(math.degrees(yf), 4), "aspect": PORTRAIT[0] / PORTRAIT[1],
-            "rule": "same position/target as cam_desk; keep hfov (50 deg) and widen yfov for aspect < 1.6"}))
-
+            "rule": "cam_portrait below aspect .78; keep its hfov and derive yfov from the aspect"}))
 
 if __name__ == "__main__":
     main()

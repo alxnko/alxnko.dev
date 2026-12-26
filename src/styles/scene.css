@@ -118,33 +118,143 @@
 }
 
 :is([data-mode="scene"], [data-projecting]) .identity {
+  --sig-top: max(env(safe-area-inset-top) + var(--sp-3), 5.33svh);
+  --sig-left: calc(env(safe-area-inset-left) + 4.44vw);
   position: fixed;
   z-index: var(--z-chrome);
-  top: calc(env(safe-area-inset-top) + var(--sp-3));
-  left: var(--gutter);
+  top: var(--sig-top);
+  left: var(--sig-left);
+  width: min(320px, 86vw);
   padding: 0;
   pointer-events: none;
 }
 
-:is([data-mode="scene"], [data-projecting]) .identity a {
-  pointer-events: auto;
+:is([data-mode="scene"], [data-projecting]) .who {
+  margin-block: var(--sp-2) var(--sp-4);
+  color: var(--c-fg);
 }
 
-:is([data-mode="scene"], [data-projecting]) .identity .eyebrow,
-:is([data-mode="scene"], [data-projecting]) .identity .facts dt {
+:is([data-mode="scene"], [data-projecting]) .quick {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+:is([data-mode="scene"], [data-projecting]) .quick button {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-m);
+  background: var(--c-bg-elev);
+  color: var(--c-fg);
+  font-family: var(--font-mono);
+  font-size: var(--fs-3);
+  font-weight: 500;
+  text-shadow: none;
+}
+
+:is([data-mode="scene"], [data-projecting]) .quick button:first-child {
+  background: var(--c-fg);
+  color: var(--c-bg);
+}
+
+:is([data-mode="scene"], [data-projecting]) .quick button:focus-visible {
+  outline: 3px solid var(--c-fg);
+  outline-offset: 3px;
+}
+
+/* a screen is the content once you are at it; "← desk" is the way back */
+:is([data-mode="scene"], [data-projecting]):is([data-view="laptop"], [data-view="monitor"]) .identity {
+  visibility: hidden;
+}
+
+@media (max-aspect-ratio: 78/100) {
+  :is([data-mode="scene"], [data-projecting]) .identity {
+    --sig-top: calc(40px + env(safe-area-inset-top));
+    --sig-left: calc(24px + env(safe-area-inset-left));
+  }
+}
+
+/* the header's contacts: the monitor's own links, lifted off the desk (the dock keeps
+   writing its transform underneath, hence !important) */
+body[data-mode="scene"][data-contacts] #contacts {
+  position: fixed;
+  z-index: var(--z-dock);
+  top: calc(max(env(safe-area-inset-top) + var(--sp-3), 5.33svh) + 224px);
+  bottom: auto;
+  left: calc(env(safe-area-inset-left) + 4.44vw);
+  width: min(360px, 100vw - 2 * var(--sp-5)) !important;
+  height: auto !important;
+  max-height: calc(100svh - 5.33svh - 224px - 72px);
+  overflow: auto;
+  padding: var(--sp-3) var(--sp-4);
+  transform: none !important;
+  visibility: visible !important;
+  pointer-events: auto;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-m);
+  background: var(--c-bg-elev);
+  color: var(--c-fg);
+  font-size: var(--fs-3);
+  line-height: 1.5;
+}
+
+body[data-mode="scene"][data-contacts] #contacts .label {
+  padding-bottom: var(--sp-2);
+  color: var(--c-fg-muted);
+  font-size: var(--fs-1);
+}
+
+body[data-mode="scene"][data-contacts] #contacts a {
+  min-height: 44px;
+  padding: var(--sp-2) 0;
+  grid-template-columns: 4ch minmax(0, 1fr) 12px;
+  color: var(--c-fg);
+  border-color: var(--c-line);
+}
+
+body[data-mode="scene"][data-contacts] #contacts a .c-key {
+  color: var(--c-accent);
+}
+
+@media (max-aspect-ratio: 78/100) {
+  body[data-mode="scene"][data-contacts] #contacts {
+    top: calc(env(safe-area-inset-top) + 264px);
+    left: calc(24px + env(safe-area-inset-left));
+    max-height: calc(100svh - 264px - 72px);
+  }
+}
+
+/* a short landscape phone: beside the header, not under it */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  body[data-mode="scene"][data-contacts] #contacts {
+    top: var(--sp-8);
+    left: calc(4.44vw + 340px);
+    max-height: calc(100svh - 2 * var(--sp-8));
+  }
+}
+
+/* the cat is a button: src/scene/index.ts lays it over the figurine */
+.cat-btn { display: none; }
+
+:is([data-mode="scene"]) .cat-btn:not([hidden]) {
+  display: block;
+  position: fixed;
+  z-index: var(--z-chrome);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-l);
+  background: none;
+  cursor: pointer;
+}
+
+[data-mode="scene"]:is([data-view="laptop"], [data-view="monitor"], [data-noui], [data-typing]) .cat-btn {
   display: none;
 }
 
-:is([data-mode="scene"], [data-projecting]) .mark {
-  font-size: var(--fs-7);
-}
-
-:is([data-mode="scene"], [data-projecting]) .facts {
-  display: block;
-  margin-top: var(--sp-2);
-  padding: 0;
-  border: 0;
-  font-size: var(--fs-2);
+[data-mode="scene"] .cat-btn:focus-visible {
+  outline: 3px solid var(--c-fg);
+  outline-offset: 0;
 }
 
 /* pinned screens: the live DOM terminal and contacts are mapped onto the laptop and monitor
@@ -517,7 +627,7 @@
   filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 4px var(--halo-soft));
 }
 
-/* the mark's blinking underscore and the active-tab rule keep their colour, just lifted */
+/* the active-tab rule keep their colour, just lifted */
 :is([data-mode="scene"], [data-projecting]) .nav button[aria-current="true"] {
   box-shadow: 0 1px 3px var(--halo-soft);
 }
@@ -529,12 +639,6 @@
 :is([data-mode="scene"], [data-projecting]) .contacts,
 :is([data-mode="scene"], [data-projecting]) .mon-info {
   overflow: clip;
-}
-
-/* portrait phones at a screen: the screen is the content; the identity keeps just the mark */
-:is([data-mode="scene"], [data-projecting])[data-view="laptop"] .identity :is(.name, .facts),
-:is([data-mode="scene"], [data-projecting])[data-view="monitor"] .identity :is(.name, .facts) {
-  display: none;
 }
 
 /* phone typing mode: nothing floats over the terminal while the keyboard is up */
@@ -603,8 +707,7 @@
 
 /* ---- top row (scene): one 44px row under the safe area, three aligned zones ----------------
    left: the mark · centre: ← desk · right: day / view / sound. Every control is a flat 44px
-   target in the same type size; the identity details hang under the mark on the same left
-   edge, on the 4/8 spacing grid. */
+   target in the same type size; the header hangs below it, on the 4/8 spacing grid. */
 :is([data-mode="scene"], [data-projecting]) {
   --top-row: 44px;
   --top-y: max(env(safe-area-inset-top), var(--sp-2));
@@ -619,42 +722,6 @@
   background: none;
   border: 0;
 }
-
-:is([data-mode="scene"], [data-projecting]) .identity {
-  top: var(--top-y);
-  left: var(--gutter);
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .mark-h {
-  display: flex;
-  align-items: center;
-  height: var(--top-row);
-  margin: 0;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .mark {
-  font-size: 32px;
-  line-height: 1;
-  transform: none;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .name {
-  margin-top: var(--sp-1);
-  font-size: var(--fs-3);
-  line-height: 20px;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .facts {
-  margin-top: var(--sp-2);
-  display: grid;
-  grid-template-columns: 1fr;
-  justify-items: start;
-  gap: var(--sp-1);
-  font-size: var(--fs-2);
-  line-height: 20px;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .facts dd { padding: 0; }
 
 :is([data-mode="scene"], [data-projecting]) .toggles {
   height: var(--top-row);
@@ -689,16 +756,14 @@
 }
 
 @media (max-width: 719px) {
-  :is([data-mode="scene"], [data-projecting]) .identity .mark { font-size: 26px; }
+  :is([data-mode="scene"], [data-projecting]) .identity .mark-h { font-size: 2.25rem; }
   :is([data-mode="scene"], [data-projecting]) .toggle { padding: 0; min-width: 44px; justify-content: center; }
   :is([data-mode="scene"], [data-projecting]) .toggle-label { display: none; }
 }
 
 /* desktop reads from further away: one step up for the whole chrome (phones keep theirs) */
 @media (min-width: 720px) and (pointer: fine) {
-  :is([data-mode="scene"], [data-projecting]) .identity .mark { font-size: 40px; }
-  :is([data-mode="scene"], [data-projecting]) .identity .name { font-size: var(--fs-5); line-height: 26px; }
-  :is([data-mode="scene"], [data-projecting]) .identity .facts { font-size: var(--fs-4); line-height: 24px; gap: var(--sp-1); }
+  :is([data-mode="scene"], [data-projecting]) .identity .mark-h { font-size: var(--fs-7); }
   :is([data-mode="scene"], [data-projecting]) :is(.toggle, .back:not([hidden]), .nav button) { font-size: 0.9375rem; }
   :is([data-mode="scene"], [data-projecting]) .hint, [data-boot="3d"] body:not([data-scene="ready"]) > #hint { font-size: var(--fs-2); }
 }

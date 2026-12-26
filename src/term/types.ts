@@ -56,6 +56,8 @@ export interface WorldPort {
   setFan(s: FanSpeed): void;
   setSound(l: SoundLevel): void;
   meow(): void;
+  /** True where the cat cannot move (no desk, or reduced motion): it answers with closed eyes. */
+  still?(): boolean;
   /** The one scene secret: the cat stares into the camera. */
   stare(): void;
   sfx(kind: 'key' | 'enter' | 'tick'): void;

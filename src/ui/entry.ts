@@ -79,6 +79,9 @@ class AppWorld implements WorldPort {
     this.sound.setLevel(l);
     document.dispatchEvent(new CustomEvent<SoundLevel>(SOUND_EVENT, { detail: l }));
   }
+  still(): boolean {
+    return !this.scene || reducedMotion();
+  }
   meow(): void {
     this.sound.meow();
     this.scene?.meow();
@@ -96,11 +99,13 @@ const store = new TermStore();
 const fs = createFs();
 const shell = new Shell(store, world, fs);
 let booting: AbortController | null = null;
+let firstVisit = false;
 
 async function boot(first: boolean) {
   // fastfetch's block-art cat and box lines use the symbols subset (R69). It is fetched here,
   // during the boot log, not preloaded in <head> where it competed with the first paint
   void document.fonts?.load('400 16px "JetBrains Mono"', '█─').catch(() => {});
+  firstVisit ||= first;
   if (first) {
     booting = new AbortController();
     const { signal } = booting;
@@ -179,6 +184,8 @@ function enter3d() {
         initial: world.get(),
         reducedMotion: reducedMotion(),
         probe: takeProbe(),
+        skipIntro: firstVisit,
+        catEl: $('cat-btn') ?? undefined,
         mobile: matchMedia('(pointer: coarse)').matches || innerWidth < 720,
         termEl,
         contactsEl,
@@ -186,6 +193,8 @@ function enter3d() {
         onLandmark(l) {
           const from = document.activeElement;
           document.body.dataset.view = l; // scene.css: only the screen you're at is selectable
+          // the header is gone at a screen, and its contacts sheet goes with it
+          if (l === 'laptop' || l === 'monitor') setContacts(false);
           syncMonitorLinks();
           // arrived by keyboard (the contacts' tab stop, or the nav's monitor button): focus
           // goes on to the first contact, which is live now
@@ -248,6 +257,7 @@ let handle3d: SceneHandle | null = null;
 let mounting3d: AbortController | null = null;
 let stopMotor: (() => void) | null = null;
 function leave3d() {
+  setContacts(false);
   mounting3d?.abort();
   mounting3d = null;
   // a <head> probe context the desk never took (the chunk failed to load, or the boot timed
@@ -304,7 +314,7 @@ for (const [id, l] of SCREENS) {
   const el = $(id);
   if (!el) continue;
   el.addEventListener('click', (e) => {
-    if (!world.scene || document.body.dataset.view === l) return;
+    if (!world.scene || document.body.dataset.view === l || (id === 'contacts' && contactsOpen())) return;
     e.preventDefault();
     e.stopPropagation();
     world.fly(l);
@@ -314,6 +324,30 @@ for (const [id, l] of SCREENS) {
 
 // camera nav, back to desk (button or Esc), focus → fly, theme → scene
 $('back')?.addEventListener('click', () => world.fly('desk'));
+// header: the two quick ways in. Contacts discloses the real links where they are, wherever
+// the camera is (scene.css lifts the pinned panel out of the desk).
+const sigContacts = $('sig-contacts');
+const contactsOpen = () => document.body.dataset.contacts !== undefined;
+function setContacts(open: boolean) {
+  if (open === contactsOpen()) return;
+  if (open) document.body.dataset.contacts = '';
+  else delete document.body.dataset.contacts;
+  sigContacts?.setAttribute('aria-expanded', String(open));
+  syncMonitorLinks();
+}
+sigContacts?.addEventListener('click', () => setContacts(!contactsOpen()));
+$('sig-terminal')?.addEventListener('click', () => {
+  setContacts(false);
+  world.fly('laptop');
+  (document.getElementById('term-input') as HTMLInputElement | null)?.focus({ preventScroll: true });
+});
+// the cat button and the `meow` command are one action; a busy shell still gets the cat
+const catBtn = $('cat-btn');
+catBtn?.addEventListener('pointerdown', (e) => e.preventDefault()); // never takes the prompt's focus
+catBtn?.addEventListener('click', () => {
+  if (store.state.busy) world.meow();
+  else void shell.run('meow', { record: false });
+});
 // View mode: the interface fades away and the camera gets wider (bounded) free-look. Leave it
 // with the eye button, Esc, or the phone's Back (an extra history entry catches it).
 const viewBtn = $('t-view') as HTMLButtonElement | null;
@@ -362,6 +396,12 @@ addEventListener('popstate', () => {
 
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && inViewMode()) { e.preventDefault(); setViewMode(false); return; }
+  if (e.key === 'Escape' && !e.defaultPrevented && contactsOpen()) {
+    e.preventDefault();
+    setContacts(false);
+    sigContacts?.focus({ preventScroll: true });
+    return;
+  }
   // the terminal claims Esc first (completions, history search, a running toy)
   if (e.key === 'Escape' && world.scene && !e.defaultPrevented) {
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -403,7 +443,7 @@ visualViewport?.addEventListener('scroll', syncTyping);
 addEventListener('orientationchange', () => { fullH = 0; setTimeout(() => { fullH = viewH(); syncTyping(); }, 400); });
 input?.addEventListener('focus', () => setTimeout(syncTyping, 350));
 input?.addEventListener('blur', syncTyping);
-$('contacts')?.addEventListener('focusin', () => { if (world.scene) world.fly('monitor'); });
+$('contacts')?.addEventListener('focusin', () => { if (world.scene && !contactsOpen()) world.fly('monitor'); });
 document.addEventListener(THEME_EVENT, () => world.scene?.setTheme(currentTheme()));
 
 // sound: a saved "on" resumes at the first gesture (autoplay rules)
@@ -440,7 +480,7 @@ const infoList = document.querySelector<HTMLElement>('#mon-info dl');
  */
 function syncMonitorLinks() {
   const b = document.body.dataset;
-  const off = b.rain !== undefined || (b.mode === 'scene' && b.view !== 'monitor');
+  const off = b.rain !== undefined || (b.mode === 'scene' && b.view !== 'monitor' && !contactsOpen());
   for (const el of [contactList, infoList]) {
     if (!el || el.inert === off) continue;
     el.inert = off;

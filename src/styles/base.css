@@ -33,14 +33,6 @@
   unicode-range: U+0400-045F, U+2190-21FF, U+2200-22FF, U+2500-259F, U+25A0-25FF;
 }
 
-/* VT323, subset to the seven glyphs of the mark `alxnko_` (664 bytes, preloaded). */
-@font-face {
-  font-family: "VT323";
-  src: url("../assets/fonts/vt323-mark.woff2") format("woff2");
-  font-display: block;
-  unicode-range: U+5F, U+61, U+6B-6C, U+6E-6F, U+78;
-}
-
 *,
 *::before,
 *::after {

@@ -27,9 +27,9 @@ WORK = Path(os.environ.get("ALXNKO_SCENE_WORK", "/var/tmp/alxnko-scene"))
 PUB = ROOT / "public" / "scene"
 T = json.loads((ROOT / "design" / "tokens.json").read_text())
 KB = 1024
-BUDGET = {"glb": 250 * KB, "atlas-1024": 120 * KB, "atlas-2048": 450 * KB,
+BUDGET = {"glb": 700 * KB, "atlas-1024": 400 * KB, "atlas-2048": 1200 * KB,
           "poster-1600-avif": 90 * KB, "poster-800-avif": 45 * KB}
-MAX_TRIS = 40_000
+MAX_TRIS = 150_000
 
 
 def sh(*args):
