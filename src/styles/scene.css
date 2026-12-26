@@ -561,17 +561,6 @@ body[data-mode="scene"][data-contacts] #contacts a .c-key {
 .mon-info dt { color: var(--ansi-dim); font-size: 26px; }
 .mon-info dd { margin: 0; }
 
-.mon-info a {
-  color: var(--ansi-amber);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--ansi-amber) 40%, transparent);
-  text-underline-offset: 6px;
-}
-
-.mon-info a:hover {
-  text-decoration-color: currentColor;
-}
-
 :is([data-mode="scene"], [data-projecting])[data-view="monitor"] .mon-info {
   -webkit-user-select: text;
   user-select: text;

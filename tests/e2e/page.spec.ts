@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { CONTACTS } from '../../src/content/site';
 import { guard, lines, run } from './helpers';
 
 test.describe('page (no 3D)', () => {
@@ -6,9 +7,9 @@ test.describe('page (no 3D)', () => {
     const g = await guard(page);
     await page.goto('/?lite');
     await expect(page.locator('h1')).toContainText('alxnko');
-    await expect(page.locator('#identity')).toContainText('tech lead');
+    await expect(page.locator('#identity')).toContainText(/tech lead/i);
     expect((await page.locator('body').innerText()).toLowerCase()).not.toContain('ait solutions');
-    await expect(page.locator('#identity')).toContainText('kyrgyzstan');
+    await expect(page.locator('#identity')).toContainText(/kyrgyzstan/i);
     await expect(page.locator('#contacts a')).toHaveCount(5);
     for (const href of ['https://github.com/alxnko', 'https://t.me/ALXNK0', 'https://linkedin.com/in/alxnko', 'https://instagram.com/alxnko', 'mailto:contact@alxnko.dev'])
       await expect(page.locator(`#contacts a[href="${href}"]`)).toHaveCount(1);
@@ -93,7 +94,8 @@ test('external links open in a new tab, safely; mail opens the mail app', async 
   await page.goto('/?lite');
   await expect(page.locator('#term-lines')).toContainText('alxnko@nitro', { timeout: 5000 });
   const links = await page.$$eval('a[href^="http"]', (as) => as.map((a) => [a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')]));
-  expect(links.length).toBeGreaterThan(4);
+  const hrefs = links.map(([href]) => href);
+  for (const c of CONTACTS.filter((c) => c.href.startsWith('http'))) expect(hrefs).toContain(c.href);
   for (const [href, target, rel] of links) {
     expect(target, href ?? '').toBe('_blank');
     expect(rel ?? '', href ?? '').toContain('noopener');

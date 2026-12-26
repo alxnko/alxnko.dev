@@ -133,6 +133,7 @@ test('early real keyboard input owns the camera and survives scene mounting', as
   let release!: () => void;
   const held = new Promise<void>(r => release = r);
   await page.route('**/scene/manifest.json', async route => { await held; await route.continue(); });
+  await page.addInitScript(() => localStorage.setItem('alxnko:booted', '1'));
   await page.goto('/?3d&test');
   await page.keyboard.type('echo early-owner');
   await page.keyboard.press('Enter');
@@ -149,7 +150,7 @@ test('early real keyboard input owns the camera and survives scene mounting', as
 // The intro is held (a test-owned hook) so its ~850 ms of frame time cannot finish before the
 // input under test arrives; a held intro is still active, so it must be cancelled the same way.
 const holdIntro = async (page: import('@playwright/test').Page) => {
-  await page.addInitScript(() => { (window as any).__holdIntro = true; });
+  await page.addInitScript(() => { (window as any).__holdIntro = true; localStorage.setItem('alxnko:booted', '1'); });
   await page.goto('/?3d&test');
   await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready', { timeout: 20_000 });
   expect(await page.evaluate(() => (window as any).__scene.intro())).toBe('held');
@@ -570,4 +571,17 @@ for (const failure of ['missing', 'unsignaled'] as const) test(`a ${failure} GPU
   await expect(page.locator('#contacts')).toBeVisible();
   await run(page, 'echo gpu-fallback');
   await expect(page.locator('#term-lines')).toContainText('gpu-fallback');
+});
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`first visit opens on the desk, and the cat button meows by keyboard (${reducedMotion})`, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion });
+  await page.goto('/?3d&test');
+  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready', { timeout: 30_000 });
+  expect(await page.evaluate(() => (window as any).__scene.intro())).toBe('done');
+  await promptReady(page);
+  await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); (window as any).__scene.world().fly('desk'); });
+  const cat = page.getByRole('button', { name: 'meow at the cat' });
+  await cat.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#term-lines')).toContainText(reducedMotion === 'reduce' ? /=-\.\.-=\s+meow/ : /=\^\.\.\^=\s+meow/);
 });
