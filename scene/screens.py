@@ -108,7 +108,6 @@ def laptop(path: Path):
         kv("shell", "bash 5.3"),
         kv("role", "tech lead"),
         kv("loc", "Kyrgyzstan"),
-        kv("rank", "#1 committer in KG"),
     ]
     width = max(len(c) for c in cat)
     lines = [prompt("fastfetch --compact")]
@@ -120,11 +119,6 @@ def laptop(path: Path):
     args = ["magick", "-size", f"{W}x{H}", f"xc:{ANSI['bg']}"]
     args += text_cmds(lines, x0, y0, size, lh, cw)
     args += blocks(cat, x0, y0 + lh - size * 0.95, cw, lh, ANSI["green"])
-    # link underline under the rank value (links render underlined, dim)
-    ri = 1 + 9
-    ux = x0 + cw * (width + 3 + 7)
-    uy = y0 + ri * lh + 6
-    args += ["-fill", ANSI["dim"], "-draw", f"rectangle {ux:.0f},{uy} {ux + cw * 18:.0f},{uy + 1}"]
     # block cursor after the last prompt
     last = len(lines) - 1
     cx = x0 + cw * len("[alxnko@nitro ~]$ ")
@@ -188,12 +182,12 @@ def monitor(path: Path):
                  f"polyline {ax - 8:.0f},{ay + 8:.0f} {ax + 8:.0f},{ay - 8:.0f}",
                  "-draw", f"polyline {ax - 4:.0f},{ay - 8:.0f} {ax + 8:.0f},{ay - 8:.0f} {ax + 8:.0f},{ay + 4:.0f}",
                  "-stroke", "none"]
-    # right pane: role / loc / rank
+    # right pane: role / loc
     rx = RIGHT + sc(48)
-    for i, (key, val) in enumerate((("role", "tech lead"), ("loc", "Kyrgyzstan"), ("rank", "#1 committer in KG"))):
+    for i, (key, val) in enumerate((("role", "tech lead"), ("loc", "Kyrgyzstan"))):
         y = TOP + sc(120) + i * sc(96)
         args += text_cmds([[(key, ANSI["dim"], False)]], rx, y + sc(9), sc(24), 0, sc(24) * 0.6)
-        args += text_cmds([[(val, ANSI["amber"] if key == "rank" else ANSI["fg"], False)]], rx, y + sc(36) + sc(10),
+        args += text_cmds([[(val, ANSI["fg"], False)]], rx, y + sc(36) + sc(10),
                           sc(28), 0, sc(28) * 0.6)
     args += [str(path)]
     subprocess.run(args, check=True)
