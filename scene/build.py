@@ -2142,15 +2142,7 @@ def build_room(m):
     grid_plane("floor", (W0, -1.0, -0.75, 0.75, 1.55, W1), (Y0, -1.35, -0.55, Y1), lambda u, v: (u, v, 0.0),
                m["floor"], du=(0.07, 0.30, 0.45, 0.30, 0.07), dv=(0.07, 0.30, 0.45))
     grid_plane("wall_back", (W0, -0.95, -0.75, 0.75, 1.35, W1), (0.0, 1.1, 1.9, Hh), lambda u, v: (u, Y1, v),
-               m["wall"], du=(0.17, 0.48, 0.62, 0.32, 0.08), dv=(0.42, 0.6, 0.08))
-    # Picture window. The distant landscape is painted into the wall atlas in bake.py.
-    left, right, sill, lintel = D.PANORAMA
-    for x in (left, right):
-        S(C.box("jamb", (.042,.046,lintel-sill), (x,Y1-.023,(sill+lintel)/2),
-                bevel=.003, segs=1, mat_=m["steel"]), .38)
-    for z in (sill, lintel):
-        S(C.box("rail_window", (right-left+.042,.056,.04), ((left+right)/2,Y1-.028,z),
-                bevel=.003, segs=1, mat_=m["steel"]), .38)
+               m["wall"], du=(0.08, 0.32, 0.42, 0.32, 0.08), dv=(0.42, 0.32, 0.08))
     Wn = D.WINDOW
     wy0, wy1 = Wn["y"] - Wn["w"] / 2, Wn["y"] + Wn["w"] / 2
     wz0, wz1 = Wn["sill"], Wn["sill"] + Wn["h"]

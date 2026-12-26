@@ -77,7 +77,6 @@ SLIDES = dict(size=(0.110, 0.280), pair=((0.200, -0.070, 9.0), (0.402, -0.030, -
 SERVER = dict(x=0.84, y=0.17, size=(0.45, 0.30, 0.18))
 
 # --- room -------------------------------------------------------------------------
-PANORAMA = (-1.32, .58, .64, 1.98)  # back picture window, x and z bounds
 WALL_Y = 0.35                 # back wall plane
 LEFT_X = -1.40                # left wall plane
 FLOOR = (4.0, 4.0)

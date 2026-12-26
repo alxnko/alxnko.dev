@@ -16,6 +16,8 @@ export interface Manifest {
   sunShift?: [number, number, number];
   /** The cat's resting gaze as posed in Blender (rig space = the cat body's frame), if baked. */
   headForward?: [number, number, number];
+  /** cam_portrait as authored; the glTF node alone carries no look-at distance. */
+  portrait?: { target: [number, number, number]; yfovDeg: number; aspect: number };
 }
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && /^[\w.-]+$/.test(v);
@@ -35,6 +37,7 @@ export function parseManifest(raw: unknown): Manifest {
   const sun = m.nodes?.shadow_floor?.runtime?.sunShiftPerMetre;
   const gaze = m.nodes?.cat_body?.headForward;
   const axis = Array.isArray(m.fanAxis) && m.fanAxis.length === 3 && m.fanAxis.every(isNum) ? m.fanAxis : [0, 0, 1];
+  const p = m.cameras?.cam_portrait;
   return {
     version: String(m.version ?? ''),
     deskBase: m.deskBase,
@@ -44,5 +47,7 @@ export function parseManifest(raw: unknown): Manifest {
     fanAxis: axis as [number, number, number],
     ...(isVec3(sun) ? { sunShift: sun } : {}),
     ...(isVec3(gaze) && Math.hypot(...gaze) > 0.5 ? { headForward: gaze } : {}),
+    ...(isVec3(p?.target) && isNum(p.yfovDeg) && isNum(p.aspect) && p.aspect > 0
+      ? { portrait: { target: p.target, yfovDeg: p.yfovDeg, aspect: p.aspect } } : {}),
   };
 }

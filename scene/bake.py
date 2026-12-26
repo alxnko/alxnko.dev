@@ -728,43 +728,12 @@ def fade_at(p, rig):
     return t * t * (3 - 2 * t)
 
 
-def paint_window(out, pos, cov, rig):
-    """Paint the distant, imaginary ridge in display space on the back wall only."""
-    left, right, bottom, top = D.PANORAMA
-    x, y, z = pos.transpose(2, 0, 1)
-    mask = ((cov > .5) & (np.abs(y-D.WALL_Y) < .002) &
-            (x > left) & (x < right) & (z > bottom) & (z < top))
-    x, z = x[mask], z[mask]
-    # Break up the skyline with short spurs between the three main peaks.
-    knots = [(-1.32,1.03),(-1.16,1.10),(-1.08,1.085),(-.98,1.13),(-.94,1.11),
-             (-.82,1.165),(-.78,1.16),(-.68,1.235),(-.64,1.21),(-.59,1.245),
-             (-.48,1.35),(-.455,1.31),(-.42,1.30),(-.34,1.22),(-.28,1.255),
-             (-.225,1.235),(-.13,1.33),(-.105,1.318),(-.065,1.357),(.04,1.24),
-             (.08,1.255),(.15,1.192),(.24,1.285),(.27,1.265),(.31,1.29),
-             (.39,1.215),(.46,1.24),(.58,1.14)]
-    ridge = np.interp(x, *zip(*knots))
-    def color(day, night):
-        return np.array(C.hex_srgb(day if rig == "day" else night))
-    horizon = color("#f9deba","#a88483")
-    zenith = color("#96c2d7","#132440")
-    t = np.clip((z-1.04)/.64,0,1)[:,None]
-    sky = horizon + (zenith-horizon)*(1-(1-t)**2)
-    sky[z<ridge] = color("#879dac","#404f70")
-    snow = (z<ridge) & (z>1.245+.018*np.sin(80*x)) & (z>ridge-.032-.022*np.sin(135*x))
-    sky[snow] = color("#e1e8e8","#8692ad")
-    near = np.interp(x,[-1.32,-1.04,-.91,-.79,-.69,-.46,-.23,-.06,.08,.19,.35,.58],
-                      [.97,1.035,.99,1.07,1.065,1.15,1.06,1.095,1.145,1.11,1.19,1.05])
-    sky[z<near] = color("#607f88","#253852")
-    out[mask] = sky
-
-
 def compose(rig, light, color, pos, cov, room, decal=None):
     lin = color * light * EXPOSURE[rig]
     disp = srgb(neutral_tonemap(lin))
     bg = np.array(C.hex_srgb(BG[rig]), dtype=np.float32)
     m = fade_mask(pos, room, rig)[..., None]
     out = disp * (1 - m) + bg * m
-    paint_window(out, pos, cov, rig)
     if decal is not None:
         sel, val = decal
         out[sel] = val[sel][:, None]

@@ -2,7 +2,7 @@
 
 ## Framing
 
-The low thumbnail held both screens but put the laptop through the ears. The high diagonal freed the cat but cut the far end of the ultrawide. The intermediate view uses the fan, the two cups and the leading edge of the keyboard as a foreground arc. The window is a picture plane so a free-look move won't reveal a literal location. The upper left is reserved for identity. The phone steps further around the fan, keeping the cat against the ridge and a working laptop prompt at right.
+The low thumbnail held both screens but put the laptop through the ears. The high diagonal freed the cat but cut the far end of the ultrawide. The intermediate view uses the fan, the two cups and the leading edge of the keyboard as a foreground arc. The upper left is reserved for identity. The phone steps further around the fan, keeping the cat against the wall and a working laptop prompt at right.
 
 Use these glTF Y-up coordinates in metres relative to desk_rig. Add the current desk height to both Y values. Select the camera before first paint. Keep the landscape wide view available separately.
 
@@ -64,7 +64,7 @@ The ear is a separate closed shell within cat_head. For an independent flick, id
 
 ## Lighting and materials
 
-The night key is a 3250 K soft point at Blender (−.24,−.54,1.42). The cool rectangular transom at (−.18,.292,1.51) grazes the top edges. The existing side opening supplies blue fill. Day uses a five-degree sun and a broad front-right bounce. The distant peaks are original, painted into the back wall atlas in display space. The side window and its UVs remain intact. Keep the monitor wall glow subdued where it overlaps the view.
+The night key is a 3250 K soft point at Blender (−.24,−.54,1.42). The cool rectangular transom at (−.18,.292,1.51) grazes the top edges. The existing side opening supplies blue fill. Day uses a five-degree sun and a broad front-right bounce. The back wall is plain (owner, 2026-12-27: the invented mountain window was removed; the only window is the real one on the left wall).
 
 Warm ash laminate #c8a988, steel-grey stand #969b9e, ink pad #20252f and grey keys #292d36 separate the working planes. The off-palette cat uses #37b77d with #91ebbc edge. Coordinated RGB still uses the existing green tint #14995a. Headphone plastic is #9a968f with softer #77716a pads. The driver insert is matte, without an individual weave texture.
 
