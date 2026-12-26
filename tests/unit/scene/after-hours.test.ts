@@ -6,9 +6,9 @@ import { parseManifest } from '../../../src/scene/manifest';
 import manifest from '../../../public/scene/manifest.json';
 
 describe('desk camera', () => {
-  it('uses the phone camera below aspect .78 only, and only when the model has one', () => {
+  it('uses the phone camera below aspect .8 only, and only when the model has one', () => {
     expect(deskCamera(390 / 844, 'desk', 'portrait')).toBe('portrait');
-    expect(deskCamera(0.78, 'desk', 'portrait')).toBe('desk');
+    expect(deskCamera(0.8, 'desk', 'portrait')).toBe('desk');
     expect(deskCamera(1.6, 'desk', 'portrait')).toBe('desk');
     expect(deskCamera(390 / 844, 'desk', null)).toBe('desk');
   });

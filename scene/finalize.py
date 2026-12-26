@@ -74,30 +74,26 @@ def avif(src: Path, dst: Path, q: int, limit: int | None, step=4) -> int:
         q -= step
 
 
-def text_w(font: Path, size: int, text: str) -> int:
-    out = subprocess.run(["magick", "-font", str(font), "-pointsize", str(size), f"label:{text}",
-                          "-format", "%w", "info:"], check=True, capture_output=True, text=True)
-    return int(out.stdout.strip())
+def sans_bold(fallback: Path) -> str:
+    """The system sans the site's header uses; the bundled mono where fontconfig is missing."""
+    try:
+        out = subprocess.run(["fc-match", "-f", "%{file}", "sans-serif:semibold"], check=True, capture_output=True, text=True)
+        return out.stdout.strip() or str(fallback)
+    except (OSError, subprocess.CalledProcessError):
+        return str(fallback)
 
 
-def og(poster_night: Path, dst: Path):
-    fonts = WORK / "fonts"
-    bg, line = T["semantic"]["dark"]["bg"], T["semantic"]["dark"]["line"]
-    fg, muted = T["semantic"]["dark"]["fg"], T["semantic"]["dark"]["fgMuted"]
-    green = T["primitive"]["green"]
-    tmp = WORK / "og-render.png"
-    # 780x630 window of the night poster: from the fan + cat on the left edge across the desk
-    sh("magick", poster_night, "-crop", "1238x1000+40+0", "+repage", "-resize", "780x630!", tmp)
-    sh("magick", "-size", "1200x630", f"xc:{bg}", tmp, "-geometry", "+420+0", "-composite",
-       "-fill", line, "-draw", "rectangle 420,0 420,630",
-       "-font", fonts / "VT323-Regular.ttf", "-pointsize", "112", "-fill", fg, "-annotate", "+56+318", "alxnko",
-       "-fill", green, "-annotate", f"+{56 + text_w(fonts / 'VT323-Regular.ttf', 112, 'alxnko')}+318", "_",
-       "-font", fonts / "JetBrainsMono-Regular.ttf", "-pointsize", "26", "-fill", muted,
-       "-annotate", "+60+372", "tech lead · kyrgyzstan",
-       "-font", fonts / "JetBrainsMono-Regular.ttf", "-pointsize", "18", "-fill", T["semantic"]["dark"]["fgSubtle"],
-       "-annotate", "+60+566", "alxnko.dev",
-       "-strip", "-define", "png:compression-level=9", dst)
-    tmp.unlink()
+def og(poster_day: Path, dst: Path):
+    """The social card (docs/design/neko-desk/SITE.md): the day desk around the fan, laptop and
+    cups, with the mark and the domain at (56,48). No other words."""
+    light = T["semantic"]["light"]
+    # 880x462 of the 1600x1000 poster -> 1200x630, so the cat's face stays over 120px wide
+    sh("magick", poster_day, "-crop", "880x462+60+300", "+repage", "-resize", "1200x630!",
+       "(", "-background", "none", "-density", "96", ROOT / "public" / "favicon.svg", "-resize", "42x42", ")",
+       "-geometry", "+56+48", "-composite",
+       "-font", sans_bold(WORK / "fonts" / "JetBrainsMono-Bold.ttf"), "-pointsize", "42", "-kerning", "-1.6",
+       "-fill", light["fg"], "-gravity", "NorthWest", "-annotate", "+112+46", "alxnko.dev",
+       "-depth", "8", "-strip", "-define", "png:compression-level=9", dst)
 
 
 def parse_args() -> Path | None:
@@ -169,7 +165,7 @@ def main():
             quality[f"poster-{rig}-{key}-webp"] = webp(img, w, None, 84, None)
             files["poster"][rig][key]["webp"] = publish(w, f"poster-{rig}-{key}", "webp", sizes, pub)
 
-    og(WORK / "poster-night.png", og_path)
+    og(WORK / "poster-day.png", og_path)
     sizes["../og.png"] = og_path.stat().st_size
 
     # stale hashed files

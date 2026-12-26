@@ -7,8 +7,8 @@ describe('design tokens', () => {
   const css = gen(tokens);
 
   it('emits both themes and a system-light fallback', () => {
-    expect(css).toMatch(/:root \{[\s\S]*--c-bg: #0a0a0b;/);
-    expect(css).toMatch(/:root\[data-theme="light"\] \{[\s\S]*--c-bg: #e9e8e4;/);
+    expect(css).toMatch(/:root \{[\s\S]*--c-bg: #141d29;/);
+    expect(css).toMatch(/:root\[data-theme="light"\] \{[\s\S]*--c-bg: #f4f1e9;/);
     expect(css).toContain('@media (prefers-color-scheme: light)');
     expect(css).toContain(':root:not([data-theme="dark"])');
   });

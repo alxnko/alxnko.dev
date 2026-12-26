@@ -53,9 +53,9 @@ body {
   min-height: 100dvh;
   background: var(--c-bg);
   color: var(--c-fg);
-  font-family: var(--font-mono);
-  font-size: var(--fs-3);
-  line-height: 1.6;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
   font-variant-ligatures: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -106,8 +106,8 @@ img, svg, picture {
 
 /* One focus language everywhere: 2px accent, offset, always on :focus-visible. */
 :focus-visible {
-  outline: 2px solid var(--c-focus);
-  outline-offset: 2px;
+  outline: 3px solid var(--c-ring);
+  outline-offset: 4px;
   border-radius: var(--r-s);
 }
 

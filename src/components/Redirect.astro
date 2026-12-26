@@ -13,7 +13,7 @@ const { target, title } = Astro.props;
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{title} · alxnko</title>
+  <title>{title} · Neko’s Desk</title>
   <meta name="robots" content="noindex" />
   <meta http-equiv="refresh" content={`0; url=${target}`} />
   <!-- Icons only: this page redirects immediately, so no manifest/touch-icon fetch. -->
@@ -28,7 +28,9 @@ const { target, title } = Astro.props;
       padding: var(--sp-4);
       background: var(--c-bg);
       color: var(--c-fg-muted);
-      font: var(--fs-3) / 1.6 ui-monospace, monospace;
+      font: 16px / 24px var(--font-sans);
+      text-align: center;
+      justify-items: center;
     }
     a {
       color: var(--c-fg);
@@ -39,6 +41,7 @@ const { target, title } = Astro.props;
 </head>
 <body>
   {/* the markers below keep Cloudflare from obfuscating the address (no email-decode script, R79) */}
+  <svg width="64" height="64" viewBox="0 0 32 32" aria-hidden="true"><path fill="#46b48e" d="M3 16 4 6Q4 2 7 4L13 8Q16 7 19 8L25 4Q28 2 28 6L29 16C32 31 0 31 3 16Z"/><path fill="none" stroke="#142d29" stroke-width="1.8" stroke-linecap="round" d="M8 16q2 2 4 0m8 0q2 2 4 0m-11 4q1 2 3 0q2 2 3 0"/></svg>
   <!--email_off--><p>redirecting: {title}<br /><a href={target}>{target}</a></p><!--/email_off-->
   <script define:vars={{ target }}>
     window.location.replace(target);

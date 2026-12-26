@@ -16,6 +16,7 @@ import * as prefs from '../lib/prefs';
 import { parseRgb } from '../lib/rgb';
 import { loadRgb, saveRgb } from './accent';
 import { SOUND_EVENT, soundLevel, start } from './app';
+import { bindSettings } from './settings';
 import { currentTheme, setTheme, THEME_EVENT } from './theme';
 import { FrameView } from './terminal-dom';
 import { prefetchText } from '../term/lazy';
@@ -99,13 +100,11 @@ const store = new TermStore();
 const fs = createFs();
 const shell = new Shell(store, world, fs);
 let booting: AbortController | null = null;
-let firstVisit = false;
 
 async function boot(first: boolean) {
   // fastfetch's block-art cat and box lines use the symbols subset (R69). It is fetched here,
   // during the boot log, not preloaded in <head> where it competed with the first paint
   void document.fonts?.load('400 16px "JetBrains Mono"', '█─').catch(() => {});
-  firstVisit ||= first;
   if (first) {
     booting = new AbortController();
     const { signal } = booting;
@@ -165,26 +164,25 @@ function enter3d() {
   if (!stage || !termEl || !contactsEl) return;
   if (mounting3d || handle3d) return;
   if (root.dataset.boot !== '3d') {
-    const activate = (window as typeof window & { __consoleIntro?: () => boolean }).__consoleIntro;
-    if (!activate) return;
     root.dataset.boot = '3d';
-    // The bootstrap owns viewport validation; an invalid retry stays on the lite page.
-    if (!activate()) return;
     (window as typeof window & { __sceneDeadline?: () => void }).__sceneDeadline?.();
   }
-  if (btn) { btn.disabled = true; btn.textContent = 'loading 3d'; }
+  loadError(false);
+  // quick loads stay silent: the still poster is already the desk
+  slow = window.setTimeout(() => { const el = $('load'); if (el) el.textContent = 'Loading desk…'; }, 800);
+  if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
   const controller = mounting3d = new AbortController();
   document.body.dataset.scene = 'loading';
   const mounting = import('../scene/index').then((m) => {
       return m.mount({
         stage,
         signal: controller.signal,
-        onFailure: leave3d,
+        onFailure: fail3d,
         store,
         initial: world.get(),
         reducedMotion: reducedMotion(),
         probe: takeProbe(),
-        skipIntro: firstVisit,
+        skipIntro: true, // the first frame is the still desk (SITE.md)
         catEl: $('cat-btn') ?? undefined,
         mobile: matchMedia('(pointer: coarse)').matches || innerWidth < 720,
         termEl,
@@ -194,13 +192,16 @@ function enter3d() {
           const from = document.activeElement;
           document.body.dataset.view = l; // scene.css: only the screen you're at is selectable
           // the header is gone at a screen, and its contacts sheet goes with it
-          if (l === 'laptop' || l === 'monitor') setContacts(false);
+          // (on a phone the monitor's links ARE the sheet, so arriving there keeps it)
+          if ((l === 'laptop' || l === 'monitor') && innerWidth >= 640) setContacts(false);
           syncMonitorLinks();
           // arrived by keyboard (the contacts' tab stop, or the nav's monitor button): focus
           // goes on to the first contact, which is live now
           if (l === 'monitor' && (from === $('contacts') || (from as HTMLElement | null)?.dataset?.landmark === 'monitor')) {
             document.querySelector<HTMLElement>('#contacts a')?.focus({ preventScroll: true });
           }
+          const wide = document.querySelector('#nav [data-landmark="wide"] .cam-label');
+          if (wide) wide.textContent = l === 'wide' ? 'Desk view' : 'Wide view';
           for (const b of document.querySelectorAll<HTMLButtonElement>('#nav [data-landmark]')) {
             if (b.dataset.landmark === l) b.setAttribute('aria-current', 'true');
             else b.removeAttribute('aria-current');
@@ -228,6 +229,8 @@ function enter3d() {
         onAway(away) {
           const b = $('back');
           if (b) b.hidden = !away;
+          const reset = document.querySelector<HTMLButtonElement>('#nav [data-reset]');
+          reset?.toggleAttribute('data-rest', !away);
           syncAwayHistory(away);
         },
       });
@@ -241,6 +244,7 @@ function enter3d() {
       await handle.prepare(() => world.get());
       if (controller.signal.aborted) { handle.destroy(); return; }
       document.body.dataset.scene = 'ready';
+      settled();
       if (world.cameraRequest) handle.world.fly(world.cameraRequest);
       else handle.beginIntro();
       syncMonitorLinks();
@@ -249,14 +253,33 @@ function enter3d() {
     })
     .catch((e) => {
       console.warn('3d unavailable:', e);
-      if (mounting3d === controller) leave3d();
+      if (mounting3d === controller) fail3d();
     });
 }
 
 let handle3d: SceneHandle | null = null;
 let mounting3d: AbortController | null = null;
 let stopMotor: (() => void) | null = null;
+let slow = 0;
+/** The loading notice goes, however the load ended. */
+function settled() {
+  clearTimeout(slow);
+  const el = $('load');
+  if (el) el.textContent = '';
+}
+function loadError(show: boolean) {
+  const el = $('load-error');
+  if (el) el.hidden = !show;
+}
+/** 3D was wanted and did not come: the Lite page, saying so. */
+function fail3d() {
+  leave3d();
+  loadError(true);
+}
+$('load-retry')?.addEventListener('click', enter3d);
+$('load-lite')?.addEventListener('click', () => { loadError(false); document.getElementById('settings-btn')?.focus(); });
 function leave3d() {
+  settled();
   setContacts(false);
   mounting3d?.abort();
   mounting3d = null;
@@ -272,10 +295,10 @@ function leave3d() {
   delete document.documentElement.dataset.boot; // reveal the page (no loader, no 3D)
   warmText();
   const btn = $('enter3d') as HTMLButtonElement | null;
-  if (btn && hasWebGL2()) { btn.hidden = false; btn.disabled = false; btn.textContent = 'enter 3d'; }
+  if (btn && hasWebGL2()) { btn.hidden = false; btn.disabled = false; btn.textContent = 'Enable 3D'; }
 }
 
-addEventListener('scene:failed', leave3d);
+addEventListener('scene:failed', fail3d);
 addEventListener('pagehide', leave3d);
 
 // The <head> check already decided this visit boots into 3D: start now, not after idle.
@@ -294,7 +317,7 @@ function afterIdle() {
   const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
   const gate = bootState === 'failed' ? 'offer' : decide3D({
     url: location.href,
-    webgl2: '__consoleIntro' in window && hasWebGL2(),
+    webgl2: !!$('stage') && hasWebGL2(),
     saveData: nav.connection?.saveData,
     effectiveType: nav.connection?.effectiveType,
     cores: nav.hardwareConcurrency || undefined,
@@ -326,21 +349,15 @@ for (const [id, l] of SCREENS) {
 $('back')?.addEventListener('click', () => world.fly('desk'));
 // header: the two quick ways in. Contacts discloses the real links where they are, wherever
 // the camera is (scene.css lifts the pinned panel out of the desk).
-const sigContacts = $('sig-contacts');
 const contactsOpen = () => document.body.dataset.contacts !== undefined;
 function setContacts(open: boolean) {
   if (open === contactsOpen()) return;
   if (open) document.body.dataset.contacts = '';
   else delete document.body.dataset.contacts;
-  sigContacts?.setAttribute('aria-expanded', String(open));
+  $('sig-contacts')?.setAttribute('aria-expanded', String(open));
   syncMonitorLinks();
 }
-sigContacts?.addEventListener('click', () => setContacts(!contactsOpen()));
-$('sig-terminal')?.addEventListener('click', () => {
-  setContacts(false);
-  world.fly('laptop');
-  (document.getElementById('term-input') as HTMLInputElement | null)?.focus({ preventScroll: true });
-});
+$('contacts-back')?.addEventListener('click', () => { setContacts(false); world.fly('desk'); $('sig-contacts')?.focus({ preventScroll: true }); });
 // the cat button and the `meow` command are one action; a busy shell still gets the cat
 const catBtn = $('cat-btn');
 catBtn?.addEventListener('pointerdown', (e) => e.preventDefault()); // never takes the prompt's focus
@@ -371,7 +388,7 @@ function setViewMode(on: boolean, fromHistory = false) {
   }
   world.scene?.setFreeLook(on);
 }
-viewBtn?.addEventListener('click', () => setViewMode(true));
+viewBtn?.addEventListener('click', () => { ($('settings') as HTMLDialogElement | null)?.close(); setViewMode(true); });
 exitBtn?.addEventListener('click', () => setViewMode(false));
 // Back (phone gesture/button, browser Back) peels one layer: view mode → interface, then
 // "away from the desk" → the desk, then it leaves the page as usual. Each layer is one history
@@ -399,7 +416,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !e.defaultPrevented && contactsOpen()) {
     e.preventDefault();
     setContacts(false);
-    sigContacts?.focus({ preventScroll: true });
+    $('sig-contacts')?.focus({ preventScroll: true });
     return;
   }
   // the terminal claims Esc first (completions, history search, a running toy)
@@ -408,8 +425,39 @@ addEventListener('keydown', (e) => {
     world.fly('desk');
   }
 });
+/** A labelled key: the camera in 3D, the same thing on the flat page without it. */
+function go(l: Landmark) {
+  const termInput = $('term-input') as HTMLInputElement | null;
+  if (l === 'laptop') {
+    setContacts(false);
+    world.fly(l);
+    termInput?.focus({ preventScroll: true });
+    if (!world.scene) $('term')?.scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (l === 'monitor' && !world.scene) {
+    $('contacts')?.scrollIntoView({ block: 'start' });
+    document.querySelector<HTMLElement>('#contacts a')?.focus({ preventScroll: true });
+    return;
+  }
+  // a phone's monitor is too small to read: the same links open as a sheet
+  if (l === 'monitor' && innerWidth < 640) setContacts(true);
+  else setContacts(false);
+  world.fly(l === 'wide' && document.body.dataset.view === 'wide' ? 'desk' : l);
+}
 for (const b of document.querySelectorAll<HTMLButtonElement>('#nav [data-landmark]'))
-  b.addEventListener('click', () => world.fly(b.dataset.landmark as Landmark));
+  b.addEventListener('click', () => go(b.dataset.landmark as Landmark));
+const settings = $('settings') as HTMLDialogElement | null;
+for (const b of document.querySelectorAll<HTMLButtonElement>('#settings [data-camera]'))
+  b.addEventListener('click', () => { settings?.close(); go(b.dataset.camera as Landmark); });
+bindSettings({
+  dialog: settings,
+  rgb: () => world.get().rgb,
+  setRgb: (v) => world.setRgb(v),
+  in3d: () => !!(handle3d || mounting3d),
+  canRun3d: hasWebGL2,
+  setScene: (on) => { if (on) enter3d(); else { leave3d(); loadError(false); } },
+});
 $('term')?.addEventListener('focusin', () => { if (world.scene || mounting3d) world.fly('laptop'); });
 // Phones: "typing mode" follows the on-screen keyboard itself, not just focus (Android keeps
 // focus when the keyboard is dismissed with back/arrow). The keyboard shrinks the viewport
@@ -425,6 +473,10 @@ let fullH = viewH();
 let keyboardWasUp = false;
 const syncTyping = () => {
   const h = viewH();
+  // the flat terminal (narrow screens) fills what the software keyboard leaves
+  const root = document.documentElement.style;
+  root.setProperty('--vvh', `${h}px`);
+  root.setProperty('--vvt', `${visualViewport?.offsetTop ?? 0}px`);
   const kbUp = h < fullH * 0.8;
   if (!kbUp) fullH = Math.max(fullH, h);
   // phones: the keyboard going down ends typing (desktop windows resize for other reasons)
