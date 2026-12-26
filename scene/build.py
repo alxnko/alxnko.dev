@@ -499,7 +499,7 @@ def build_laptop_stand(m):
         ang = math.degrees(math.atan2(d.y, d.x))
         c = (a + b) / 2
         bar = shell(name,(ln,h,w),(x,c.x,c.y),mat_ or m["lstand"],
-                    min(h*.45,ln*.35),min(.0007,w*.24,h*.22),2)
+                    min(h*.45,ln*.35),min(.0007,w*.24,h*.22),1)
         bar.matrix_world = bar.matrix_world @ C.euler((ang,0,0)) @ C.euler((90,0,90))
         return bar
 
@@ -606,7 +606,7 @@ def bm_chiclet(bm, w, d, h, off, r=0.0011, sides=False):
     """Low scissor switches with a rolled shoulder above the luminous gasket."""
     ox,oy,oz = off
     rows = [[bm.verts.new((ox+x,oy+y,oz+z)) for x,y in rounded_rect(w-k,d-k,r,2)]
-            for z,k in [(0,0),(h*.78,.0002),(h,.00095)]]
+            for z,k in [(h*.65,.0001),(h,.00095)]]
     for a,b in zip(rows,rows[1:]):
         for i in range(len(a)):
             bm.faces.new((a[i-1],a[i],b[i],b[i-1]))
@@ -1676,7 +1676,7 @@ def build_headphones(m):
     pose = M_at((h["x"], h["y"], D.DESK_H), h["yaw"])
     total = 0
 
-    def surface(name, rings, finish, xf=Vector, loop=False, weight=5.4):
+    def surface(name, rings, finish, xf=Vector, loop=False, weight=5.4, trim=()):
         nonlocal total
         bm = bmesh.new()
         rows = _cat_add_loft(bm, rings, lambda p: pose @ (xf(p)*.001))
@@ -1688,7 +1688,13 @@ def build_headphones(m):
                 bm.faces.new(row)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         total += sum(len(f.verts)-2 for f in bm.faces)
-        ob = Rg(obj_from_bm(name, bm, m[finish]), weight)
+        materials = [m[finish]]
+        if trim:
+            materials.append(m["hp_soft"] if finish=="hp" else m["hp"])
+            for i,f in enumerate(bm.faces):
+                if i//len(rings[0]) in trim:
+                    f.material_index = 1
+        ob = Rg(obj_from_bm(name, bm, materials), weight)
         ob["smooth_angle"] = 58
         if name in {"shell","cushion","spring","head_pad","fork"}:
             ribbon_uv(ob,0,len(rings),len(rings[0]),weight,3*len(rings[0])//4)
@@ -1699,15 +1705,14 @@ def build_headphones(m):
         c = math.cos(a)
         return (math.sin(a)*(72+u+.8*c*c), 22+c*(73+u), 15+6*c*c+v*(1-.065*c*c))
 
-    sweep = sorted({s*t for s in (-1,1) for t in [*range(0,75,3),*range(75,91,2),90]})
+    sweep = sorted({s*t for s in (-1,1) for t in [*range(0,76,2),*range(76,91)]})
     surface("spring", [[bow(t,u,v) for u,v in rounded_rect(7,30,2.3,4)]
                        for t in sweep], "hp")
     surface("mould_line", [[bow(t,u,v) for u,v in ((3.36,-.45),(3.65,-.4),(3.65,.4),(3.36,.45))]
                            for t in sweep], "hp_soft", weight=2)
     pad = []
-    for i in range(-20,21):
-        t = i*2.15
-        k = math.sqrt(1-max(0,(abs(i)-16)/4.08)**2)
+    for t in sorted({s*a for s in (-1,1) for a in [*range(0,35,2),36,38,40,41,42,42.6,43]}):
+        k = math.sqrt(1-max(0,(abs(t)-34.4)/8.77)**2)
         pad.append([bow(t, -2.7-5.3*k+6*k*u, (10+3.4*k)*v)
                     for u,v in (_superellipse(math.tau*j/24, 2.65) for j in range(24))])
     surface("head_pad", pad, "hp_soft")
@@ -1719,14 +1724,22 @@ def build_headphones(m):
         def cup(p):
             x,y,z = tilt @ Vector(p)
             return Vector((side*(39+x), -49+y, z))
-        def turn(profile, n=72):
-            return [[(x, ry*math.cos(j*math.tau/n), rz*math.sin(j*math.tau/n))
-                     for j in range(n)] for x,ry,rz in profile]
+        def turn(profile, n=None):
+            # Equal angular steps on circular parts. Cluster around the long-axis
+            # ends of the oval, where the local radius of curvature is smallest.
+            angles = [math.tau*j/(n or 88) for j in range(n or 88)]
+            if n is None:
+                angles = [a-.055*math.sin(2*a) for a in angles]
+            return [[(x,ry*math.cos(a),rz*math.sin(a)) for a in angles] for x,ry,rz in profile]
+
+        # Machine the joint and flush cap directly into the shell. Independent
+        # capped trim solids used to cross the shell and occlude its lightmap.
         casing = turn([(-3,43,33),(-2.7,44.8,34.8),(-1.6,46,36),(.2,46.5,36.5),
-                       (4,46.5,36.5),(9,46,36),(14,44.8,35.4),(18,43,34.4),
-                       (21,41,33.2),(24,38,31.6),(26,35,30),(27.4,32,28.7),
-                       (28.3,29,27.8),(28.5,27.5,27.5),(28.5,25,25)])
-        foam = turn([(-2.8,42,32),(-3.6,44.2,34.2),(-5.4,45.8,35.8),
+                       (1.4,46.5,36.5),(4,46.5,36.5),(9,46,36),(14,44.8,35.4),
+                       (18,43,34.4),(21,41,33.2),(24,38,31.6),(26,35,30),(27.4,32,28.7),
+                       (28.3,29,27.8),(28.5,27.6,27.4),(28.6,26.8,26.8),
+                       (29.4,26.5,26.5),(29.9,26,26),(30,24,24)])
+        foam = turn([(-3,42,32),(-3.6,44.2,34.2),(-5.4,45.8,35.8),(-6.6,46.55,36.55),
                      (-8,47,37),(-12,47.6,37.6),(-17,47.5,37.5),(-21,46.9,36.9),
                      (-24.6,45.6,35.6),(-27.5,43.5,33.5),(-29.3,41,31),
                      (-30,38,28),(-29.8,35,25),(-28.8,32,22),(-27,29.7,19.7),
@@ -1743,15 +1756,9 @@ def build_headphones(m):
             if v.z < 3:
                 v.z = max(0,v.z+1)**2/5.3333
             return v
-        surface("shell", casing, "hp", mounted)
-        surface("cushion", foam, "hp_soft", compressed, True)
-        surface("welt",turn([(-5.2,45.85,35.85),(-6,46.6,36.6),(-6.7,46.65,36.65)]),
-                "hp",compressed)
+        surface("shell", casing, "hp", mounted, trim=(3,14))
+        surface("cushion", foam, "hp_soft", compressed, True, trim=(2,))
         surface("driver", turn([(-18,29,19),(-16,29,19)],40), "hp_dark", mounted)
-        surface("shell_joint", turn([(1,46.65,36.65),(2,46.65,36.65)]), "hp_soft", mounted)
-        surface("cap_seat", turn([(28,27.8,27.8),(28.85,27.8,27.8)]), "hp_soft", mounted)
-        surface("cap", turn([(28.7,27,27),(29.4,26.7,26.7),(29.9,26,26),(30,24,24)]),
-                "hp", mounted)
 
         def pivot(p):
             return mounted((p[0],p[1]+9,p[2]+3))
@@ -2093,7 +2100,7 @@ def build_chair(m):
         a = i*72
         M = M_at((0,0,0),a)
         attach(xform(C.sweep("spoke",[(0,0,.14),(.15,0,.119),(.283,0,.079),(.29,0,.056)],
-                             rounded_rect(.035,.026,.008,2),m["alu"]),M))
+                             rounded_rect(.035,.026,.008,1),m["alu"]),M))
         for y in (-.014,.014):
             attach(xform(C.cyl("caster",.034,.023,(.29,y,.034),rot=(90,0,0),segs=16,
                                bevel=.003,mat_=m["rubber"]),M))
@@ -2290,7 +2297,7 @@ def build_room(m):
     for i in range(10):
         yy = Wn["y"]-.36+i*.08
         for dx in (-.018,.018):
-            S(shell("radiator",(.039,.066,.50),(rx+dx,yy,.40),m["white"],.014,.009,3),
+            S(shell("radiator",(.039,.066,.50),(rx+dx,yy,.40),m["white"],.014,.009,1),
               .34,room=.65)
     for zz in (0.18, 0.62):
         S(C.cyl(f"radp{zz}", 0.012, 0.76, (rx, Wn["y"], zz), rot=(90, 0, 0), segs=10, mat_=m["white"]), 0.25,
