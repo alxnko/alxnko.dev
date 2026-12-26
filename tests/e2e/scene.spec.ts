@@ -79,9 +79,10 @@ test.describe('3D desk', () => {
       return { x: r.left + (point.x + 1) * r.width / 2, y: r.top + (1 - point.y) * r.height / 2 };
     }, key);
     const hold = async (key: string) => {
-      // Typing focuses the laptop and flies there; return to where the physical controls are visible.
-      await page.evaluate(() => (window as any).__scene.world().fly('desk'));
-      await landed(page, 'desk');
+      // Typing focuses the laptop and flies there. The controller under the desk is below the desk
+      // framing (cam_desk), so the physical controls are used from the wide view.
+      await page.evaluate(() => (window as any).__scene.world().fly('wide'));
+      await landed(page, 'wide');
       const p = await paddle(key);
       expect(p.x).toBeGreaterThan(0);
       expect(p.x).toBeLessThan(page.viewportSize()!.width);
@@ -107,8 +108,8 @@ test.describe('3D desk', () => {
     for (const [cmd, stop] of [['cmatrix', 'q'], ['cmatrix --both', 'Control+c']]) {
       await run(page, cmd);
       await expect(page.locator('#term-overlay')).toBeVisible();
-      await page.evaluate(() => (window as any).__scene.world().fly('desk'));
-      await landed(page, 'desk');
+      await page.evaluate(() => (window as any).__scene.world().fly('wide'));
+      await landed(page, 'wide');
       for (const [key, target] of [['3', 1.12], ['1', 0.74], ['2', 0.95]] as const) {
         await busy();
         await click(key);
@@ -166,8 +167,8 @@ test.describe('3D desk', () => {
     await promptReady(page);
     await run(page, 'cmatrix');
     await expect(page.locator('#term-overlay')).toBeVisible();
-    await page.evaluate(() => (window as any).__scene.world().fly('desk'));
-    await landed(page, 'desk');
+    await page.evaluate(() => (window as any).__scene.world().fly('wide')); // the controller is below the desk framing
+    await landed(page, 'wide');
     const p = await page.evaluate(() => {
       const s = (window as any).__scene;
       let point: any;
@@ -277,12 +278,30 @@ test.describe('3D desk', () => {
     await page.goto('/?3d&test');
     await expect(page.locator('body')).toHaveAttribute('data-mode', 'scene', { timeout: 30_000 });
     await page.waitForTimeout(1500);
-    const vw = page.viewportSize()!.width;
-    for (const id of ['#term', '#contacts', '#mon-info']) {
+    // Portrait leaves the monitor partly out of frame, so compare each panel with its own
+    // projected screen, not with the viewport.
+    for (const [id, screen] of [['#term', 'screen_laptop'], ['#contacts', 'screen_monitor'], ['#mon-info', 'screen_monitor']]) {
       const box = await page.locator(id).boundingBox();
       expect(box, id).not.toBeNull();
-      expect(box!.width, id).toBeLessThan(vw * 0.6);
+      const on = await page.evaluate((name) => {
+        const s = (window as any).__scene, r = s.renderer.domElement.getBoundingClientRect();
+        const xs: number[] = [], ys: number[] = [];
+        s.scene.getObjectByName(name).traverse((o: any) => {
+          if (!o.isMesh) return;
+          o.updateWorldMatrix(true, false);
+          const pos = o.geometry.getAttribute('position');
+          for (let i = 0; i < pos.count; i++) {
+            const p = new s.camera.position.constructor().fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).project(s.camera);
+            xs.push(r.left + (p.x + 1) * r.width / 2); ys.push(r.top + (1 - p.y) * r.height / 2);
+          }
+        });
+        return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+      }, screen);
       expect(box!.width, id).toBeGreaterThan(8);
+      expect(box!.x, id).toBeGreaterThanOrEqual(on.left - 2);
+      expect(box!.x + box!.width, id).toBeLessThanOrEqual(on.right + 2);
+      expect(box!.y, id).toBeGreaterThanOrEqual(on.top - 2);
+      expect(box!.y + box!.height, id).toBeLessThanOrEqual(on.bottom + 2);
     }
   });
 
