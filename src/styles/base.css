@@ -117,6 +117,7 @@ img, svg, picture {
 
 .visually-hidden {
   position: absolute !important;
+  left: 0; /* or its static spot after long text widens the page */
   width: 1px;
   height: 1px;
   margin: -1px;

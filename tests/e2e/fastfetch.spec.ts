@@ -23,6 +23,11 @@ for (const [width, height] of [[320, 780], [360, 780], [390, 844], [844, 390]]) 
       expect(geometry.art.map(row => row.trimEnd())).toEqual(CAT_MARK);
       for (const lines of geometry.rows) expect(lines).toBeCloseTo(1, 1);
       expect(geometry.wide).toBeLessThanOrEqual(0);
+      // CI's default sans is wider than most: the page must not scroll sideways with it either
+      expect(await page.evaluate(() => {
+        document.documentElement.style.setProperty('--font-sans', "'DejaVu Sans', Verdana, sans-serif");
+        return document.documentElement.scrollWidth - innerWidth;
+      })).toBeLessThanOrEqual(0);
       // Ordinary user output must still wrap.
       await run(page, `echo ${'word '.repeat(50)}`);
       await expect.poll(() => page.locator('#term-lines .ln').last().evaluate(el => (el as HTMLElement).offsetHeight)).toBeGreaterThan(30);
