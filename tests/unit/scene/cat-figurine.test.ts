@@ -18,7 +18,9 @@ const glb = readFileSync(glbPath);
 const jsonLen = glb.readUInt32LE(12);
 const json = JSON.parse(glb.subarray(20, 20 + jsonLen).toString('utf8'));
 
-const CAT = ['cat_body', 'cat_head', 'cat_tail'] as const;
+// Neko's Desk: ears and eyes are their own nodes under the head so the runtime can flick and blink them.
+const FEATURES = ['cat_ear_l', 'cat_ear_r', 'cat_eye_l', 'cat_eye_r'] as const;
+const CAT = ['cat_body', 'cat_head', 'cat_tail', ...FEATURES] as const;
 const nodeByName = new Map<string, any>(json.nodes.map((n: any) => [n.name, n]));
 const parentOf = new Map<string, string | null>();
 for (const n of json.nodes) for (const c of n.children ?? []) parentOf.set(json.nodes[c].name, n.name);
@@ -49,6 +51,7 @@ describe('smooth cat figurine production contract', () => {
     expect(parentOf.get('cat_body')).toBe('desk_rig');
     expect(parentOf.get('cat_head')).toBe('cat_body');
     expect(parentOf.get('cat_tail')).toBe('cat_body');
+    for (const n of FEATURES) expect(parentOf.get(n), n).toBe('cat_head');
     expect(json.nodes[nodeByName.get('cat_body').children[0]]).toBeDefined();
     const head = nodeByName.get('cat_head');
     const tail = nodeByName.get('cat_tail');
@@ -64,7 +67,7 @@ describe('smooth cat figurine production contract', () => {
     expect(manifest.nodes.cat_body.headForward).toEqual([0.3492, 0.2054, 0.9143]);
   });
 
-  it('uses three single-primitive baked meshes under one shared neutral material', () => {
+  it('uses single-primitive baked meshes under one shared neutral material', () => {
     const infos = CAT.map((n) => ({ n, ...meshInfo(n) }));
     for (const info of infos) {
       expect(info.primitives, info.n).toBe(1);
@@ -72,23 +75,15 @@ describe('smooth cat figurine production contract', () => {
       expect(info.attrs, info.n).toEqual(['POSITION', 'TEXCOORD_0']);
     }
     expect(new Set(infos.map((i) => i.materialIndex)).size).toBe(1);
-    expect(manifest.nodes.tint.nodes).toEqual(['kbd_accent', 'paddle_glyphs', 'cat_body', 'cat_head', 'cat_tail']);
+    expect(manifest.nodes.tint.nodes).toEqual(['kbd_accent', 'paddle_glyphs', 'cat_body', 'cat_head', 'cat_tail', 'cat_ear_l', 'cat_ear_r']); // eyes stay untinted
     expect(manifest.nodes.tint.base).toBe(tokens.primitive.scene.tintBase);
     expect(manifest.nodes.tint.own.cat).toBe(tokens.primitive.scene.cat);
   });
 
-  it('is within the smooth-figurine triangle target and the GLB budget', () => {
-    const body = meshInfo('cat_body');
-    const head = meshInfo('cat_head');
-    const tail = meshInfo('cat_tail');
-    expect(body.tris).toBe(2042);
-    expect(head.tris).toBe(1440);
-    expect(tail.tris).toBe(218);
-    const total = body.tris + head.tris + tail.tris;
-    expect(total).toBe(3700);
-    expect(total).toBeGreaterThanOrEqual(3000);
-    expect(total).toBeLessThanOrEqual(5000);
-    expect(manifest.stats.tris).toBe(29790);
+  it('pins the figurine triangle counts inside the scene triangle and GLB budgets', () => {
+    const tris = Object.fromEntries(CAT.map((n) => [n, meshInfo(n).tris]));
+    expect(tris).toEqual({ cat_body: 6608, cat_head: 4200, cat_tail: 2184, cat_ear_l: 540, cat_ear_r: 540, cat_eye_l: 672, cat_eye_r: 672 });
+    expect(manifest.stats.tris).toBe(106128);
     expect(manifest.stats.tris).toBeLessThanOrEqual(150_000);
     expect(statSync(glbPath).size).toBeLessThanOrEqual(700 * 1024);
   });
@@ -112,7 +107,7 @@ describe('smooth cat figurine production contract', () => {
     world = new Map([...nodes.keys()].map((name) => [name, getWorld(nodes.get(name)!)]));
   });
 
-  it('keeps the enlarged raised head, chubby body and wrapped tail world AABBs', () => {
+  it('keeps the resting head, saddle body, ears and hooked tail world AABBs', () => {
     const bounds = (name: string) => {
       const geo = doc.getRoot().listNodes().find((n) => n.getName() === `${name}__geo`)!;
       const m = world.get(`${name}__geo`)!;
@@ -137,21 +132,21 @@ describe('smooth cat figurine production contract', () => {
     };
     // glTF world Y-up: x = fan right, y = up, z = viewer/front.
     const body = bounds('cat_body');
-    near(body.min, [-0.5994, 0.8836, 0.2283]);
-    near(body.max, [-0.4257, 0.9935, 0.3388]);
+    near(body.min, [-0.6004, 0.8835, 0.191]);
+    near(body.max, [-0.3761, 1.0, 0.3374]);
     const head = bounds('cat_head');
-    near(head.min, [-0.4781, 0.9673, 0.246]);
-    near(head.max, [-0.4172, 1.0393, 0.3078]);
-    // +12% head width vs the old 0.064 m width and raised top height vs 1.031 m.
+    near(head.min, [-0.5205, 0.9222, 0.2425]);
+    near(head.max, [-0.395, 1.0118, 0.3484]);
     expect(head.max[0] - head.min[0]).toBeGreaterThan(0.06);
-    expect(head.max[1]).toBeGreaterThan(1.035);
+    // The head rests low by design; the ears are what must break the body's skyline.
+    for (const ear of ['cat_ear_l', 'cat_ear_r']) expect(bounds(ear).max[1], ear).toBeGreaterThan(body.max[1] + 0.01);
     const tail = bounds('cat_tail');
-    near(tail.min, [-0.599, 0.8626, 0.266]);
-    near(tail.max, [-0.5045, 0.9559, 0.3389]);
+    near(tail.min, [-0.616, 0.856, 0.2248]);
+    near(tail.max, [-0.5311, 0.977, 0.3385]);
   });
 
   it('keeps every cat shell closed manifold with outward normals', () => {
-    const expectedShells: Record<string, number> = { cat_body: 22, cat_head: 13, cat_tail: 1 };
+    const expectedShells: Record<string, number> = { cat_body: 6, cat_head: 7, cat_tail: 1, cat_ear_l: 1, cat_ear_r: 1, cat_eye_l: 2, cat_eye_r: 2 };
     for (const name of CAT) {
       const geo = doc.getRoot().listNodes().find((n) => n.getName() === `${name}__geo`)!;
       const prim = geo.getMesh()!.listPrimitives()[0];

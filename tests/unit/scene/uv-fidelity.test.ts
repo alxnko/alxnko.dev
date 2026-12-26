@@ -14,7 +14,7 @@ const sceneDir = fileURLToPath(new URL('../../../public/scene/', import.meta.url
 const manifest = JSON.parse(readFileSync(sceneDir + 'manifest.json', 'utf8'));
 const glbPath = sceneDir + manifest.files.glb;
 
-const KEY_NODES = ['cat_body', 'cat_head', 'cat_tail', 'desk_baked', 'static', 'fan_blades', 'kbd_accent', 'paddle_glyphs'];
+const KEY_NODES = ['cat_body', 'cat_head', 'cat_tail', 'cat_ear_l', 'cat_ear_r', 'cat_eye_l', 'cat_eye_r', 'desk_baked', 'static', 'fan_blades', 'kbd_accent', 'paddle_glyphs'];
 
 let doc: Awaited<ReturnType<NodeIO['read']>>;
 beforeAll(async () => {
@@ -104,7 +104,7 @@ describe('production UV quantisation fidelity', () => {
       const n = uv[name];
       expect(n.quantZero, `${name} zero-UV-area triangles`).toBeLessThanOrEqual(n.rawZero + n.rawSlivers);
     }
-    for (const name of ['cat_body', 'cat_head', 'cat_tail', 'kbd_accent', 'paddle_glyphs']) {
+    for (const name of ['cat_body', 'cat_head', 'cat_tail', 'cat_ear_l', 'cat_ear_r', 'cat_eye_l', 'cat_eye_r', 'kbd_accent', 'paddle_glyphs']) {
       expect(uv[name].rawSlivers, `${name} has no sub-grid raw slivers`).toBe(0);
       expect(uv[name].quantZero, `${name} added collapsed UV triangles`).toBe(0);
     }

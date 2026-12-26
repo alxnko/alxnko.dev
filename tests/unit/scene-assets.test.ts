@@ -77,7 +77,7 @@ describe('scene assets', () => {
 
   it('names the rgb-tinted parts and their own colours (R86)', () => {
     const t = manifest.nodes.tint;
-    expect(t.nodes).toEqual(['kbd_accent', 'paddle_glyphs', 'cat_body', 'cat_head', 'cat_tail']);
+    expect(t.nodes).toEqual(['kbd_accent', 'paddle_glyphs', 'cat_body', 'cat_head', 'cat_tail', 'cat_ear_l', 'cat_ear_r']);
     expect(t.base).toBe(tokens.primitive.scene.tintBase);
     expect(t.own).toEqual({ kbd_accent: tokens.primitive.scene.keyLime, paddle_glyphs: tokens.primitive.scene.legend, cat: tokens.primitive.scene.cat });
     expect(manifest.posters.tint).toBe(rgbPresets.green.tint);
