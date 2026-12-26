@@ -93,7 +93,8 @@ def og(poster_day: Path, dst: Path):
        "-geometry", "+56+48", "-composite",
        "-font", sans_bold(WORK / "fonts" / "JetBrainsMono-Bold.ttf"), "-pointsize", "42", "-kerning", "-1.6",
        "-fill", light["fg"], "-gravity", "NorthWest", "-annotate", "+112+46", "alxnko.dev",
-       "-depth", "8", "-strip", "-define", "png:compression-level=9", dst)
+       # the path-traced noise is incompressible as lossless PNG; 128 levels keeps the 700 KiB cap
+       "+dither", "-posterize", "128", "-depth", "8", "-strip", "-define", "png:compression-level=9", dst)
 
 
 def parse_args() -> Path | None:

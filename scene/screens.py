@@ -174,10 +174,12 @@ def monitor(path: Path):
     cy0 = TOP + sc(120)
     args += text_cmds(lines, cx0, cy0, csz, clh, ccw)
     for i in range(len(rows)):
-        y = cy0 + (2 + i) * clh + sc(18)
-        args += ["-fill", G["800"], "-draw", f"rectangle {cx0:.0f},{y:.0f} {RIGHT - sc(96):.0f},{y + 1:.0f}"]
-        ax = RIGHT - sc(120)
-        ay = cy0 + (2 + i) * clh - sc(10)
+        y = cy0 + (2 + i) * clh + sc(46)  # rule under the text, not through it
+        args += ["-fill", G["700"], "-draw", f"rectangle {cx0:.0f},{y:.0f} {cx0 + ccw * 32:.0f},{y + 1:.0f}"]
+        # right after the longest url, not at the panel edge: under the poster's perspective a
+        # far-right arrow reads as belonging to the rows below
+        ax = cx0 + ccw * 31
+        ay = cy0 + (2 + i) * clh + sc(16)  # the row text's middle (text is anchored at its top)
         args += ["-stroke", ANSI["dim"], "-strokewidth", "2", "-fill", "none", "-draw",
                  f"polyline {ax - 8:.0f},{ay + 8:.0f} {ax + 8:.0f},{ay - 8:.0f}",
                  "-draw", f"polyline {ax - 4:.0f},{ay - 8:.0f} {ax + 8:.0f},{ay - 8:.0f} {ax + 8:.0f},{ay + 4:.0f}",
