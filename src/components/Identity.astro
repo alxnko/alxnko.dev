@@ -1,12 +1,7 @@
 ---
 import { SITE } from '../content/site';
-import Icon from './Icon.astro';
 ---
-<header id="identity" class="identity">
-  <h1 class="mark-h"><Icon name="cat" size={32} />{SITE.handle}</h1>
-  <p class="who">{SITE.name} <span aria-hidden="true">·</span> <span class="role">{SITE.role}</span><br />{SITE.country}</p>
-  <nav class="quick" aria-label="Quick access">
-    <button id="sig-terminal" type="button">Terminal</button>
-    <button id="sig-contacts" type="button" aria-expanded="false" aria-controls="contacts">Contacts</button>
-  </nav>
-</header>
+<div class="identity" id="identity">
+  <h1 class="mark-h">{SITE.handle}</h1>
+  <p class="who">{SITE.name} <span aria-hidden="true">·</span> <span class="role">{SITE.role}</span> <span aria-hidden="true">·</span> {SITE.country}</p>
+</div>

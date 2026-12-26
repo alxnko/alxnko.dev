@@ -1,13 +1,14 @@
 ---
 import { SITE } from '../content/site';
+import Icon from './Icon.astro';
 // the same first suggestions the terminal offers (src/term/suggest.ts); it keeps them current
-const CHIPS = ['help', 'fastfetch', 'contacts', 'tour', 'cmatrix'];
+const CHIPS = [['whoami', 'About'], ['meow', 'Say meow'], ['help', 'Help']];
 const pre = `[${SITE.handle}@${SITE.host} `;
 const post = ']$ ';
 ---
 <section id="term" class="term" aria-labelledby="term-h">
   <header class="term-head">
-    <h2 id="term-h" class="term-title">tty1 <span class="dim">— {SITE.handle}@{SITE.host}</span></h2>
+    <h2 id="term-h" class="term-title">Terminal <span class="dim">{SITE.handle}@{SITE.host}</span></h2>
     <span class="term-clock" aria-hidden="true">kg <time id="clock" class="num"></time></span>
   </header>
   <div class="term-view">
@@ -37,8 +38,9 @@ const post = ']$ ';
         maxlength="256"
       />
     </div>
+    <button type="submit" class="term-submit" aria-label="run command"><Icon name="send" /></button>
   </form>
   <div id="term-chips" class="term-chips" role="group" aria-label="suggested commands">
-    {CHIPS.map((c) => <button type="button" class="chip" data-cmd={c}>{c}</button>)}
+    {CHIPS.map(([c, label]) => <button type="button" class="chip" data-cmd={c} title={c}>{label}<code>{c}</code></button>)}
   </div>
 </section>

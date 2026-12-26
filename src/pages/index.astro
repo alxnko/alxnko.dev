@@ -9,7 +9,7 @@ import { SITE } from '../content/site';
 import { readPosters } from '../lib/poster';
 
 const posters = readPosters();
-const title = `alex neko (${SITE.handle}) · ${SITE.role}`;
+const title = 'Neko’s Desk · alxnko.dev';
 const description =
   `${SITE.name} (${SITE.handle}): ${SITE.role} in ${SITE.country}. ` +
   `A working terminal on a model of the desk: type help.`;
@@ -18,18 +18,12 @@ const tset = (k: 'wide' | 'tall', f: 'avif' | 'webp') =>
 const PORTRAIT = '(max-width: 719px)';
 ---
 <Base title={title} description={description} path="/" desk>
-  <button slot="bar" id="enter3d" class="bar-btn" type="button" hidden>enter 3d</button>
+  <button slot="bar" id="back" class="key back" type="button" hidden aria-keyshortcuts="Escape">
+    <span aria-hidden="true">←</span> Back to desk
+  </button>
+  <button slot="bar" id="enter3d" class="key bar-btn" type="button" hidden>Enable 3D</button>
   <div id="stage" aria-hidden="true"></div>
   <main class="sheet" id="main">
-    <Identity />
-    <Terminal />
-    <Contacts />
-    <aside id="mon-info" class="mon-info" aria-hidden="true">
-      <dl>
-        <div><dt>role</dt><dd>{SITE.role}</dd></div>
-        <div><dt>loc</dt><dd>{SITE.country}</dd></div>
-      </dl>
-    </aside>
     {posters && (
       <figure class="poster">
         <picture id="poster">
@@ -43,26 +37,37 @@ const PORTRAIT = '(max-width: 719px)';
             src={posters.night.wide.webp}
             width="1600"
             height="1000"
-            alt="alxnko's desk: a sit-stand desk with a laptop running this terminal, a curved ultrawide showing contacts, and a green cat figurine on a desk fan"
+            alt="alxnko's desk: a sit-stand desk with a laptop running this terminal, a curved ultrawide showing contacts, and a sleeping jade cat on a desk fan"
             decoding="async"
-            loading="lazy"
             data-theme-src={tset('wide', 'webp')}
           />
         </picture>
-        <figcaption><span>fig. 1</span> the desk, baked in blender</figcaption>
       </figure>
     )}
+    <p class="visually-hidden">A desk in a small room: a sleeping jade cat on a fan, a laptop with a terminal and a wide monitor with contacts.</p>
+    <Nav />
+    <Identity />
+    <div id="load" class="load" role="status"></div>
+    <div id="load-error" class="load-error" role="alert" hidden>
+      <p>3D unavailable</p>
+      <button type="button" id="load-retry" class="key key-action">Retry</button>
+      <button type="button" id="load-lite" class="key">Stay in Lite</button>
+    </div>
+    <Terminal />
+    <Contacts />
+    <aside id="mon-info" class="mon-info" aria-hidden="true">
+      <dl>
+        <div><dt>role</dt><dd>{SITE.role}</dd></div>
+        <div><dt>loc</dt><dd>{SITE.country}</dd></div>
+      </dl>
+    </aside>
   </main>
   <button id="cat-btn" class="cat-btn" type="button" aria-label="meow at the cat" hidden></button>
-  <button id="back" class="back" type="button" hidden aria-keyshortcuts="Escape">
-    <span aria-hidden="true">←</span> desk <kbd>esc</kbd>
-  </button>
   <button id="intr" class="intr" type="button" hidden aria-keyshortcuts="Control+C">
     <kbd>^C</kbd> stop
   </button>
   <button id="noui-exit" class="noui-exit" type="button" aria-label="show the interface (Esc)" hidden>
     <Icon name="eye" size={18} />
   </button>
-  <Nav />
   <p id="hint" class="hint"><span class="hint-fine">type anywhere · drag to look around · scroll to zoom</span><span class="hint-touch">tap a screen · drag to look around · pinch to zoom</span></p>
 </Base>

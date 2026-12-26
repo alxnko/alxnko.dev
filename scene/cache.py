@@ -423,7 +423,7 @@ def build_desk_pipeline(profile_name: str, cfg: dict[str, Any]) -> dict[str, Any
         Stage(
             name="finalize",
             command=["python3", "scene/finalize.py", "--out", "{work}/out"],
-            inputs=["scene/finalize.py", "design/tokens.json", "design/rgb.json"],
+            inputs=["scene/finalize.py", "design/tokens.json", "design/rgb.json", "public/favicon.svg"],
             tools={**python, **magick, "avifenc": ["avifenc", "--version"]},
             upstream=[
                 Upstream("optimize", ["desk-opt.glb", "glb-stats.json"]),

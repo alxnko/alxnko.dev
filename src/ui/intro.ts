@@ -24,34 +24,6 @@ export function introViewport(): Viewport {
 }
 
 // Emitted at build time as ordinary script, without eval or a second layout implementation.
-export function bootstrapConsole(layout: typeof consoleLayout, viewport: typeof introViewport) {
-  const root = document.documentElement;
-  const activate = () => {
-    let frozen: ConsoleLayout | undefined;
-    const position = () => {
-      if (root.dataset.boot !== '3d' || document.body?.dataset.scene === 'ready') { removeEventListener('resize', position); return; }
-      const l = layout(viewport(), frozen);
-      // Tiny initial viewports cannot provide a readable console; preserve the lite page.
-      if (!frozen && l.rect.width < 256) { root.dataset.boot = 'failed'; return; }
-      frozen = l;
-      for (const [k, v] of Object.entries({ '--screen-w': l.width + 'px', '--screen-h': l.height + 'px', '--intro-x': l.rect.x + 'px', '--intro-y': l.rect.y + 'px', '--intro-scale': String(l.scale) })) root.style.setProperty(k, v);
-      return l;
-    };
-    if (!position()) return false;
-    // DOMContentLoaded waits for the stylesheet defining both font faces. Its preload can
-    // finish sooner, but a fonts.load call before @font-face registration would resolve [].
-    const fonts = () => Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 24px "JetBrains Mono"`, 'a█─')))
-      .then(() => { root.dataset.consoleFont = 'ready'; }, () => {});
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fonts, { once: true });
-    else void fonts();
-    addEventListener('resize', position);
-    return true;
-  };
-  (window as typeof window & { __consoleIntro?: () => boolean }).__consoleIntro = activate;
-  if (root.dataset.boot === '3d') activate();
-}
-
-/** The activated boot's single deadline counts only previously visible elapsed time. */
 export function visibleDeadline() {
   const owner = visibleDeadline as typeof visibleDeadline & { stop?: () => void };
   owner.stop?.();

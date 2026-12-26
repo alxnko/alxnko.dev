@@ -76,7 +76,7 @@ test.describe('terminal', () => {
   });
 
   test('page view: no tour chip, a short tour, and ctrl+c from anywhere stops a job', async ({ page }) => {
-    await expect(page.locator('#term-chips .chip')).toHaveText(['help', 'fastfetch', 'contacts', 'cmatrix']);
+    await expect(page.locator('#term-chips .chip')).toHaveText(['Aboutwhoami', 'Say meowmeow', 'Helphelp']); // the plain chips, never tour here
     await run(page, 'tour');
     await expect(lines(page)).toContainText('alxnko.dev/?3d');
     await expect(page.locator('#term-form')).toHaveAttribute('data-busy', 'false');
@@ -146,11 +146,14 @@ test.describe('terminal', () => {
     expect(fonts.map((f: { familyName: string }) => f.familyName)).toEqual(['JetBrains Mono']);
     // and every art span is exactly one cell per character
     const off = await page.evaluate(() => {
-      const probe = document.createElement('span'); probe.textContent = 'x'.repeat(20);
-      document.getElementById('term-lines')!.append(probe);
-      const cell = probe.getBoundingClientRect().width / 20; probe.remove();
+      // the cell is measured inside the art's own line: phones set art lines smaller to keep the mark whole
       return [...document.querySelectorAll('#term-lines [aria-hidden="true"]')]
-        .map((e) => Math.abs(e.getBoundingClientRect().width - cell * (e.textContent ?? '').length))
+        .map((e) => {
+          const probe = document.createElement('span'); probe.textContent = 'x'.repeat(20);
+          e.parentElement!.append(probe);
+          const cell = probe.getBoundingClientRect().width / 20; probe.remove();
+          return Math.abs(e.getBoundingClientRect().width - cell * (e.textContent ?? '').length);
+        })
         .reduce((m, d) => Math.max(m, d), 0);
     });
     expect(off).toBeLessThan(0.5);

@@ -53,12 +53,6 @@ export function setTheme(t: Theme): void {
   applyTheme(t);
 }
 
-export function toggleTheme(): Theme {
-  const t: Theme = currentTheme() === 'light' ? 'dark' : 'light';
-  setTheme(t);
-  return t;
-}
-
 /** Follow OS changes while the visitor has not chosen. Returns an unsubscribe. */
 export function followSystem(): () => void {
   const mq = globalThis.matchMedia?.('(prefers-color-scheme: light)');

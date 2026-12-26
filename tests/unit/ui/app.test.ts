@@ -17,9 +17,10 @@ function page() {
   const form = mk('form', 'term-form');
   form.append(mk('span', 'term-announce'), mk('span', 'term-prompt'), mk('div', 'term-mirror'), mk('input', 'term-input'));
   term.append(screen, mk('div', 'term-overlay'), form);
+  const radio = (value: string) => { const r = mk('input', `theme-${value}`, { type: 'radio', name: 'theme', value }); return r; };
   document.body.replaceChildren(
-    mk('button', 't-theme', { 'aria-pressed': 'false' }),
-    mk('button', 't-sound', { 'aria-pressed': 'false' }),
+    radio('system'), radio('light'), radio('dark'),
+    mk('input', 't-sound', { type: 'checkbox' }),
     mk('a', 'link', { href: '/x' }),
     term,
   );
@@ -53,25 +54,29 @@ afterEach(() => {
 });
 
 describe('app', () => {
-  it('theme toggle flips data-theme, persists and updates aria-pressed', () => {
-    app = start({ createTerm: fakeTerm });
-    const btn = document.getElementById('t-theme')!;
-    btn.click();
+  it('theme radios flip data-theme, persist, and System forgets the choice', () => {
+    const onTheme = vi.fn();
+    app = start({ createTerm: fakeTerm, onTheme });
+    const pick = (v: string) => (document.getElementById(`theme-${v}`) as HTMLInputElement);
+    expect(pick('system').checked).toBe(true);
+    pick('light').click();
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('alxnko:theme')).toBe('light');
-    expect(btn.getAttribute('aria-pressed')).toBe('true');
-    btn.click();
+    expect(pick('light').checked).toBe(true);
+    pick('dark').click();
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(btn.getAttribute('aria-pressed')).toBe('false');
+    expect(onTheme).toHaveBeenLastCalledWith('dark');
+    pick('system').click();
+    expect(localStorage.getItem('alxnko:theme')).toBeNull();
   });
 
-  it('sound toggle persists and notifies', () => {
+  it('sound switch persists and notifies', () => {
     const onSound = vi.fn();
     app = start({ createTerm: fakeTerm, onSound });
-    const btn = document.getElementById('t-sound')!;
-    btn.click();
+    const box = document.getElementById('t-sound') as HTMLInputElement;
+    box.click();
     expect(localStorage.getItem('alxnko:sound')).toBe('on');
-    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    expect(box.checked).toBe(true);
     expect(onSound).toHaveBeenCalledWith('on');
   });
 

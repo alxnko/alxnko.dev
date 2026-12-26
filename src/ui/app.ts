@@ -4,7 +4,7 @@
 import type { SoundLevel, Theme } from '../term/types';
 import * as prefs from '../lib/prefs';
 import { mountTerminal, type TermDeps, type TermHandle } from './terminal-dom';
-import { THEME_EVENT, applyTheme, currentTheme, followSystem, toggleTheme } from './theme';
+import { THEME_EVENT, applyTheme, currentTheme, followSystem, setTheme, systemTheme } from './theme';
 
 export const SOUND_EVENT = 'alxnko:sound';
 
@@ -32,18 +32,26 @@ export function isTypingKey(e: KeyboardEvent): boolean {
 }
 
 function bindTheme(onTheme?: (t: Theme) => void): () => void {
-  const btn = document.getElementById('t-theme');
-  const sync = () => btn?.setAttribute('aria-pressed', String(currentTheme() === 'light'));
-  const click = () => {
-    const t = toggleTheme(); // not inside `onTheme?.(…)`: optional calls skip their arguments
+  const sync = () => {
+    const chosen = prefs.get('theme') ?? 'system';
+    for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]')) r.checked = r.value === chosen;
+  };
+  const change = (e: Event) => {
+    const r = e.target as HTMLInputElement;
+    if (r.name !== 'theme') return;
+    const v = r.value;
+    const t = v === 'light' || v === 'dark' ? v : systemTheme(); // not inside `onTheme?.(…)`: optional calls skip their arguments
+    if (v === 'light' || v === 'dark') setTheme(v);
+    else { prefs.del('theme'); applyTheme(t); }
     onTheme?.(t);
+    sync();
   };
   sync();
-  btn?.addEventListener('click', click);
+  document.addEventListener('change', change);
   document.addEventListener(THEME_EVENT, sync);
   const unfollow = followSystem();
   return () => {
-    btn?.removeEventListener('click', click);
+    document.removeEventListener('change', change);
     document.removeEventListener(THEME_EVENT, sync);
     unfollow();
   };
@@ -55,21 +63,46 @@ export function soundLevel(): SoundLevel {
 }
 
 function bindSound(onSound?: (l: SoundLevel) => void): () => void {
-  const btn = document.getElementById('t-sound');
-  const sync = () => btn?.setAttribute('aria-pressed', String(soundLevel() !== 'off'));
-  const click = () => {
-    const next: SoundLevel = soundLevel() === 'off' ? 'on' : 'off';
+  const box = document.getElementById('t-sound') as HTMLInputElement | null;
+  const sync = () => {
+    const level = soundLevel();
+    if (!box) return;
+    box.checked = level !== 'off';
+    const state = box.parentElement?.querySelector('.switch-state');
+    if (state) state.textContent = level === 'off' ? 'Off' : level === 'low' ? 'Low' : 'On';
+  };
+  const change = () => {
+    const next: SoundLevel = box?.checked ? 'on' : 'off';
     prefs.set('sound', next);
     document.dispatchEvent(new CustomEvent<SoundLevel>(SOUND_EVENT, { detail: next }));
     onSound?.(next);
   };
   sync();
-  btn?.addEventListener('click', click);
+  box?.addEventListener('change', change);
   document.addEventListener(SOUND_EVENT, sync);
   return () => {
-    btn?.removeEventListener('click', click);
+    box?.removeEventListener('change', change);
     document.removeEventListener(SOUND_EVENT, sync);
   };
+}
+
+/** The contacts' Copy key: the clipboard, or the address selected to copy by hand. */
+function bindCopy(): () => void {
+  const click = async (e: Event) => {
+    const btn = (e.target as Element).closest?.<HTMLElement>('[data-copy]');
+    if (!btn) return;
+    const state = document.getElementById('copy-state');
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copy!);
+      if (state) state.textContent = 'Copied';
+    } catch {
+      const text = btn.parentElement?.querySelector('.c-val');
+      if (text) getSelection()?.selectAllChildren(text);
+      if (state) state.textContent = 'Press Ctrl+C to copy the selected address';
+    }
+  };
+  document.addEventListener('click', click);
+  return () => document.removeEventListener('click', click);
 }
 
 /** 404: show the path that was asked for, as text only. */
@@ -123,7 +156,7 @@ export function start(app: AppDeps): App {
   document.documentElement.classList.add('js');
   const cleanup: (() => void)[] = [];
   applyTheme(currentTheme()); // posters + theme-color follow a stored theme, not only the OS
-  cleanup.push(bindTheme(app.onTheme), bindSound(app.onSound), startClock());
+  cleanup.push(bindTheme(app.onTheme), bindSound(app.onSound), bindCopy(), startClock());
   fillNotFound();
 
   const root = document.getElementById('term');
@@ -134,6 +167,7 @@ export function start(app: AppDeps): App {
   const onKey = (e: KeyboardEvent) => {
     document.body.dataset.interacted = '';
     if (!term || !deps || e.defaultPrevented) return;
+    if (document.querySelector('dialog[open]')) return; // the modal owns the keyboard
     const active = document.activeElement;
     // a running full-screen toy owns the keyboard (q, ctrl+c), like typing anywhere goes to
     // the prompt; a focused control keeps its own Enter/Space

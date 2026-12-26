@@ -19,7 +19,8 @@ test.describe('3D desk', () => {
     await promptReady(page);
     await run(page, 'echo continuity-check');
     for (const l of ['wide', 'desk', 'laptop']) {
-      await page.locator(`#nav [data-landmark="${l}"]`).click();
+      // a phone swaps the camera keys for Back away from the desk, so the way to the next screen is through it
+      await page.locator(l === 'desk' ? '#back' : `#nav [data-landmark="${l}"]`).click();
       await page.waitForTimeout(1500);
       await expect(page.locator('#term')).toHaveAttribute('data-dock', 'screen');
       await expect(page.locator('#term-lines')).toContainText('continuity-check');
@@ -250,7 +251,7 @@ test.describe('3D desk', () => {
     const intr = page.locator('#intr');
     await expect(intr).toBeVisible();
     // clear of the nav, and a full 44 px target
-    const [b, n] = [(await intr.boundingBox())!, (await page.locator('#nav').boundingBox())!];
+    const [b, n] = [(await intr.boundingBox())!, (await page.locator('.nav-main').boundingBox())!];
     expect(b.height).toBeGreaterThanOrEqual(44);
     expect(b.y + b.height).toBeLessThanOrEqual(n.y);
     const t = (await page.locator('#term').boundingBox())!;
@@ -275,7 +276,6 @@ test.describe('3D desk', () => {
   test('pinned screens are screen-sized at the desk view (not page layout sizes)', async ({ page }) => {
     await page.goto('/?3d&test');
     await expect(page.locator('body')).toHaveAttribute('data-mode', 'scene', { timeout: 30_000 });
-    await page.locator('#nav [data-landmark="desk"]').click();
     await page.waitForTimeout(1500);
     const vw = page.viewportSize()!.width;
     for (const id of ['#term', '#contacts', '#mon-info']) {
@@ -326,13 +326,15 @@ test.describe('3D desk', () => {
   test('view mode hides the interface and Esc brings it back', async ({ page }) => {
     await page.goto('/?3d&test');
     await expect(page.locator('body')).toHaveAttribute('data-mode', 'scene', { timeout: 30_000 });
+    await page.locator('#settings-btn').click();
     await page.locator('#t-view').click();
     await expect(page.locator('#noui-exit')).toBeVisible();
-    await expect(page.locator('#nav')).toBeHidden();
+    await expect(page.locator('.nav-main')).toBeHidden();
     await expect(page.locator('#identity')).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(page.locator('#noui-exit')).toBeHidden();
-    await expect(page.locator('#nav')).toBeVisible();
+    await expect(page.locator('.nav-main')).toBeVisible();
+    await page.locator('#settings-btn').click();
     await page.locator('#t-view').click();
     await page.locator('#noui-exit').click();
     await expect(page.locator('#identity')).toBeVisible();
@@ -343,6 +345,7 @@ test.describe('3D desk', () => {
     await expect(page.locator('body')).toHaveAttribute('data-mode', 'scene', { timeout: 30_000 });
     await page.locator('#nav [data-landmark="monitor"]').click();
     await expect(page.locator('#back')).toBeVisible();
+    await page.locator('#settings-btn').click();
     await page.locator('#t-view').click();
     await expect(page.locator('#noui-exit')).toBeVisible();
     await page.goBack();
@@ -538,7 +541,7 @@ test.describe('3D desk: load and redraw cost', () => {
     await page.locator('#nav [data-landmark="monitor"]').click();
     await expect.poll(state).toEqual(['false:null', 'false:null']);
     expect(await focusable()).toBe(5); // the five contacts
-    await page.locator('#nav [data-landmark="desk"]').click();
+    await page.locator('#back').click();
     await expect.poll(state).toEqual(['true:true', 'true:true']);
   });
 
@@ -641,25 +644,12 @@ test.describe('3D desk: load and redraw cost', () => {
     });
     // a flight keeps frames coming; every rAF callback of one frame shares its timeline time
     for (const l of ['laptop', 'monitor', 'desk']) {
-      await page.locator(`#nav [data-landmark="${l}"]`).click();
+      await page.locator(l === 'desk' ? '#back' : `#nav [data-landmark="${l}"]`).click();
       await landed(page, l);
     }
     const frames: number[] = await page.evaluate(() => (window as any).__scene.renderer.frames);
     expect(frames.length).toBeGreaterThan(10);
     expect(frames.length - new Set(frames).size).toBe(0);
-  });
-
-  test('loading shows the actual console on black and keeps the poster hidden', async ({ page }) => {
-    let release!: () => void;
-    const held = new Promise<void>(r => release = r);
-    await page.route('**/scene/manifest.json', async route => { await held; await route.continue(); });
-    await page.goto('/?3d');
-    await expect(page.locator('#term')).toBeVisible();
-    await expect(page.locator('#loader')).toHaveCount(0);
-    await expect(page.locator('.poster')).toBeHidden();
-    release();
-    await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready', { timeout: 30000 });
-    await expect(page.locator('.poster')).toBeHidden();
   });
 });
 
