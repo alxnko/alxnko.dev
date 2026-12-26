@@ -312,7 +312,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   let rgbNow = rgbTargets(o.initial.rgb, o.initial.accent);
   setAnsiAccent(rgbNow.screen);
   const keysMat = tintedMaterial(baked, rgbNow.keys.clone());
-  const catMat = tintedMaterial(baked, rgbNow.cat.clone());
+  const catMat = tintedMaterial(baked, rgbNow.cat.clone(), true);
   const legendMat = tintedMaterial(baked, rgbNow.legend.clone());
   for (const [n, mat] of [['kbd_accent', keysMat], ['paddle_glyphs', legendMat], ['cat_body', catMat], ['cat_head', catMat], ['cat_tail', catMat], ['cat_ear_l', catMat], ['cat_ear_r', catMat], ['cat_eye_l', baked], ['cat_eye_r', baked]] as const) {
     const g = opt(n);

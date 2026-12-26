@@ -39,13 +39,16 @@ export function bakedMaterial(day: Texture, night: Texture, mix: number): Shader
  * its texel is light times grey; times uTint (= tint / grey, linear) it is that light on the
  * tint. Shares the source's atlas and day/night uniforms, like ghostMaterial.
  */
-export function tintedMaterial(src: ShaderMaterial, tint: Color): ShaderMaterial {
+// `coatOnly` (the cat, baked in its own colours): recolour strongly green texels, so the cream
+// muzzle and paws and the peach ears stay as authored.
+export function tintedMaterial(src: ShaderMaterial, tint: Color, coatOnly = false): ShaderMaterial {
+  const t = coatOnly ? 'mix(vec3(1.0), uTint, smoothstep(0.6, 0.78, (c.g - c.r) / max(c.g, 0.001)))' : 'uTint';
   return new ShaderMaterial({
     uniforms: { ...src.uniforms, uTint: { value: tint } },
     vertexShader: src.vertexShader,
     fragmentShader: src.fragmentShader
       .replace('uniform float uMix;', 'uniform float uMix; uniform vec3 uTint;')
-      .replace('gl_FragColor = vec4(c, 1.0);', 'gl_FragColor = vec4(c * uTint, 1.0);'),
+      .replace('gl_FragColor = vec4(c, 1.0);', `gl_FragColor = vec4(c * ${t}, 1.0);`),
   });
 }
 
