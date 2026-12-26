@@ -244,6 +244,9 @@ function enter3d() {
       if (controller.signal.aborted) { handle.destroy(); return; }
       document.body.dataset.scene = 'ready';
       settled();
+      const peek = document.body.dataset.peek;
+      delete document.body.dataset.peek;
+      if (peek) go(peek === 'term' ? 'laptop' : 'monitor'); // carry on where the visitor already is
       if (world.cameraRequest) handle.world.fly(world.cameraRequest);
       syncMonitorLinks();
       if (btn) btn.hidden = true;
@@ -259,7 +262,7 @@ let handle3d: SceneHandle | null = null;
 let mounting3d: AbortController | null = null;
 let stopMotor: (() => void) | null = null;
 let slow = 0;
-/** The loading notice goes, however the load ended. */
+/** The loading notice and any panel opened over it go, however the load ended. */
 function settled() {
   clearTimeout(slow);
   const el = $('load');
@@ -411,6 +414,7 @@ addEventListener('popstate', () => {
 
 addEventListener('keydown', (e) => {
   if (($('settings') as HTMLDialogElement | null)?.open) return; // Esc closes the dialog first
+  if (e.key === 'Escape' && document.body.dataset.peek) { e.preventDefault(); delete document.body.dataset.peek; return; }
   if (e.key === 'Escape' && inViewMode()) { e.preventDefault(); setViewMode(false); return; }
   if (e.key === 'Escape' && !e.defaultPrevented && contactsOpen()) {
     e.preventDefault();
@@ -427,6 +431,14 @@ addEventListener('keydown', (e) => {
 /** A labelled key: the camera in 3D, the same thing on the flat page without it. */
 function go(l: Landmark) {
   const termInput = $('term-input') as HTMLInputElement | null;
+  // still loading: the panels are not on screens yet, so the key shows the real one over the still desk
+  if (!world.scene && document.documentElement.dataset.boot === '3d') {
+    const want = l === 'laptop' ? 'term' : l === 'monitor' ? 'contacts' : '';
+    if (!want || document.body.dataset.peek === want) delete document.body.dataset.peek;
+    else document.body.dataset.peek = want;
+    if (document.body.dataset.peek === 'term') termInput?.focus({ preventScroll: true });
+    return;
+  }
   if (l === 'laptop') {
     setContacts(false);
     world.fly(l);

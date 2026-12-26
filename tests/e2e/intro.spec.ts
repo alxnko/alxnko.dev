@@ -12,6 +12,15 @@ test('a delayed scene shows the still desk and both keys, then says it is loadin
   await expect(page.locator('#sig-contacts')).toBeVisible();
   await expect(page.locator('#term-input')).not.toBeFocused();
   await expect(page.locator('#load')).toHaveText('Loading desk…');
+  // both primary actions work before the desk is up
+  await page.locator('#sig-contacts').click();
+  await expect(page.locator('#contacts a').first()).toBeVisible();
+  await page.locator('#sig-terminal').click();
+  await expect(page.locator('#contacts')).toBeHidden();
+  await expect(page.locator('#term-input')).toBeFocused();
+  await expect(page.locator('#term')).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#term')).toHaveCSS('opacity', '0');
   release();
   await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready', { timeout: 30000 });
   await expect(page.locator('#load')).toHaveText('');

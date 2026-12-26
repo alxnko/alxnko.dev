@@ -275,6 +275,26 @@ html:not(.js) .c-copy, html:not(.js) .nav, html:not(.js) #settings-btn { display
 [data-boot="3d"] body:not([data-scene="ready"]) :is(.identity, .contacts, .mon-info, .foot, .hint, .stage-canvas) { visibility: hidden; }
 /* kept focusable: typing while the desk loads lands in the one terminal */
 [data-boot="3d"] body:not([data-scene="ready"]) .term { position: fixed; bottom: 0; left: 0; width: 100%; height: 50%; opacity: 0; pointer-events: none; }
+[data-boot="3d"] body[data-peek="term"]:not([data-scene="ready"]) .term,
+[data-boot="3d"] body[data-peek="contacts"]:not([data-scene="ready"]) .contacts {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  position: fixed;
+  z-index: var(--z-chrome);
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 76px);
+  bottom: calc(env(safe-area-inset-bottom) + 88px);
+  transform: translateX(-50%);
+  width: min(720px, 100% - 16px);
+  height: auto;
+  overflow: auto;
+  border-radius: 16px;
+}
+
+[data-boot="3d"] body[data-peek="contacts"]:not([data-scene="ready"]) .contacts { padding: 16px; background: var(--c-surface-raised); border: 1px solid var(--c-line-strong); }
+[data-boot="3d"] body[data-peek] .load { display: none; }
+
 [data-boot="3d"] body[data-scene="ready"] .poster { animation: poster-out 160ms var(--ease) both; }
 @keyframes poster-out { to { opacity: 0; visibility: hidden; } }
 
