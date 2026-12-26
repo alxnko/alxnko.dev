@@ -19,7 +19,7 @@ const LIT = new Set(['screen_laptop', 'screen_monitor', 'fan_display']);
 const SHIPPED_UV_BITS = 16;
 const UV_BITS = SHIPPED_UV_BITS;
 const SLIVER_GRID = 1 / (2 ** SHIPPED_UV_BITS - 1);
-const UV_KEY_NODES = ['cat_body', 'cat_head', 'cat_tail', 'desk_baked', 'static', 'fan_blades', 'kbd_accent', 'paddle_glyphs'];
+const UV_KEY_NODES = ['cat_body', 'cat_head', 'cat_tail', 'cat_ear_l', 'cat_ear_r', 'cat_eye_l', 'cat_eye_r', 'desk_baked', 'static', 'fan_blades', 'kbd_accent', 'paddle_glyphs'];
 
 type UvNodeStats = { tris: number; zero: number; area: number; slivers?: number };
 // Raw slivers are positive-area triangles whose minimum altitude is <= one shipped

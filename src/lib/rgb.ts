@@ -144,3 +144,11 @@ export function derive(fill: string): Palette {
   const tint = lch(Math.min(0.78, Math.max(0.35, L * 0.8)), C * 0.8, H);
   return { fill, dark, light, onFill, tint };
 }
+
+/** The cat is baked in full colour (jade, cream, peach): its multiplier is white by default and
+ *  with `rgb off`, else chosen colour / baked jade in linear light. */
+export function catTint(rgb: string, accent: string, jade: string): RGB {
+  if (rgb === 'off' || accent === DEFAULT_RGB) return [1, 1, 1];
+  const base = linear(jade);
+  return linear(palette(accent).tint).map((v, i) => v / base[i]) as RGB;
+}

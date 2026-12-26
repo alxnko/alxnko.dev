@@ -613,7 +613,8 @@ test.describe('3D desk: load and redraw cost', () => {
       const gls = (window as any).__gls as WebGL2RenderingContext[];
       const s = (window as any).__scene, gl = s.renderer.getContext();
       const probe = gls[0];
-      const want = !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')!.UNMASKED_RENDERER_WEBGL))) && devicePixelRatio < 2;
+      const want = !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')!.UNMASKED_RENDERER_WEBGL)))
+        && (devicePixelRatio !== 2 || matchMedia('(pointer: coarse)').matches || innerWidth < 720);
       return {
         // (a released probe context reports no attributes: it did not fit)
         fits: !probe.isContextLost() && probe.getContextAttributes()?.antialias === want,

@@ -47,6 +47,8 @@ def main():
     assert exact["cat_body"].parent == exact["desk_rig"], "cat_body node must be parented to desk_rig"
     for n in ("cat_head", "cat_tail"):
         assert exact[n].parent == exact["cat_body"], f"{n} node must be parented to cat_body"
+    for n in ("cat_ear_l", "cat_ear_r", "cat_eye_l", "cat_eye_r"):
+        assert n in exact and exact[n].parent == exact["cat_head"], f"{n} node must be parented to cat_head"
     size = A.get("size", "2048")
     for rig in ("night", "day"):
         RP.setup(rig, C.WORK / f"atlas-{rig}-{size}.png", objects=objs, window_fade=0.25)

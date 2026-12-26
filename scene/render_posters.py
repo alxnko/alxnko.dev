@@ -27,10 +27,11 @@ A = C.args()
 SIZE = A.get("size", "4096")
 GREEN = C.PRIM["green"]
 # the neutral-baked parts in the default `rgb` (R86), as src/scene/index.ts tints them: the keys
-# and the cat take the palette's tint, the paddle legends (lit labels) its fill
-TINTED = {"kbd_accent": C.RGB["green"]["tint"], "cat_body": C.RGB["green"]["tint"],
-          "cat_head": C.RGB["green"]["tint"], "cat_tail": C.RGB["green"]["tint"],
-          "paddle_glyphs": C.RGB["green"]["fill"]}
+# take the palette's tint, the paddle legends (lit labels) its fill. The cat is baked in full
+# colour and its default multiplier is white, so it samples the atlas as it is.
+TINTED = {"kbd_accent": C.RGB["green"]["tint"], "paddle_glyphs": C.RGB["green"]["fill"]}
+CAT = ("cat_body", "cat_head", "cat_tail", "cat_ear_l", "cat_ear_r", "cat_eye_l", "cat_eye_r")
+EYE_ASLEEP = 0.025  # src/scene/cat-meow.ts: glTF local Y = Blender local Z
 POSTER = (1600, 1000)
 PORTRAIT = (780, 1688)  # a 390x844 phone at 2x
 RING = {"day": 0.9, "night": 1.0}          # ring emissive (display-referred)
@@ -247,9 +248,13 @@ def setup(rig, atlas_path, objects=None, window_fade=0.25, screens=True, uv="UVM
     sc = bpy.context.scene
     objs = objects if isinstance(objects, dict) else {o.name: o for o in (objects or bpy.data.objects)}
     atlas = image_emission(f"atlas_{rig}", atlas_path, uv=uv)
-    for name in ("static", "desk_baked", "fan_blades"):
+    for name in ("static", "desk_baked", "fan_blades", *CAT):
         if name in objs:
             assign(objs[name], atlas)
+    for name in ("cat_eye_l", "cat_eye_r"):
+        if name in objs:
+            eye = objs[name]
+            (eye.parent if eye.name.endswith("__geo") else eye).scale.z = EYE_ASLEEP
     for name, tint in TINTED.items():
         if name in objs:
             assign(objs[name], tinted_emission(f"atlas_{tint[1:]}_{rig}", atlas_path, tint, uv=uv))

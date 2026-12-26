@@ -9,9 +9,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { FanSpeed, Landmark, Theme, WorldState } from '../term/types';
 import { parseManifest, type Manifest } from './manifest';
 import { setAnsiAccent, TERM_BG, TOKENS } from '../lib/tokens';
-import { linear, palette } from '../lib/rgb';
+import { catTint, linear, palette } from '../lib/rgb';
 import { shadowMaterial, windowMaterial, bakedMaterial, ghostMaterial, tintedMaterial, emissiveMaterial, glowMaterial, screenMaterial, skyMaterial } from './materials';
-import { findEar, MEOW_MS, meowPose } from './cat-meow';
+import { clampHead, earTurn, eyeScale, findEar, MEOW_MS, meowPose } from './cat-meow';
 import { deskCamera, lerpPose, Rail, Spring, type Pose, type Vec3 } from './rail';
 import { FanDisplay, MonitorScreen } from './monitor-screen';
 import {
@@ -90,8 +90,8 @@ export interface SceneWorld {
 export interface SceneHandle { world: SceneWorld; beginIntro(): void; prepare(read: () => WorldState): Promise<void>; destroy(): void }
 
 const RING_OFF = '#161618';
-// `rgb off`: the tinted parts show their own colours (the lime caps, white legends, green cat)
-const OWN = { keys: TOKENS.primitive.scene.keyLime, legend: TOKENS.primitive.scene.legend, cat: TOKENS.primitive.scene.cat };
+// `rgb off`: the tinted parts show their own colours (the lime caps, white legends)
+const OWN = { keys: TOKENS.primitive.scene.keyLime, legend: TOKENS.primitive.scene.legend };
 const TINT_BASE = linear(TOKENS.primitive.scene.tintBase)[0];
 /** A tint uniform: tint / base, linear (the parts were baked neutral grey). */
 const tintOf = (hex: string, out = new Color()) => {
@@ -104,7 +104,7 @@ function rgbTargets(rgb: string, accent: string) {
   return {
     ring: new Color(on ? p.fill : RING_OFF),
     keys: tintOf(on ? p.tint : OWN.keys),
-    cat: tintOf(on ? p.tint : OWN.cat),
+    cat: new Color().setRGB(...catTint(rgb, accent, TOKENS.primitive.scene.cat)),
     // the legends are lit labels: the bright fill, not the deeper tint
     legend: tintOf(on ? p.fill : OWN.legend),
     led: new Color(p.fill),
@@ -200,7 +200,9 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const softwareGL = o.softwareGL ?? isSoftwareGL(live);
   o = { ...o, softwareGL };
   const dprCap = RECORDING ? 4 : o.mobile ? 1.5 : 2;
-  const antialias = RECORDING || (!o.softwareGL && devicePixelRatio < 2); // MSAA on the CPU costs more than it shows
+  // MSAA wherever the backbuffer is upscaled (dpr above the cap, every phone) or coarse; only a
+  // native 2x desktop goes without. On the CPU it costs more than it shows.
+  const antialias = RECORDING || (!o.softwareGL && (devicePixelRatio !== 2 || o.mobile));
   const powerPreference = o.mobile ? 'default' : 'high-performance';
   const got = live?.getContextAttributes();
   const reuse = !!(live && o.probe && got && got.antialias === antialias && got.alpha && got.depth && !got.stencil && !got.preserveDrawingBuffer && got.premultipliedAlpha);
@@ -312,7 +314,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const keysMat = tintedMaterial(baked, rgbNow.keys.clone());
   const catMat = tintedMaterial(baked, rgbNow.cat.clone());
   const legendMat = tintedMaterial(baked, rgbNow.legend.clone());
-  for (const [n, mat] of [['kbd_accent', keysMat], ['paddle_glyphs', legendMat], ['cat_body', catMat], ['cat_head', catMat], ['cat_tail', catMat]] as const) {
+  for (const [n, mat] of [['kbd_accent', keysMat], ['paddle_glyphs', legendMat], ['cat_body', catMat], ['cat_head', catMat], ['cat_tail', catMat], ['cat_ear_l', catMat], ['cat_ear_r', catMat], ['cat_eye_l', baked], ['cat_eye_r', baked]] as const) {
     const g = opt(n);
     if (g) meshesOf(g).forEach((m) => (m.material = mat));
   }
@@ -474,6 +476,12 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   // Build-time validation/repair of the authored hierarchy before any parent is dereferenced.
   repairCat(false);
   const headQ0 = head.quaternion.clone(), tailQ0 = tail.quaternion.clone();
+  // older models have neither: every use is guarded
+  const eyes = ['cat_eye_l', 'cat_eye_r'].flatMap((n) => opt(n) ?? []);
+  const earNode = opt('cat_ear_l'), earQ0 = earNode?.quaternion.clone();
+  const EAR_AXIS = new Vector3(0, 0, 1);
+  let eyeOpen = 0;
+  eyes.forEach((e) => (e.scale.y = eyeScale(0)));
 
   await yieldToMain();
 
@@ -1018,6 +1026,16 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     const pose = meowing ? meowPose(since) : null;
     if (meowing) animating = true;
     if (ear && meowStart > 0) ear(pose?.ear ?? 0);
+    if (earNode && meowStart > 0) earNode.quaternion.setFromAxisAngle(EAR_AXIS, earTurn(pose?.ear ?? 0)).premultiply(earQ0!);
+    // asleep while idle (and for reduced motion, like the poster), awake otherwise
+    const awake = !o.reducedMotion && (meowing || cat.mode !== 'idle') ? 1 : 0;
+    if (eyes.length && eyeOpen !== awake) {
+      eyeOpen += (awake - eyeOpen) * damp(18, dt);
+      if (Math.abs(awake - eyeOpen) < 0.01) eyeOpen = awake;
+      else animating = true;
+      eyes.forEach((e) => (e.scale.y = eyeScale(eyeOpen)));
+      dirty = true;
+    }
     let rate = 3;
     if (pose) head.quaternion.slerpQuaternions(meowFrom, meowTo, pose.head);
     else if (look) {
@@ -1031,7 +1049,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
         wantQ.copy(delta).multiply(headQ0);
         rate = cat.mode === 'stare' ? 2.2 : 6;
         const c = clampQuat(headQ0, wantQ, CAT_HEAD_MAX);
-        wantQ.set(c[0], c[1], c[2], c[3]);
+        clampHead(headQ0, wantQ.set(c[0], c[1], c[2], c[3]), restForward, upLocal);
         head.quaternion.slerp(wantQ, damp(rate, dt));
         // only while it is still turning: a cat holding its gaze needs no new frames
         if (head.quaternion.angleTo(wantQ) > 0.002) animating = true;
@@ -1190,7 +1208,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     : body.worldToLocal(lc[0].clone().lerp(lc[2], 0.5)).sub(head.position).normalize();
   if (!finiteVec3(restForward) || restForward.lengthSq() < 1e-6) restForward.set(1, 0, 0);
   else restForward.normalize();
-  ear = findEar(head, restForward);
+  // ear nodes replace the in-mesh flick (which would otherwise deform the new ears and eyes)
+  ear = earNode ? null : findEar(head, restForward);
   /** The turn toward the pointer: at most 12 degrees from where the head is, chin up 4, rolled 5,
    *  inside the gaze limits. */
   function startMeow() {
@@ -1210,7 +1229,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     meowTo.copy(meowFrom).premultiply(q.setFromUnitVectors(now, gaze))
       .premultiply(q.setFromAxisAngle(right, 4 * DEG)).premultiply(q.setFromAxisAngle(gaze, 5 * DEG));
     const c = clampQuat(headQ0, meowTo, CAT_HEAD_MAX);
-    meowTo.set(c[0], c[1], c[2], c[3]);
+    clampHead(headQ0, meowTo.set(c[0], c[1], c[2], c[3]), restForward, up);
     // the tail's hook swings away from the body
     const hook = new Box3().setFromObject(tail).getCenter(new Vector3());
     const root = tail.getWorldPosition(new Vector3());

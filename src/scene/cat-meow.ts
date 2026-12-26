@@ -1,6 +1,6 @@
 // The cat's meow reaction (docs/design/after-hours/NOTES.md, "Model and motion"): an ear flick,
 // an ease toward the pointer and a tail swing, on one clock. Runs only while it moves.
-import { Float32BufferAttribute, Mesh, type Object3D, Vector3 } from 'three';
+import { Euler, Float32BufferAttribute, Matrix4, Mesh, type Object3D, Quaternion, Vector3 } from 'three';
 
 export const MEOW_MS = 1260;
 type Keys = readonly (readonly [number, number])[];
@@ -18,6 +18,30 @@ function at(keys: Keys, t: number): number {
     return v0 + (v1 - v0) * k * k * (3 - 2 * k);
   }
   return keys[keys.length - 1][1];
+}
+const DEG = Math.PI / 180;
+const EAR_MAX = 8;
+export const EYE_ASLEEP = 0.025;
+/** Eye node scale.y for an openness of 0 (asleep) .. 1 (awake). */
+export const eyeScale = (open: number) => EYE_ASLEEP + (1 - EYE_ASLEEP) * (open >= 0 ? Math.min(1, open) : 0);
+/** Ear node turn about its local Z, radians, within the authored ±8 degrees. */
+export const earTurn = (deg: number) => (Number.isFinite(deg) ? Math.max(-EAR_MAX, Math.min(EAR_MAX, deg)) : 0) * DEG;
+
+/** Head limits from rest, so the cheek stays on the paw. */
+export const HEAD_LIMITS = { yaw: 18 * DEG, pitch: 7 * DEG, roll: 6 * DEG };
+/** `want` with its turn away from `rest` clamped per axis, in the frame of `forward` and `up`
+ *  (both in the head's parent frame). Writes into `want`. */
+export function clampHead(rest: Quaternion, want: Quaternion, forward: Vector3, up: Vector3): Quaternion {
+  const y = up.clone().normalize();
+  const z = forward.clone().addScaledVector(y, -forward.dot(y)).normalize();
+  const basis = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(y, z), y, z));
+  const back = basis.clone().invert();
+  const delta = back.clone().multiply(want).multiply(rest.clone().invert()).multiply(basis);
+  const e = new Euler().setFromQuaternion(delta, 'YXZ');
+  const lim = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+  e.set(lim(e.x, HEAD_LIMITS.pitch), lim(e.y, HEAD_LIMITS.yaw), lim(e.z, HEAD_LIMITS.roll), 'YXZ');
+  want.copy(basis).multiply(delta.setFromEuler(e)).multiply(back).multiply(rest);
+  return Number.isFinite(want.x + want.y + want.z + want.w) ? want : want.copy(rest);
 }
 export const meowPose = (ms: number) => ({ ear: at(EAR, ms), head: at(HEAD, ms), tail: at(TAIL, ms) });
 

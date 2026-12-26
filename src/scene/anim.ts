@@ -131,7 +131,7 @@ export interface GazeLimits { yaw: number; up: number; down: number }
 
 const RAD = Math.PI / 180;
 /** Cat head pose limits: loaf turns its head, never cranes or sinks it into the body. */
-export const CAT_GAZE: GazeLimits = { yaw: 40 * RAD, up: 6 * RAD, down: 14 * RAD };
+export const CAT_GAZE: GazeLimits = { yaw: 18 * RAD, up: 7 * RAD, down: 7 * RAD };
 export const CAT_TILT = 14 * RAD;
 export const CAT_HEAD_MAX = 46 * RAD;
 

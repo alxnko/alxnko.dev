@@ -77,7 +77,7 @@ const gateScript = (await transform(`
             }
             var at = {
               powerPreference: matchMedia('(pointer: coarse)').matches || innerWidth < 720 ? 'default' : 'high-performance',
-              antialias: devicePixelRatio < 2, failIfMajorPerformanceCaveat: true,
+              antialias: devicePixelRatio !== 2 || matchMedia('(pointer: coarse)').matches || innerWidth < 720, failIfMajorPerformanceCaveat: true,
             };
             var cv = document.createElement('canvas'), gl = cv.getContext('webgl2', at);
             if (!gl) {

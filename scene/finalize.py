@@ -149,7 +149,7 @@ def main():
         # Night's smooth dark gradients are the most sensitive to WebP loss:
         # spend the budget headroom on the highest lossy quality that fits
         # (adaptive fallback keeps the baked outputs inside the budgets).
-        qualities = ((2048, 99, 1), (1024, 95, 1)) if rig == "night" else ((2048, 82, 4), (1024, 78, 4))
+        qualities = ((2048, 99, 1), (1024, 95, 1)) if rig == "night" else ((2048, 95, 4), (1024, 95, 4))
         for size, q0, step in qualities:
             dst = enc / f"atlas-{rig}-{size}.webp"
             quality[f"atlas-{rig}-{size}"] = webp(master, dst, size, q0, BUDGET[f"atlas-{size}"], step=step)
@@ -210,7 +210,7 @@ def build_manifest(version, files, info, bake, crop, stats, sizes, quality):
         "posters": {
             "camera": "cam_desk", "size": [1600, 1000], "deskHeight": info["deskBase"], "theme": {"dark": "night", "light": "day"},
             "portrait": crop, "ring": "green", "tint": json.loads((ROOT / "design" / "rgb.json").read_text())["green"]["tint"], "fanRing": "green", "backlight": "green", "fanDisplay": "100",
-            "screens": "laptop: `fastfetch --compact` terminal; monitor: bar + cat mark | contacts | role/loc/rank",
+            "screens": "laptop: `fastfetch --compact` terminal; monitor: bar + cat mark | contacts | role/loc",
             "note": "rendered from the baked atlas (unlit) + screens/ring/glow/fan ring/fan readout/keyboard backlights/LEDs, so the live scene matches at the desk landmark",
         },
         "axes": {
@@ -233,6 +233,8 @@ def build_manifest(version, files, info, bake, crop, stats, sizes, quality):
             "paddle_glyphs": "the paddle button legends 1 2 3 up down; baked neutral, runtime tint (see `tint`)",
             "tint": info["tint"],
             "cat_body": info["cat"], "cat_head": "pivot = neck (node origin)", "cat_tail": "pivot = tail base (node origin)",
+            "cat_ear_l": "child of cat_head (l = viewer left); twitch about local Z", "cat_ear_r": "as cat_ear_l",
+            "cat_eye_l": "child of cat_head; local scale Y .025 (asleep) .. 1 (awake)", "cat_eye_r": "as cat_eye_l",
             "ring": info["ring"], "ring_glow": info["ringGlow"],
             "leds": {"positions": info["leds"], "parent": info["ledsParent"],
                      "roles": {"led_paddle": "on while the desk moves", "led_kbd": "steady (the one green LED)",
