@@ -182,7 +182,6 @@ function enter3d() {
         initial: world.get(),
         reducedMotion: reducedMotion(),
         probe: takeProbe(),
-        skipIntro: true, // the first frame is the still desk (SITE.md)
         catEl: $('cat-btn') ?? undefined,
         mobile: matchMedia('(pointer: coarse)').matches || innerWidth < 720,
         termEl,
@@ -246,7 +245,6 @@ function enter3d() {
       document.body.dataset.scene = 'ready';
       settled();
       if (world.cameraRequest) handle.world.fly(world.cameraRequest);
-      else handle.beginIntro();
       syncMonitorLinks();
       if (btn) btn.hidden = true;
       warmText();
@@ -317,7 +315,7 @@ function afterIdle() {
   const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
   const gate = bootState === 'failed' ? 'offer' : decide3D({
     url: location.href,
-    webgl2: !!$('stage') && hasWebGL2(),
+    webgl2: '__sceneDeadline' in window && hasWebGL2(), // no first-paint script (blocked): offer, never auto
     saveData: nav.connection?.saveData,
     effectiveType: nav.connection?.effectiveType,
     cores: nav.hardwareConcurrency || undefined,
@@ -346,7 +344,7 @@ for (const [id, l] of SCREENS) {
 }
 
 // camera nav, back to desk (button or Esc), focus → fly, theme → scene
-$('back')?.addEventListener('click', () => world.fly('desk'));
+$('back')?.addEventListener('click', () => { setContacts(false); world.fly('desk'); });
 // header: the two quick ways in. Contacts discloses the real links where they are, wherever
 // the camera is (scene.css lifts the pinned panel out of the desk).
 const contactsOpen = () => document.body.dataset.contacts !== undefined;
@@ -384,7 +382,7 @@ function setViewMode(on: boolean, fromHistory = false) {
     if (exitBtn) exitBtn.hidden = true;
     viewBtn?.setAttribute('aria-pressed', 'false');
     if (!fromHistory && history.state?.noui) popQuietly();
-    viewBtn?.focus({ preventScroll: true });
+    $('settings-btn')?.focus({ preventScroll: true }); // view mode was entered from Settings
   }
   world.scene?.setFreeLook(on);
 }
@@ -412,6 +410,7 @@ addEventListener('popstate', () => {
 });
 
 addEventListener('keydown', (e) => {
+  if (($('settings') as HTMLDialogElement | null)?.open) return; // Esc closes the dialog first
   if (e.key === 'Escape' && inViewMode()) { e.preventDefault(); setViewMode(false); return; }
   if (e.key === 'Escape' && !e.defaultPrevented && contactsOpen()) {
     e.preventDefault();
@@ -474,7 +473,7 @@ let keyboardWasUp = false;
 const syncTyping = () => {
   const h = viewH();
   // the flat terminal (narrow screens) fills what the software keyboard leaves
-  const root = document.documentElement.style;
+  const root = document.body.style; // not <html>: its inline style is the saved rgb
   root.setProperty('--vvh', `${h}px`);
   root.setProperty('--vvt', `${visualViewport?.offsetTop ?? 0}px`);
   const kbUp = h < fullH * 0.8;

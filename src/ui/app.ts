@@ -167,6 +167,7 @@ export function start(app: AppDeps): App {
   const onKey = (e: KeyboardEvent) => {
     document.body.dataset.interacted = '';
     if (!term || !deps || e.defaultPrevented) return;
+    if (document.querySelector('dialog[open]')) return; // the modal owns the keyboard
     const active = document.activeElement;
     // a running full-screen toy owns the keyboard (q, ctrl+c), like typing anywhere goes to
     // the prompt; a focused control keeps its own Enter/Space

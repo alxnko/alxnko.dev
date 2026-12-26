@@ -17,23 +17,23 @@ Do not introduce a generic marketing hero, project cards, invented professional
 claims, company names, or location coordinates. A projects section requires a new
 content decision; it is not part of this refinement.
 
-## After Hours (2026-12-27)
+## Neko's Desk (2026-12-27)
 
-The redesign in [docs/design/after-hours/NOTES.md](docs/design/after-hours/NOTES.md).
-Where it differs from the sections below or the older log, it wins.
+The redesign in [SITE.md](docs/design/neko-desk/SITE.md) and
+[LANGUAGE.md](docs/design/neko-desk/LANGUAGE.md). Where they differ from the sections
+below or the older log, they win.
 
-- One header over the desk, top left: the cat mark and `alxnko`, name, role and
-  country from `site.ts`, and two actions, Terminal and Contacts. It is transparent,
-  has no animation, and is hidden at a focused screen, where `← desk` is the way back.
-  Contacts is an immediate disclosure of the monitor's own anchors, at any camera.
-- Name, role and actions: sans for the identity, JetBrains Mono for the actions and
-  the shell. The mark is one two-path SVG (header, favicon, 404); VT323 is retired.
-- Below aspect .78 the desk view is the model's `cam_portrait`, with its own target
-  and horizontal field of view read from the manifest. A first visit does not fly
-  out of the laptop.
-- Meow is one action for the button over the cat and the `meow` command: ear,
-  head toward the pointer, tail, about 1.3s, on the render-on-demand loop only.
-  Without the desk or with reduced motion the reply shows closed eyes instead.
+- The first frame is the still desk with Neko asleep. There is no console intro.
+- Header: the sleeping-cat mark with `alxnko.dev`, and Settings. Two labelled keys,
+  Terminal and Contacts, sit at the bottom; a viewfinder pair holds Wide view and
+  Reset camera. `Back to desk` is in the header during focus.
+- Settings is one native dialog: theme (System/Day/Night), 3D or Lite, sound, RGB,
+  and hide interface. There is no in-app reduced-motion switch; the system setting
+  is followed. Lift and fan have no Settings controls yet (the terminal has `desk`
+  and `fan`).
+- Below 960px a focused terminal is flat, so text stays at 14px or more.
+- System sans for the interface, JetBrains Mono for the shell. Raised keys,
+  10px corners, 16px surfaces. Colors live in `design/tokens.json`.
 - Budgets (owner, 2026-12-27): the full smooth redesign may spend more on the 3D
   path. GLB 700 KiB (was 250), atlases 400 KiB at 1024 and 1200 KiB at 2048 (were
   120 and 450), 150,000 triangles (was 40,000). JS, CSS and poster limits are unchanged.
@@ -51,20 +51,11 @@ Where it differs from the sections below or the older log, it wins.
 
 ## Visual rules
 
-JetBrains Mono is the UI and terminal font; the desk header's identity uses the
-sans stack. Fonts are self-hosted, including the monospace symbols subset. Preserve column
-alignment rather than substituting a display font inside the terminal.
-
-Dark surfaces use graphite neutrals; daytime uses the current paper/wall palette.
-The screens remain dark in both themes. Green is the default signal and RGB accent;
-`rgb` changes one coordinated accent throughout the interface and desk. Amber
-communicates warning or motor activity. Check actual text/background contrast in
-both themes, including camera positions where scene chrome overlaps objects.
-
-Use the existing 4px spacing scale, token radii, and named layer tokens. Chrome
-remains light and unobtrusive, with the owner's per-glyph halo treatment. Filled
-chrome panels and blend-mode text were rejected in R38. A new skill's generic
-aesthetic preferences must not override these decisions.
+Self-host the mono fonts, including the symbols subset, and preserve terminal
+column alignment. Warm paper by day, blue-graphite by night; screens stay dark in
+both. Green is the default signal and `rgb` changes one coordinated accent for the
+terminal and desk. Control contrast does not depend on the chosen RGB. Controls
+that cross the scene have a solid backing.
 
 ## Interaction and motion
 

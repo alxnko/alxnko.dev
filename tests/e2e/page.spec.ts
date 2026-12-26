@@ -71,9 +71,12 @@ test.describe('page (no 3D)', () => {
   test('theme toggle switches and persists', async ({ page }) => {
     await page.goto('/?lite');
     const before = await page.evaluate(() => document.documentElement.dataset.theme);
-    await page.locator('#t-theme').click();
+    await page.locator('#settings-btn').click();
+    await page.locator('#settings label', { hasText: before === 'light' ? 'Night' : 'Day' }).click();
     const after = await page.evaluate(() => document.documentElement.dataset.theme);
     expect(after).not.toBe(before);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#settings-btn')).toBeFocused();
     await page.reload();
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(after);
     await run(page, 'theme night');

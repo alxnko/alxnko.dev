@@ -24,7 +24,7 @@ export interface InputHandlers {
 }
 
 const WHEEL_K = 0.0012;
-const TAP_PX = 8;
+const TAP_PX = 6;
 const TAP_MS = 350;
 
 /** Wheel events that belong to a scrollable DOM region (e.g. docked terminal) are left alone. */

@@ -146,7 +146,7 @@
 .term .ln:has(> [aria-hidden] + *) { font-size: min(1em, 3vw); }
 .c-key { font-size: 14px; line-height: 20px; color: var(--c-fg-subtle); }
 .c-val { overflow-wrap: anywhere; }
-.c-copy { flex: none; min-block-size: 36px; }
+.c-copy { flex: none; }
 html:not(.js) .c-copy, html:not(.js) .nav, html:not(.js) #settings-btn { display: none; }
 .copy-state:not(:empty) { margin-top: 8px; font-size: 14px; }
 .contacts-back { display: none; }
@@ -300,18 +300,20 @@ html:not(.js) .c-copy, html:not(.js) .nav, html:not(.js) #settings-btn { display
     bottom: auto;
     right: calc(var(--gutter-r) + 54px);
   }
-  /* the header holds the way back; the camera keys make room */
-  :is([data-mode="scene"], [data-projecting]):has(#back:not([hidden])) .nav .nav-cam { display: none !important; }
+  /* the header holds the way back, so the domain's text makes room and Reset (Back does it) goes */
+  body:has(#back:not([hidden])) .bar-home span { display: none; }
+  .nav-cam [data-reset] { display: none; }
+  .back { margin-right: 54px; }
   .back span[aria-hidden] + * { font-size: 14px; }
   /* contacts as a full-width sheet with a visible way back */
-  body[data-mode="scene"][data-contacts] #contacts { inset: auto 0 0 0 !important; width: 100% !important; border-radius: 16px 16px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  body[data-mode="scene"][data-contacts] #contacts { inset: auto 0 calc(env(safe-area-inset-bottom) + 76px) 0 !important; max-height: calc(100dvh - 150px) !important; width: 100% !important; border-radius: 16px 16px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
   body[data-contacts] .contacts-back { display: inline-flex; align-self: flex-start; width: max-content; margin-bottom: 12px; }
 }
 
 @media (max-width: 379px) {
   :is([data-mode="scene"], [data-projecting]) .nav .nav-cam { display: none !important; }
   .settings-view [data-camera] { display: inline-flex; }
-  .back { font-size: 13px; padding: 0 8px; }
+  .back { font-size: 13px; padding: 0 8px; margin-right: 0; }
 }
 
 /* short landscape: a 48px header */
@@ -347,10 +349,10 @@ html:not(.js) .c-copy, html:not(.js) .nav, html:not(.js) #settings-btn { display
 /* the monitor's logical grid is large: its small labels and the copy key scale with it */
 :is([data-mode="scene"], [data-projecting]) .contacts a .c-key { font-size: 0.7em; }
 :is([data-mode="scene"], [data-projecting]) .contacts .c-copy { font-size: 0.6em; min-block-size: 2.2em; }
-.back { white-space: nowrap; }
-@media (max-width: 379px) {
-  body:has(#back:not([hidden])) .bar-home span { display: none; }
-}
+.back { white-space: nowrap; position: relative; }
+/* a slightly low thumb still means back, not the link under it */
+@media (pointer: coarse) { .back::after { content: ''; position: absolute; inset: -6px 0 -14px; } }
+.intr:not([hidden]) { z-index: calc(var(--z-chrome) + 1); }
 
 /* ---- hint: once, on a fine pointer's first visit, above the keys --------------------------- */
 .hint { display: none; }
