@@ -24,7 +24,8 @@ const report = JSON.parse(readFileSync(expDir + 'assembly-report.json', 'utf8'))
 const parity = JSON.parse(readFileSync(expDir + 'parity-report.json', 'utf8'));
 const evalSummary = JSON.parse(readFileSync(expDir + 'sculta-eval-summary.json', 'utf8'));
 const manifest = JSON.parse(readFileSync(expDir + 'manifest.json', 'utf8'));
-const prodManifest = JSON.parse(readFileSync(fileURLToPath(new URL('../../../public/scene/manifest.json', import.meta.url)), 'utf8'));
+// The experiment is not production: it stays pinned to the manifest it was written against (commit 48f0fdd).
+const prodManifest = JSON.parse(readFileSync(fileURLToPath(new URL('../../fixtures/sculta-parity-manifest.48f0fdd.json', import.meta.url)), 'utf8'));
 const glbPath = expDir + manifest.files.glb;
 const glb = readFileSync(glbPath);
 
