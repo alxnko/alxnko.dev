@@ -65,9 +65,9 @@ GAMEPAD = dict(x=0.0, y=0.02, yaw=-5.0, width=0.161)
 # --- fan + cat ------------------------------------------------------------------
 FAN = dict(x=-0.487, y=-0.25, yaw=6.0, r=0.09, depth=0.10, center_h=0.106)
 # In millimetres above the fan crown, then in the face frame.
-CAT = dict(center=(34,-29,48), neck=(0,7,-15), yaw=22, chin=14, face="sleep")
+CAT = dict(center=(25,-48,29), neck=(0,15,-9), yaw=13, chin=12, face="plush")
 
-HEADPHONES = dict(x=-.217, y=-.194, yaw=178)
+HEADPHONES = dict(x=-.225, y=-.196, yaw=-9)
 # sharkslides foam slides on the floor under the desk's right end, left of the right foot,
 # toes towards the viewer (sharks/4jpg), casually splayed. Real size (EU 42-43): 28 x 11 cm,
 # 7-8 cm tall at the head. x/y centre, yaw (deg)
@@ -86,6 +86,6 @@ SOCKET = dict(x=-0.67, z=0.30)   # pass 8: below the rail line (at 0.60 its top 
 CONDUIT_X = 0.66
 
 # --- cameras ------------------------------------------------------------------------
-CAM_DESK = dict(loc=(.405,-1.42,1.54), target=(-.076,.02,.963), hfov=51, aspect=1.6)
-CAM_PORTRAIT = dict(loc=(.065,-1.025,1.397), target=(-.507,-.055,.951), hfov=31, aspect=390/844)
-CAM_WIDE = dict(loc=(0.95, -2.55, 1.85), target=(-0.15, 0.0, 0.85), hfov=55.0, aspect=1.6)
+CAM_DESK = dict(loc=(1.02,-1.38,1.48), target=(-.132,-.052,.955), hfov=48.4555, aspect=1.6)
+CAM_PORTRAIT = dict(loc=(-.146,-1.09,1.028), target=(-.395,-.142,.931), hfov=36.5, aspect=390/844)
+CAM_WIDE = dict(loc=(.62, -2.89, 1.88), target=(-.025, -.045, .76), hfov=55.0, aspect=1.6)

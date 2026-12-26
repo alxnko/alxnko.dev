@@ -44,7 +44,7 @@ CACHE = C.WORK / "bake"
 POS_OFF, POS_SCALE = 4.0, 8.0
 
 # per-rig exposure applied to linear radiance before tone mapping (tuned by eye)
-EXPOSURE = {"day": 1.1, "night": 3.0}
+EXPOSURE = {"day": .94, "night": 2.3}
 AO_SAMPLES, AO_DIST, AO_K = 128, 0.10, 0.6     # contact-occlusion pass: samples, reach (m), strength
 BG = {"day": C.TOKENS["semantic"]["light"]["bg"], "night": C.TOKENS["semantic"]["dark"]["bg"]}
 # edge fade: ellipsoidal distance from the desk (metres), smoothstep(F0, F1)
@@ -70,11 +70,12 @@ def under_rig(o):
 GRP = {"static": 0.0, "floor": 0.5, "wall": 0.75, "rig": 1.0}
 
 
-MOVING = ("fan_blades", "cat_head", "cat_tail")   # animated at runtime: must not cast baked shadows
+FEATURES = ("cat_ear_l", "cat_ear_r", "cat_eye_l", "cat_eye_r")
+MOVING = ("fan_blades", "cat_head", "cat_tail", *FEATURES)   # animated at runtime: must not cast baked shadows
 GRP_BLADES = 0.9
 # Distinct flag-pass group codes for the rotating cat parts (must stay away from the
 # room 0.0, decal 0.5/0.75 and blade 0.9 codes; 0.25 < code < 0.44 keeps them rig objects).
-MOVING_GROUP = {"cat_body": 0.30, "cat_head": 0.32, "cat_tail": 0.34}
+MOVING_GROUP = {"cat_body": 0.30, "cat_head": 0.32, "cat_tail": 0.34, **dict.fromkeys(FEATURES, 0.32)}
 AXIAL_NODES = ("cat_head", "cat_tail")
 
 
@@ -344,7 +345,7 @@ def apply_fixed_uvs(o, fixed):
     return r
 
 
-CAT_SUBSET = {"cat_body", "cat_head", "cat_tail"}
+CAT_SUBSET = {"cat_body", "cat_head", "cat_tail", *FEATURES}
 CAT_ANGLE = 89.0   # smooth cat: fewer UV seams -> fewer split verts in the GLB budget
 REST_ANGLE = 89.8  # rest of the desk: near-coplanar faces share projections (fewer seams/split verts)
 
