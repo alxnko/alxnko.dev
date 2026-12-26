@@ -140,10 +140,7 @@ export function infoCommands(env: ShellEnv): Command[] {
     run(ctx) {
       const f = flags(ctx, 'whoami', 'v');
       if (!f.short.has('v')) return ctx.out(SITE.handle);
-      ctx.out([
-        { text: `${SITE.name} (${SITE.handle}) · ${SITE.role} · ${SITE.country} · ` },
-        link(SITE.rank.text, SITE.rank.href),
-      ]);
+      ctx.out(`${SITE.name} (${SITE.handle}) · ${SITE.role} · ${SITE.country}`);
     },
   };
 
@@ -167,7 +164,6 @@ export function infoCommands(env: ShellEnv): Command[] {
         kv('shell', 'bash 5.3'),
         kv('role', SITE.role),
         kv('loc', SITE.country),
-        kv('rank', [link(compact ? '#1 in KG' : SITE.rank.short, SITE.rank.href)]),
       ];
       if (!compact) {
         rows.push([], ...CONTACTS.map((c) => kv(c.short, [link(c.display, c.href)])), [], PALETTE.map((c) => fg(c, '███')));

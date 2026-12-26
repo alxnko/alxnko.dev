@@ -57,9 +57,10 @@ const checks: [string, number, number][] = [
   ['fonts (woff2 total)', fonts, 60 * 1024],
   ['lazy 3D JS (gz)', lazyJs, 170 * 1024],
   ['lazy text JS (gz)', textJs, 6 * 1024],
-  ['desk.glb', size(/^desk\..*\.glb$/), 250 * 1024],
-  ['atlas 1024 (max)', size(/^atlas-.*-1024\..*\.webp$/), 120 * 1024],
-  ['atlas 2048 (max)', size(/^atlas-.*-2048\..*\.webp$/), 450 * 1024],
+  // Owner 2026-12-27: the full smooth redesign may spend more on the 3D path (was 250 / 120 / 450 KiB).
+  ['desk.glb', size(/^desk\..*\.glb$/), 700 * 1024],
+  ['atlas 1024 (max)', size(/^atlas-.*-1024\..*\.webp$/), 400 * 1024],
+  ['atlas 2048 (max)', size(/^atlas-.*-2048\..*\.webp$/), 1200 * 1024],
   ['poster 800 avif (max)', size(/^poster-.*-800\..*\.avif$/), 45 * 1024],
   ['poster 1600 avif (max)', size(/^poster-.*-1600\..*\.avif$/), 90 * 1024],
   // Social/crawler-facing lossless PNG only (never loaded by the page). Poster master dither

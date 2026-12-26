@@ -75,8 +75,17 @@ test.describe('terminal', () => {
     expect(await page.locator('#contacts ul').evaluate((e) => (e as HTMLElement).inert)).toBe(false);
   });
 
+  test('suggestions come before the prompt on screen, in the DOM and for Tab', async ({ page }) => {
+    const chip = page.locator('#term-chips .chip').last();
+    const input = page.locator('#term-input');
+    expect((await chip.boundingBox())!.y).toBeLessThan((await input.boundingBox())!.y);
+    await input.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(chip).toBeFocused();
+  });
+
   test('page view: no tour chip, a short tour, and ctrl+c from anywhere stops a job', async ({ page }) => {
-    await expect(page.locator('#term-chips .chip')).toHaveText(['help', 'fastfetch', 'contacts', 'cmatrix']);
+    await expect(page.locator('#term-chips .chip')).toHaveText(['Aboutwhoami', 'Say meowmeow', 'Helphelp']); // the plain chips, never tour here
     await run(page, 'tour');
     await expect(lines(page)).toContainText('alxnko.dev/?3d');
     await expect(page.locator('#term-form')).toHaveAttribute('data-busy', 'false');
@@ -146,11 +155,14 @@ test.describe('terminal', () => {
     expect(fonts.map((f: { familyName: string }) => f.familyName)).toEqual(['JetBrains Mono']);
     // and every art span is exactly one cell per character
     const off = await page.evaluate(() => {
-      const probe = document.createElement('span'); probe.textContent = 'x'.repeat(20);
-      document.getElementById('term-lines')!.append(probe);
-      const cell = probe.getBoundingClientRect().width / 20; probe.remove();
+      // the cell is measured inside the art's own line: phones set art lines smaller to keep the mark whole
       return [...document.querySelectorAll('#term-lines [aria-hidden="true"]')]
-        .map((e) => Math.abs(e.getBoundingClientRect().width - cell * (e.textContent ?? '').length))
+        .map((e) => {
+          const probe = document.createElement('span'); probe.textContent = 'x'.repeat(20);
+          e.parentElement!.append(probe);
+          const cell = probe.getBoundingClientRect().width / 20; probe.remove();
+          return Math.abs(e.getBoundingClientRect().width - cell * (e.textContent ?? '').length);
+        })
         .reduce((m, d) => Math.max(m, d), 0);
     });
     expect(off).toBeLessThan(0.5);
@@ -195,7 +207,7 @@ test.describe('terminal', () => {
     const hrefs = await page.locator('#term-lines a').evaluateAll((as) => as.map((a) => [a.getAttribute('href'), a.getAttribute('rel')]));
     expect(hrefs.length).toBeGreaterThan(0);
     for (const [href, rel] of hrefs) {
-      expect(href).toMatch(/^(https:\/\/(github\.com|t\.me|linkedin\.com|instagram\.com|committers\.top)\/|mailto:contact@alxnko\.dev$)/);
+      expect(href).toMatch(/^(https:\/\/(github\.com|t\.me|linkedin\.com|instagram\.com)\/|mailto:contact@alxnko\.dev$)/);
       expect(rel).toContain('noopener');
     }
   });

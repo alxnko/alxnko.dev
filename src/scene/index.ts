@@ -9,18 +9,17 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { FanSpeed, Landmark, Theme, WorldState } from '../term/types';
 import { parseManifest, type Manifest } from './manifest';
 import { setAnsiAccent, TERM_BG, TOKENS } from '../lib/tokens';
-import { linear, palette } from '../lib/rgb';
+import { catTint, linear, palette } from '../lib/rgb';
 import { shadowMaterial, windowMaterial, bakedMaterial, ghostMaterial, tintedMaterial, emissiveMaterial, glowMaterial, screenMaterial, skyMaterial } from './materials';
-import { lerpPose, Rail, Spring, type Pose, type Vec3 } from './rail';
+import { clampHead, earTurn, eyeScale, findEar, MEOW_MS, meowPose } from './cat-meow';
+import { deskCamera, lerpPose, Rail, Spring, type Pose, type Vec3 } from './rail';
 import { FanDisplay, MonitorScreen } from './monitor-screen';
 import {
-  catStep, CAT_GAZE, CAT_HEAD_MAX, CAT_TILT, clamp, clampQuat, constrainGaze, damp, easeOut, finiteVec3,
+  catStep, CAT_GAZE, CAT_HEAD_MAX, clamp, clampQuat, constrainGaze, damp, easeOut, finiteVec3,
   frameDt, frameInterval, nextFlickIn, SPIN_FRAME_MS, Tween, unitQuat, type CatState,
 } from './anim';
 import { attachInput } from './input';
 import { Dock } from './dock';
-import { consoleLayout, introViewport } from '../ui/intro';
-import { screenPose, type ScreenPose } from './intro';
 import { resolveTarget, type Named } from './pick';
 import { unsupportedExtensions, watchMonitor, yieldToMain } from './phases';
 import { isSoftwareRenderer } from './gate';
@@ -51,9 +50,12 @@ export interface SceneOptions {
    * with when its attributes are what the renderer wants, so the GPU context starts once.
    */
   probe?: HTMLCanvasElement;
+  /** First visit: open on the desk, without the flight out of the laptop. */
+  /** Button laid over the cat, wherever it is on screen. */
+  catEl?: HTMLElement;
   termEl: HTMLElement;
   contactsEl: HTMLElement;
-  /** The monitor's right pane (role, location, rank link), pinned like the contacts. */
+  /** The monitor's right pane (role, location), pinned like the contacts. */
   infoEl?: HTMLElement;
   onLandmark(l: Landmark): void;
   /** True whenever the view is anywhere but the resting desk view (flown or looked around). */
@@ -82,11 +84,11 @@ export interface SceneWorld {
   setFreeLook(on: boolean): void;
 }
 
-export interface SceneHandle { world: SceneWorld; beginIntro(): void; prepare(read: () => WorldState): Promise<void>; destroy(): void }
+export interface SceneHandle { world: SceneWorld; prepare(read: () => WorldState): Promise<void>; destroy(): void }
 
 const RING_OFF = '#161618';
-// `rgb off`: the tinted parts show their own colours (the lime caps, white legends, green cat)
-const OWN = { keys: TOKENS.primitive.scene.keyLime, legend: TOKENS.primitive.scene.legend, cat: TOKENS.primitive.scene.cat };
+// `rgb off`: the tinted parts show their own colours (the lime caps, white legends)
+const OWN = { keys: TOKENS.primitive.scene.keyLime, legend: TOKENS.primitive.scene.legend };
 const TINT_BASE = linear(TOKENS.primitive.scene.tintBase)[0];
 /** A tint uniform: tint / base, linear (the parts were baked neutral grey). */
 const tintOf = (hex: string, out = new Color()) => {
@@ -99,7 +101,7 @@ function rgbTargets(rgb: string, accent: string) {
   return {
     ring: new Color(on ? p.fill : RING_OFF),
     keys: tintOf(on ? p.tint : OWN.keys),
-    cat: tintOf(on ? p.tint : OWN.cat),
+    cat: new Color().setRGB(...catTint(rgb, accent, TOKENS.primitive.scene.cat)),
     // the legends are lit labels: the bright fill, not the deeper tint
     legend: tintOf(on ? p.fill : OWN.legend),
     led: new Color(p.fill),
@@ -195,7 +197,9 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const softwareGL = o.softwareGL ?? isSoftwareGL(live);
   o = { ...o, softwareGL };
   const dprCap = RECORDING ? 4 : o.mobile ? 1.5 : 2;
-  const antialias = RECORDING || (!o.softwareGL && devicePixelRatio < 2); // MSAA on the CPU costs more than it shows
+  // MSAA wherever the backbuffer is upscaled (dpr above the cap, every phone) or coarse; only a
+  // native 2x desktop goes without. On the CPU it costs more than it shows.
+  const antialias = RECORDING || (!o.softwareGL && (devicePixelRatio !== 2 || o.mobile));
   const powerPreference = o.mobile ? 'default' : 'high-performance';
   const got = live?.getContextAttributes();
   const reuse = !!(live && o.probe && got && got.antialias === antialias && got.alpha && got.depth && !got.stencil && !got.preserveDrawingBuffer && got.premultipliedAlpha);
@@ -305,9 +309,9 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   let rgbNow = rgbTargets(o.initial.rgb, o.initial.accent);
   setAnsiAccent(rgbNow.screen);
   const keysMat = tintedMaterial(baked, rgbNow.keys.clone());
-  const catMat = tintedMaterial(baked, rgbNow.cat.clone());
+  const catMat = tintedMaterial(baked, rgbNow.cat.clone(), true);
   const legendMat = tintedMaterial(baked, rgbNow.legend.clone());
-  for (const [n, mat] of [['kbd_accent', keysMat], ['paddle_glyphs', legendMat], ['cat_body', catMat], ['cat_head', catMat], ['cat_tail', catMat]] as const) {
+  for (const [n, mat] of [['kbd_accent', keysMat], ['paddle_glyphs', legendMat], ['cat_body', catMat], ['cat_head', catMat], ['cat_tail', catMat], ['cat_ear_l', catMat], ['cat_ear_r', catMat], ['cat_eye_l', baked], ['cat_eye_r', baked]] as const) {
     const g = opt(n);
     if (g) meshesOf(g).forEach((m) => (m.material = mat));
   }
@@ -469,6 +473,12 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   // Build-time validation/repair of the authored hierarchy before any parent is dereferenced.
   repairCat(false);
   const headQ0 = head.quaternion.clone(), tailQ0 = tail.quaternion.clone();
+  // older models have neither: every use is guarded
+  const eyes = ['cat_eye_l', 'cat_eye_r'].flatMap((n) => opt(n) ?? []);
+  const earNode = opt('cat_ear_l'), earQ0 = earNode?.quaternion.clone();
+  const EAR_AXIS = new Vector3(0, 0, 1);
+  let eyeOpen = 0;
+  eyes.forEach((e) => (e.scale.y = eyeScale(0)));
 
   await yieldToMain();
 
@@ -487,6 +497,12 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     return { pose: { pos: pos.toArray() as Vec3, target: target.toArray() as Vec3, fov: c?.fov ?? 45 }, refAspect: c?.aspect && c.aspect > 0 ? c.aspect : 16 / 10 };
   };
   const wideRef = camPose('cam_wide'), deskRef = camPose('cam_desk');
+  const portraitRef = gltf.scene.getObjectByName('cam_portrait') ? camPose('cam_portrait') : null;
+  if (portraitRef && manifest.portrait) {
+    const { target, yfovDeg, aspect } = manifest.portrait;
+    Object.assign(portraitRef.pose, { target, fov: yfovDeg });
+    portraitRef.refAspect = aspect;
+  }
 
   /** World-space corners TL, TR, BR, BL of a UV sub-rectangle of a screen mesh (nearest
    *  vertices; the monitor strip is finely subdivided along its curve). */
@@ -642,7 +658,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     rig.updateWorldMatrix(true, true);
     const wide = { ...wideRef.pose, fov: adaptFov(wideRef.pose.fov, wideRef.refAspect) };
     wide.target = [wide.target[0], wide.target[1] + rigDy, wide.target[2]];
-    const desk = withRig({ ...deskRef.pose, fov: adaptFov(deskRef.pose.fov, deskRef.refAspect) }, rigDy);
+    const ref = deskCamera(camera.aspect, deskRef, portraitRef);
+    const desk = withRig({ ...ref.pose, fov: adaptFov(ref.pose.fov, ref.refAspect) }, rigDy);
     // portrait phones: the laptop screen sits in the top ~55 %, leaving room for the keyboard
     // typing on a phone (keyboard up, chrome hidden): the screen fills what's left of the view
     const typing = document.body.dataset.typing !== undefined;
@@ -667,35 +684,10 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const currentPose = (): Pose => ({ pos: camera.position.toArray() as Vec3, target: lookAt.toArray() as Vec3, fov: camera.fov });
   const settled = () => flight.value === 1 && [orbit.yaw, orbit.pitch, ...pan].every((sp) => sp.target === 0 && sp.value === 0) && orbit.dolly.value === 1 && orbit.dolly.target === 1;
   flight.snap(1);
-  let intro: 'held' | 'reveal' | 'flight' | 'done' | 'cancelled' = o.reducedMotion ? 'done' : 'held';
   let revealed = false;
-  let introElapsed = 0;
-  let introFrom: ScreenPose | null = null;
-  const introActive = () => intro === 'held' || intro === 'reveal' || intro === 'flight';
   const frozen = {
-    width: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--screen-w')) || consoleLayout(introViewport()).width,
-    height: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--screen-h')) || consoleLayout(introViewport()).height,
-  };
-  let heldPose: ScreenPose | null = null;
-  const initialPose = () => {
-    if (heldPose) return heldPose;
-    const view = introViewport();
-    const rect = consoleLayout(view, frozen).rect;
-    return heldPose = screenPose(screenCorners(laptopScreen), rect, view, new Vector3(...deskRef.pose.pos));
-  };
-  const beginIntro = () => {
-    if (disposed || intro !== 'held' || (new URLSearchParams(location.search).has('test') && (window as any).__holdIntro)) return;
-    intro = 'reveal'; introElapsed = 0;
-    invalidate();
-  };
-  const fromUp = new Vector3(0, 1, 0);
-  let fromAspect = camera.aspect;
-  const orientation = new Spring(160);
-  orientation.snap(1);
-  const cancelIntro = () => {
-    if (!introActive()) return;
-    intro = 'cancelled';
-    from = currentPose(); fromUp.copy(camera.up); fromAspect = camera.aspect; orientation.snap(0); orientation.target = 1;
+    width: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--screen-w')) || 1280,
+    height: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--screen-h')) || 800,
   };
   const basePose = (): Pose => lerpPose(from, rail.pose(dest), flight.value);
   // free look on top of the landmark pose: drag orbits around what you look at, wheel or
@@ -734,7 +726,30 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   let pulse = 0, pulseStart = 0;
   let cat: CatState = { mode: 'idle', since: 0, lastActivity: 0 };
   let flickAt = performance.now() + nextFlickIn() * 1000, flickStart = -1e9;
-  let tiltStart = -1e9;
+  let meowStart = -1e9;
+  const meowFrom = new Quaternion(), meowTo = new Quaternion();
+  let ear: ((deg: number) => void) | null = null;
+  let tailSide = 1;
+  const catBox = new Box3(), catPt = new Vector3();
+  let catRect = '';
+  const placeCatButton = () => {
+    const el = o.catEl;
+    if (!el) return;
+    catBox.setFromObject(body);
+    const w = o.stage.clientWidth || innerWidth, h = o.stage.clientHeight || innerHeight;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      catPt.set(i & 1 ? catBox.max.x : catBox.min.x, i & 2 ? catBox.max.y : catBox.min.y, i & 4 ? catBox.max.z : catBox.min.z).project(camera);
+      const x = (catPt.x * 0.5 + 0.5) * w, y = (0.5 - catPt.y * 0.5) * h;
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    const rect = [x0, y0, x1 - x0, y1 - y0].map((n) => Math.round(n));
+    if (rect.join() === catRect || !rect.every(Number.isFinite)) return;
+    catRect = rect.join();
+    Object.assign(el.style, { left: `${rect[0]}px`, top: `${rect[1]}px`, width: `${rect[2]}px`, height: `${rect[3]}px` });
+    el.hidden = false;
+  };
+  undo.push(() => { if (o.catEl) o.catEl.hidden = true; });
   let lastInput = performance.now();
   let srvNext = 0;
   let currentLandmark: Landmark = o.initial.landmark;
@@ -852,17 +867,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     const dt = frameDt(now, last);
     last = now;
     let animating = false;
-    if (!hidden() && (intro === 'reveal' || intro === 'flight')) {
-      introElapsed += dt * 1000;
-      if (intro === 'reveal' && introElapsed >= 240) {
-        introFrom = initialPose(); intro = 'flight'; introElapsed = 0;
-      }
-      if (intro === 'flight' && introElapsed >= 600) { intro = 'done'; camera.up.set(0, 1, 0); }
-      animating = introActive();
-    }
-
     // camera
-    animating = orientation.step(dt) || animating;
     animating = flight.step(dt) || animating;
     animating = orbit.yaw.step(dt) || animating;
     animating = orbit.pitch.step(dt) || animating;
@@ -977,12 +982,25 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       } else look = screenCorners(laptopScreen)[0].clone().lerp(screenCorners(laptopScreen)[2], 0.5);
     }
     if (o.reducedMotion || (look && !finiteVec3(look))) look = null; // reduced motion: the cat keeps its pose
-    const tiltElapsed = now - tiltStart;
-    const tilt = !o.reducedMotion && tiltStart > 0 && tiltElapsed >= 0 && tiltElapsed < 900
-      ? Math.sin((tiltElapsed / 900) * Math.PI) * CAT_TILT : 0;
-    if (tilt) animating = true;
+    // a meow takes the head over: the gaze stays where it was until the reaction ends
+    const since = now - meowStart;
+    const meowing = !o.reducedMotion && since >= 0 && since < MEOW_MS;
+    const pose = meowing ? meowPose(since) : null;
+    if (meowing) animating = true;
+    if (ear && meowStart > 0) ear(pose?.ear ?? 0);
+    if (earNode && meowStart > 0) earNode.quaternion.setFromAxisAngle(EAR_AXIS, earTurn(pose?.ear ?? 0)).premultiply(earQ0!);
+    // asleep while idle (and for reduced motion, like the poster), awake otherwise
+    const awake = !o.reducedMotion && (meowing || cat.mode !== 'idle') ? 1 : 0;
+    if (eyes.length && eyeOpen !== awake) {
+      eyeOpen += (awake - eyeOpen) * damp(18, dt);
+      if (Math.abs(awake - eyeOpen) < 0.01) eyeOpen = awake;
+      else animating = true;
+      eyes.forEach((e) => (e.scale.y = eyeScale(eyeOpen)));
+      dirty = true;
+    }
     let rate = 3;
-    if (look) {
+    if (pose) head.quaternion.slerpQuaternions(meowFrom, meowTo, pose.head);
+    else if (look) {
       const wantLocal = body.worldToLocal(look.clone()).sub(head.position).normalize();
       // world up in the body's frame, so the limits are "above/below" as a cat would feel them
       const upLocal = body.worldToLocal(body.getWorldPosition(v2).add(upWorld)).sub(body.worldToLocal(body.getWorldPosition(new Vector3()))).normalize();
@@ -991,18 +1009,16 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
         const gaze = new Vector3(...g);
         const delta = q.setFromUnitVectors(restForward, gaze);
         wantQ.copy(delta).multiply(headQ0);
-        if (tilt) wantQ.premultiply(q2.setFromAxisAngle(gaze, tilt)); // cock the head around its real gaze axis
         rate = cat.mode === 'stare' ? 2.2 : 6;
         const c = clampQuat(headQ0, wantQ, CAT_HEAD_MAX);
-        wantQ.set(c[0], c[1], c[2], c[3]);
+        clampHead(headQ0, wantQ.set(c[0], c[1], c[2], c[3]), restForward, upLocal);
         head.quaternion.slerp(wantQ, damp(rate, dt));
         // only while it is still turning: a cat holding its gaze needs no new frames
         if (head.quaternion.angleTo(wantQ) > 0.002) animating = true;
       } else look = null;
     }
-    if (!look) {
+    if (!pose && !look) {
       wantQ.copy(headQ0);
-      if (tilt) wantQ.premultiply(q2.setFromAxisAngle(restForward, tilt));
       const c = clampQuat(headQ0, wantQ, CAT_HEAD_MAX);
       wantQ.set(c[0], c[1], c[2], c[3]);
       head.quaternion.slerp(wantQ, damp(rate, dt));
@@ -1012,7 +1028,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     if (!o.reducedMotion && now >= flickAt) { flickStart = now; flickAt = now + nextFlickIn() * 1000; }
     const ft = (now - flickStart) / 700;
     // the tail flicks outward only: swinging inward it would cut into the body and the fan
-    if (ft >= 0 && ft < 1) {
+    if (pose) tail.quaternion.setFromAxisAngle(restForward, tailSide * pose.tail * DEG).multiply(tailQ0);
+    else if (ft >= 0 && ft < 1) {
       const upLocal = body.worldToLocal(tail.getWorldPosition(v).add(upWorld)).sub(tail.position).normalize();
       if (finiteVec3(upLocal)) {
         tail.quaternion.copy(q.setFromAxisAngle(upLocal, -Math.abs(Math.sin(ft * Math.PI * 3)) * (1 - ft) * 28 * DEG)).multiply(tailQ0);
@@ -1025,57 +1042,46 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     if (monitor.update()) dirty = true;
 
     // apply camera
-    if (introActive()) {
-      const initial = intro === 'flight' && introFrom ? introFrom : initialPose();
-      const progress = intro === 'flight' ? Math.min(1, introElapsed / 600) : 0;
-      const k = progress * progress * (3 - 2 * progress);
-      const p = lerpPose(initial, rail.pose('desk'), k);
-      camera.position.set(...p.pos); camera.fov = p.fov;
-      camera.aspect = initial.aspect + ((o.stage.clientWidth || innerWidth) / (o.stage.clientHeight || innerHeight) - initial.aspect) * k;
-      camera.up.set(...initial.up).lerp(upWorld, k).normalize();
-      camera.updateProjectionMatrix(); camera.lookAt(...p.target); lookAt.set(...p.target);
-    } else {
-    const p = basePose();
-    camera.aspect = fromAspect + ((o.stage.clientWidth || innerWidth) / (o.stage.clientHeight || innerHeight) - fromAspect) * orientation.value;
-    const pv = new Vector3(pan[0].value, pan[1].value, pan[2].value);
-    camera.position.set(...p.pos).add(pv);
-    camera.fov = p.fov;
-    camera.updateProjectionMatrix();
-    {
-      camera.up.copy(fromUp).lerp(upWorld, orientation.value).normalize();
-      const tgt = v.set(...p.target).add(pv);
-      const off = camera.position.clone().sub(tgt).multiplyScalar(orbit.dolly.value);
-      off.applyAxisAngle(upWorld, orbit.yaw.value);
-      const right = new Vector3().crossVectors(off, upWorld).normalize();
-      off.applyAxisAngle(right, -orbit.pitch.value);
-      // stay inside the room: past a wall, the window or the ceiling, the camera slides in
-      // toward what it looks at (the desk side stays free), and the dolly follows so zooming
-      // back in answers at once instead of unwinding the overshoot first
-      // (only this frame's view comes in: the zoom setting stays, so turning away from the wall
-      // brings the view back out; a pinch/wheel continues from what is seen, see zoom())
-      roomK = roomFit(tgt.clamp(ROOM_MIN, ROOM_MAX), off);
-      if (roomK < 1) off.multiplyScalar(roomK);
-      // looking around never takes the eye under the desk top, whose underside is not meant to
-      // be seen. The orbit tilts back up to that height (same distance, same direction around),
-      // so the zoom never changes, and the pitch spring stops there so a drag back answers at
-      // once. Never above where the preset view itself puts the eye: landmarks are unchanged
-      const floorY = Math.min(rigDy + manifest.deskBase + 0.04, p.pos[1]);
-      if (tgt.y + off.y < floorY) {
-        const need = floorY - tgt.y, len = off.length(), before = off.clone();
-        if (len > Math.abs(need)) {
-          const flat = Math.hypot(off.x, off.z) || 1, h = Math.sqrt(len * len - need * need);
-          off.set((off.x / flat) * h, need, (off.z / flat) * h);
-          const back = before.angleTo(off); // positive pitch lowers the eye
-          const v = orbit.pitch.value - back, keep = Math.min(orbit.pitch.target, v);
-          orbit.pitch.snap(v);
-          orbit.pitch.target = keep; // a drag back up (target above) is kept, not dropped
-        } else off.y = need; // looking at something far below the floor: raise the eye
-      }
-      camera.position.copy(tgt).add(off);
-      camera.lookAt(tgt);
-      lookAt.copy(tgt);
+  const p = basePose();
+  camera.aspect = (o.stage.clientWidth || innerWidth) / (o.stage.clientHeight || innerHeight);
+  const pv = new Vector3(pan[0].value, pan[1].value, pan[2].value);
+  camera.position.set(...p.pos).add(pv);
+  camera.fov = p.fov;
+  camera.updateProjectionMatrix();
+  {
+    camera.up.copy(upWorld);
+    const tgt = v.set(...p.target).add(pv);
+    const off = camera.position.clone().sub(tgt).multiplyScalar(orbit.dolly.value);
+    off.applyAxisAngle(upWorld, orbit.yaw.value);
+    const right = new Vector3().crossVectors(off, upWorld).normalize();
+    off.applyAxisAngle(right, -orbit.pitch.value);
+    // stay inside the room: past a wall, the window or the ceiling, the camera slides in
+    // toward what it looks at (the desk side stays free), and the dolly follows so zooming
+    // back in answers at once instead of unwinding the overshoot first
+    // (only this frame's view comes in: the zoom setting stays, so turning away from the wall
+    // brings the view back out; a pinch/wheel continues from what is seen, see zoom())
+    roomK = roomFit(tgt.clamp(ROOM_MIN, ROOM_MAX), off);
+    if (roomK < 1) off.multiplyScalar(roomK);
+    // looking around never takes the eye under the desk top, whose underside is not meant to
+    // be seen. The orbit tilts back up to that height (same distance, same direction around),
+    // so the zoom never changes, and the pitch spring stops there so a drag back answers at
+    // once. Never above where the preset view itself puts the eye: landmarks are unchanged
+    const floorY = Math.min(rigDy + manifest.deskBase + 0.04, p.pos[1]);
+    if (tgt.y + off.y < floorY) {
+      const need = floorY - tgt.y, len = off.length(), before = off.clone();
+      if (len > Math.abs(need)) {
+        const flat = Math.hypot(off.x, off.z) || 1, h = Math.sqrt(len * len - need * need);
+        off.set((off.x / flat) * h, need, (off.z / flat) * h);
+        const back = before.angleTo(off); // positive pitch lowers the eye
+        const v = orbit.pitch.value - back, keep = Math.min(orbit.pitch.target, v);
+        orbit.pitch.snap(v);
+        orbit.pitch.target = keep; // a drag back up (target above) is kept, not dropped
+      } else off.y = need; // looking at something far below the floor: raise the eye
     }
-    }
+    camera.position.copy(tgt).add(off);
+    camera.lookAt(tgt);
+    lookAt.copy(tgt);
+  }
     camera.updateMatrixWorld();
 
     const away = dest !== 'desk' || pan.some((s) => Math.abs(s.target) > 0.01) || Math.abs(orbit.yaw.target) > 0.02 || Math.abs(orbit.pitch.target) > 0.02 || Math.abs(orbit.dolly.target - 1) > 0.03;
@@ -1099,6 +1105,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       }
       return { quad: out, facing };
     };
+    placeCatButton();
     dock.update([quad(screenCorners(laptopScreen)), quad(contactsCorners()), ...(o.infoEl ? [quad(infoCorners())] : [])]);
     // Focus can only move onto the monitor once its real DOM quad is visible. From the
     // close laptop intro it starts behind the eye; notifying before Dock rejected focus.
@@ -1152,21 +1159,47 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     : body.worldToLocal(lc[0].clone().lerp(lc[2], 0.5)).sub(head.position).normalize();
   if (!finiteVec3(restForward) || restForward.lengthSq() < 1e-6) restForward.set(1, 0, 0);
   else restForward.normalize();
+  // ear nodes replace the in-mesh flick (which would otherwise deform the new ears and eyes)
+  ear = earNode ? null : findEar(head, restForward);
+  /** The turn toward the pointer: at most 12 degrees from where the head is, chin up 4, rolled 5,
+   *  inside the gaze limits. */
+  function startMeow() {
+    meowStart = performance.now();
+    flickStart = -1e9;
+    meowFrom.copy(head.quaternion);
+    if (hasPointer) raycaster.setFromCamera(pointer, camera);
+    const at = hasPointer ? raycaster.ray.at(1.2, new Vector3()) : camera.position.clone();
+    const up = body.worldToLocal(body.getWorldPosition(new Vector3()).add(upWorld)).sub(body.worldToLocal(body.getWorldPosition(new Vector3()))).normalize();
+    const now = restForward.clone().applyQuaternion(q.copy(meowFrom).multiply(q2.copy(headQ0).invert()));
+    const want = body.worldToLocal(at).sub(head.position).normalize();
+    const turn = new Quaternion().setFromUnitVectors(now, want);
+    const angle = now.angleTo(want);
+    if (angle > 12 * DEG) turn.slerp(new Quaternion(), 1 - (12 * DEG) / angle);
+    const gaze = new Vector3(...constrainGaze(restForward.toArray() as [number, number, number], now.clone().applyQuaternion(turn).toArray() as [number, number, number], up.toArray() as [number, number, number], CAT_GAZE));
+    const right = new Vector3().crossVectors(gaze, up).normalize();
+    meowTo.copy(meowFrom).premultiply(q.setFromUnitVectors(now, gaze))
+      .premultiply(q.setFromAxisAngle(right, 4 * DEG)).premultiply(q.setFromAxisAngle(gaze, 5 * DEG));
+    const c = clampQuat(headQ0, meowTo, CAT_HEAD_MAX);
+    clampHead(headQ0, meowTo.set(c[0], c[1], c[2], c[3]), restForward, up);
+    // the tail's hook swings away from the body
+    const hook = new Box3().setFromObject(tail).getCenter(new Vector3());
+    const root = tail.getWorldPosition(new Vector3());
+    const axis = restForward.clone().applyQuaternion(body.getWorldQuaternion(q2));
+    const away = hook.clone().sub(body.getWorldPosition(new Vector3()));
+    tailSide = new Vector3().crossVectors(axis, hook.sub(root)).dot(away) >= 0 ? 1 : -1;
+  }
   const raycaster = new Raycaster();
 
   // ---------- world API ----------
   const world: SceneWorld = {
     fly(to) {
-      const wasIntro = introActive();
-      cancelIntro();
       announcedLandmark = null;
       lastInput = performance.now();
       if (to === 'laptop') needViews('laptop');
       else if (to === 'monitor') needViews('monitor', 'contacts');
-      if (!wasIntro && to === dest && settled()) { invalidate(); return; } // notify focus on a fresh projected frame
+      if (to === dest && settled()) { invalidate(); return; } // notify focus on a fresh projected frame
       // start from the camera exactly as it is, then fold the free-look offsets into the flight
       from = currentPose();
-      fromUp.copy(camera.up); fromAspect = camera.aspect; orientation.snap(o.reducedMotion ? 1 : 0); orientation.target = 1;
       dest = to;
       orbit.yaw.snap(0); orbit.pitch.snap(0); orbit.dolly.snap(1);
       for (const sp of pan) sp.snap(0);
@@ -1184,7 +1217,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       deskDone = null;
       deskTween = null;
       done?.();
-      if (!revealed) { heldPose = null; setDeskHeight(target); rebuildPoses(); invalidate(); return Promise.resolve(); }
+      if (!revealed) { setDeskHeight(target); rebuildPoses(); invalidate(); return Promise.resolve(); }
       const from = rigDy + manifest.deskBase;
       deskTween = new Tween(from, target, performance.now(), o.reducedMotion ? 0 : 1500);
       invalidate();
@@ -1235,9 +1268,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     },
     meow() {
       pulse = 0.6; pulseStart = performance.now();
-      flickStart = performance.now();
-      tiltStart = performance.now();
       cat = catStep(cat, performance.now(), { activity: true });
+      if (!o.reducedMotion) startMeow();
       invalidate();
     },
     stare() {
@@ -1268,10 +1300,6 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     // the monitor's panes (the terminal scrolls, so a drag there stays a scroll)
     surfaces: [o.contactsEl, ...(o.infoEl ? [o.infoEl] : [])],
     zoom(f, x, y) {
-      if (introActive()) {
-        cancelIntro(); from = currentPose(); fromUp.copy(camera.up);
-        flight.snap(0); // preserve this view while normal springs answer the gesture
-      }
       lastInput = performance.now();
       // against a wall the view is nearer than the zoom setting: continue from what is seen
       if (roomK < 1) { orbit.dolly.snap(orbit.dolly.value * roomK); roomK = 1; }
@@ -1293,10 +1321,6 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       invalidate();
     },
     orbit(dx, dy) {
-      if (introActive()) {
-        cancelIntro(); from = currentPose(); fromUp.copy(camera.up);
-        flight.snap(0); // preserve this view while normal springs answer the gesture
-      }
       lastInput = performance.now();
       orbit.yaw.target = clamp(orbit.yaw.target - dx * 0.005, -YAW(), YAW());
       // grab-the-scene: moving the pointer up tilts the view down, like dragging right turns left
@@ -1342,13 +1366,11 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
 
   const onResize = () => {
     const before = currentPose();
-    heldPose = null;
     const wasSettled = flight.value === 1;
-    if (intro === 'flight') { introFrom = { ...before, up: camera.up.toArray() as Vec3, aspect: camera.aspect }; introElapsed = 0; }
     sizeOverlays();
     applySize();
     // a re-fit (keyboard, rotation) glides from the current view instead of jumping
-    if (!introActive() && wasSettled && !o.reducedMotion && lookAt.lengthSq() > 0) {
+    if (wasSettled && !o.reducedMotion && lookAt.lengthSq() > 0) {
       from = before;
       flight.snap(0);
       flight.target = 1;
@@ -1365,13 +1387,12 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     document.removeEventListener('visibilitychange', onVis);
   });
 
-  if (new URLSearchParams(location.search).has('test')) (window as any).__scene = { scene, camera, renderer, rail, flight, dest: () => dest, orbit, invalidate, world: () => world, hold: () => hold, pan, views: () => [...exact], intro: () => intro, releaseIntro: () => { (window as any).__holdIntro = false; beginIntro(); }, corners: () => screenCorners(laptopScreen).map(p => p.toArray()) };
+  if (new URLSearchParams(location.search).has('test')) (window as any).__scene = { scene, camera, renderer, rail, flight, dest: () => dest, orbit, invalidate, world: () => world, hold: () => hold, pan, views: () => [...exact], corners: () => screenCorners(laptopScreen).map(p => p.toArray()) };
   sizeOverlays();
   applySize();
   // the monitor's canvas is drawn in the site font (before its first upload below)
   await Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 24px "JetBrains Mono"`, 'a█─')));
   o.signal?.throwIfAborted();
-  document.documentElement.dataset.consoleFont = 'ready';
   monitor.update();
   await yieldToMain();
   // shaders: linked in parallel where the driver can (KHR_parallel_shader_compile), then each
@@ -1433,7 +1454,6 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   // loading there (it simply paints once shown)
   document.body.dataset.projecting = '';
   undo.push(() => { delete document.body.dataset.projecting; });
-  heldPose = null;
   applySize(); // scene layout establishes the canvas CSS bounds before the authoritative draw
   o.stage.after(canvas); // above the pinned screens (they show through its windows)
   drawing = true;
@@ -1460,7 +1480,6 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
 
   return {
     world,
-    beginIntro,
     async prepare(read) {
       // An input may change preferences during any atlas or fence wait. Commit the
       // reveal in the same synchronous checkpoint that verifies the covered snapshot.

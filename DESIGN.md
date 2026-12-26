@@ -17,6 +17,27 @@ Do not introduce a generic marketing hero, project cards, invented professional
 claims, company names, or location coordinates. A projects section requires a new
 content decision; it is not part of this refinement.
 
+## Neko's Desk (2026-12-27)
+
+The redesign in [SITE.md](docs/design/neko-desk/SITE.md) and
+[LANGUAGE.md](docs/design/neko-desk/LANGUAGE.md). Where they differ from the sections
+below or the older log, they win.
+
+- The first frame is the still desk with Neko asleep. There is no console intro.
+- Header: the sleeping-cat mark with `alxnko.dev`, and Settings. Two labelled keys,
+  Terminal and Contacts, sit at the bottom; a viewfinder pair holds Wide view and
+  Reset camera. `Back to desk` is in the header during focus.
+- Settings is one native dialog: theme (System/Day/Night), 3D or Lite, sound, RGB,
+  and hide interface. There is no in-app reduced-motion switch; the system setting
+  is followed. Lift and fan have no Settings controls yet (the terminal has `desk`
+  and `fan`).
+- Below 960px a focused terminal is flat, so text stays at 14px or more.
+- System sans for the interface, JetBrains Mono for the shell. Raised keys,
+  10px corners, 16px surfaces. Colors live in `design/tokens.json`.
+- Budgets (owner, 2026-12-27): the full smooth redesign may spend more on the 3D
+  path. GLB 700 KiB (was 250), atlases 400 KiB at 1024 and 1200 KiB at 2048 (were
+  120 and 450), 150,000 triangles (was 40,000). JS, CSS and poster limits are unchanged.
+
 ## Sources of truth
 
 - `src/content/site.ts`: approved identity and contacts; never invent public facts.
@@ -30,20 +51,11 @@ content decision; it is not part of this refinement.
 
 ## Visual rules
 
-JetBrains Mono is the UI and terminal font; VT323 belongs to the handle mark.
-Fonts are self-hosted, including the monospace symbols subset. Preserve column
-alignment rather than substituting a display font inside the terminal.
-
-Dark surfaces use graphite neutrals; daytime uses the current paper/wall palette.
-The screens remain dark in both themes. Green is the default signal and RGB accent;
-`rgb` changes one coordinated accent throughout the interface and desk. Amber
-communicates warning or motor activity. Check actual text/background contrast in
-both themes, including camera positions where scene chrome overlaps objects.
-
-Use the existing 4px spacing scale, token radii, and named layer tokens. Chrome
-remains light and unobtrusive, with the owner's per-glyph halo treatment. Filled
-chrome panels and blend-mode text were rejected in R38. A new skill's generic
-aesthetic preferences must not override these decisions.
+Self-host the mono fonts, including the symbols subset, and preserve terminal
+column alignment. Warm paper by day, blue-graphite by night; screens stay dark in
+both. Green is the default signal and `rgb` changes one coordinated accent for the
+terminal and desk. Control contrast does not depend on the chosen RGB. Controls
+that cross the scene have a solid backing.
 
 ## Interaction and motion
 
@@ -65,21 +77,22 @@ from the current state; do not add animation to repeated typing. Respect reduced
 motion, suspend hidden-page work, and keep continuous scene values outside UI
 state updates. No new motion library is required by the design.
 
-## Console entry and scene quality
+## Loading and scene quality
 
-The approved 3D entry starts on black with the same semantic terminal used on
-its physical laptop screen. Select readable responsive logical dimensions before
-first terminal paint, then freeze those dimensions through the reveal and camera
-pullback. Phones retain the screen proportions and surrounding black space.
-Actual display corners and canvas bounds determine the initial camera; poster
-images are reserved for the lite illustration and sharing metadata.
+The 3D entry starts on the still desk with both primary actions; there is no
+console intro and nothing is autofocused. The one semantic terminal stays usable
+while the desk loads: typing or tabbing into it shows it, and explicit visitor
+input owns the camera once the desk mounts. Logical screen dimensions are fixed
+in CSS (1280 x 800).
+
+Actual display corners and canvas bounds determine the camera; poster images are
+the loading still, the lite illustration and sharing metadata.
 
 Wait for critical scene resources, used fonts, GPU preparation and a covered
 projected frame before uncovering the desk. Preserve terminal nodes, focus,
-selection, scroll and wrapping. Explicit visitor input owns the camera once it
-interrupts the intro. Reduced motion skips the reveal duration and spatial travel;
-failures preserve the lite interface. Never manufacture loading percentages or
-repeat boot logs in a separate console.
+selection, scroll and wrapping. Reduced motion skips spatial travel; failures
+preserve the lite interface. Never manufacture loading percentages or repeat
+boot logs in a separate console.
 
 Rounded props preserve their per-part normal smoothing through mesh joining;
 broad hard planes use selective weighted normals before baking. The cat is a

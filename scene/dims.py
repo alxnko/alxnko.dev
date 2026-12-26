@@ -64,25 +64,13 @@ GAMEPAD = dict(x=0.0, y=0.02, yaw=-5.0, width=0.161)
 
 # --- fan + cat ------------------------------------------------------------------
 FAN = dict(x=-0.487, y=-0.25, yaw=6.0, r=0.09, depth=0.10, center_h=0.106)
-# pass-2 loaf (beb42a2, the owner's pick): lying over the drum top, head low at the laptop end,
-# merged into the chest (no neck). y_shift: the pass-2 drum was 7 cm deep, this one 10 cm -
-# slide the cat forward so the paws drape over the front edge as before. pivot: head-frame
-# offset of the gaze pivot from the old head centre (x = gaze, z = up); head_w is the full
-# width (+12% figurine head), head_lift raises the head 5 mm while keeping that pivot fixed.
-CAT = dict(head_w=0.0717, head_yaw=40.0, head_tilt=6.0,     # yaw: turned towards the laptop; tilt > 0: chin up
-           y_shift=-0.015, phi_shift=-8.0, pivot=(0.0, 0.0, -0.008),
-           head_lift=0.005, face="sleep")   # face: sleep (subtle closed eyes) | smooth (no eye relief)
+# In millimetres above the fan crown, then in the face frame.
+# center sits 11 mm above and 2 mm ahead of the first pose, which sank the chin 6 mm into the drum.
+# ear_l_shift (world mm) keeps the left ear clear of the shoulder across the runtime head clamp.
+CAT = dict(center=(25.5,-49.9,40), neck=(0,15,-9), yaw=13, chin=12, face="plush",
+           ear_l_shift=(1.1,-2.8,2))
 
-# --- pass 9 props (owner photos 3d-table-references/headphones, sharks) -----------------
-# QCY H3S over-ear headphones set down on the desk in front of the laptop, right of the fan
-# (headphones/1.jpg). Modelled unworn (the band's spring pulls the cups together), then laid
-# down the way a rigid object comes to rest (build.rest_pose): on a stable face of its convex
-# hull, the one whose up is closest to `up` (model frame: cups along x, band towards +z). `up` is the
-# flat-lying face (cup oval across y up), NOT the cup outer plate (+x): with a diagonal up the plates
-# scored higher and the pair stood on end like a totem.
-HEADPHONES = dict(x=-0.250, y=-0.198, yaw=62.0, up=(0.0, 0.98, -0.17),
-                  band_r=0.080, band_w=0.036, band_t=0.011,
-                  cup=(0.041, 0.050), shell=(0.048, 0.074), cushion=(0.022, 0.048))
+HEADPHONES = dict(x=-.225, y=-.196, yaw=-9)
 # sharkslides foam slides on the floor under the desk's right end, left of the right foot,
 # toes towards the viewer (sharks/4jpg), casually splayed. Real size (EU 42-43): 28 x 11 cm,
 # 7-8 cm tall at the head. x/y centre, yaw (deg)
@@ -101,5 +89,6 @@ SOCKET = dict(x=-0.67, z=0.30)   # pass 8: below the rail line (at 0.60 its top 
 CONDUIT_X = 0.66
 
 # --- cameras ------------------------------------------------------------------------
-CAM_DESK = dict(loc=(0.16, -1.55, 1.42), target=(-0.06, 0.02, 0.88), hfov=50.0, aspect=1.6)
-CAM_WIDE = dict(loc=(0.95, -2.55, 1.85), target=(-0.15, 0.0, 0.85), hfov=55.0, aspect=1.6)
+CAM_DESK = dict(loc=(1.02,-1.38,1.48), target=(-.132,-.052,.955), hfov=48.4555, aspect=1.6)
+CAM_PORTRAIT = dict(loc=(-.146,-1.09,1.028), target=(-.395,-.142,.931), hfov=36.5, aspect=390/844)
+CAM_WIDE = dict(loc=(.62, -2.89, 1.88), target=(-.025, -.045, .76), hfov=55.0, aspect=1.6)

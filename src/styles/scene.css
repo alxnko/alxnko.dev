@@ -58,27 +58,7 @@
   pointer-events: auto;
 }
 
-/* chrome floats over the canvas */
-:is([data-mode="scene"], [data-projecting]) .bar {
-  position: fixed;
-  inset: 0 0 auto;
-  border-bottom-color: transparent;
-}
-
-:is([data-mode="scene"], [data-projecting]) .toggles {
-  margin-left: auto;
-}
-
-:is([data-mode="scene"], [data-projecting]) .bar-home,
-:is([data-mode="scene"], [data-projecting]) .bar-meta,
-:is([data-mode="scene"], [data-projecting]) .foot,
-:is([data-mode="scene"], [data-projecting]) .poster figcaption,
-:is([data-mode="scene"], [data-projecting]) .contacts .label-path {
-  display: none;
-}
-
-/* the poster matches the desk landmark; it shows while the scene loads, then the live
-   scene replaces it (never both at once) */
+/* the still poster is the first frame; the live scene replaces it (never both at once) */
 [data-scene="ready"] .poster {
   opacity: 0;
   visibility: hidden;
@@ -117,34 +97,87 @@
   padding: 0;
 }
 
-:is([data-mode="scene"], [data-projecting]) .identity {
+/* the header's contacts: the monitor's own links, lifted off the desk (the dock keeps
+   writing its transform underneath, hence !important) */
+body[data-mode="scene"][data-contacts] #contacts {
+  position: fixed;
+  z-index: var(--z-dock);
+  top: calc(max(env(safe-area-inset-top) + var(--sp-3), 5.33svh) + 224px);
+  bottom: auto;
+  left: calc(env(safe-area-inset-left) + 4.44vw);
+  width: min(360px, 100vw - 2 * var(--sp-5)) !important;
+  height: auto !important;
+  max-height: calc(100svh - 5.33svh - 224px - 72px);
+  overflow: auto;
+  padding: var(--sp-3) var(--sp-4);
+  transform: none !important;
+  visibility: visible !important;
+  pointer-events: auto;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-m);
+  background: var(--c-bg-elev);
+  color: var(--c-fg);
+  font-size: var(--fs-3);
+  line-height: 1.5;
+}
+
+body[data-mode="scene"][data-contacts] #contacts .label {
+  padding-bottom: var(--sp-2);
+  color: var(--c-fg-muted);
+  font-size: var(--fs-1);
+}
+
+body[data-mode="scene"][data-contacts] #contacts a {
+  min-height: 44px;
+  padding: var(--sp-2) 0;
+  grid-template-columns: 11ch minmax(0, 1fr) 20px;
+  column-gap: 12px;
+  color: var(--c-fg);
+  border-color: var(--c-line);
+}
+
+body[data-mode="scene"][data-contacts] #contacts a .c-key {
+  color: var(--c-accent);
+}
+
+@media (max-aspect-ratio: 78/100) {
+  body[data-mode="scene"][data-contacts] #contacts {
+    top: calc(env(safe-area-inset-top) + 264px);
+    left: calc(24px + env(safe-area-inset-left));
+    max-height: calc(100svh - 264px - 72px);
+  }
+}
+
+/* a short landscape phone: beside the header, not under it */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  body[data-mode="scene"][data-contacts] #contacts {
+    top: var(--sp-8);
+    left: calc(4.44vw + 340px);
+    max-height: calc(100svh - 2 * var(--sp-8));
+  }
+}
+
+/* the cat is a button: src/scene/index.ts lays it over the figurine */
+.cat-btn { display: none; }
+
+:is([data-mode="scene"]) .cat-btn:not([hidden]) {
+  display: block;
   position: fixed;
   z-index: var(--z-chrome);
-  top: calc(env(safe-area-inset-top) + var(--sp-3));
-  left: var(--gutter);
   padding: 0;
-  pointer-events: none;
+  border: 0;
+  border-radius: var(--r-l);
+  background: none;
+  cursor: pointer;
 }
 
-:is([data-mode="scene"], [data-projecting]) .identity a {
-  pointer-events: auto;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .eyebrow,
-:is([data-mode="scene"], [data-projecting]) .identity .facts dt {
+[data-mode="scene"]:is([data-view="laptop"], [data-view="monitor"], [data-noui], [data-typing]) .cat-btn {
   display: none;
 }
 
-:is([data-mode="scene"], [data-projecting]) .mark {
-  font-size: var(--fs-7);
-}
-
-:is([data-mode="scene"], [data-projecting]) .facts {
-  display: block;
-  margin-top: var(--sp-2);
-  padding: 0;
-  border: 0;
-  font-size: var(--fs-2);
+[data-mode="scene"] .cat-btn:focus-visible {
+  outline: 3px solid var(--c-fg);
+  outline-offset: 0;
 }
 
 /* pinned screens: the live DOM terminal and contacts are mapped onto the laptop and monitor
@@ -242,13 +275,13 @@
 :is([data-mode="scene"], [data-projecting]) .contacts a {
   min-height: 0;
   padding: 26px 0;
-  grid-template-columns: 5ch minmax(0, 1fr) 24px;
+  grid-template-columns: 11ch minmax(0, 1fr) 24px;
   color: var(--ansi-fg);
   border-color: var(--term-rule, #232326);
 }
 
 :is([data-mode="scene"], [data-projecting]) .contacts a .c-key {
-  color: var(--ansi-accent);
+  color: var(--ansi-dim);
 }
 
 /* touch: the links share out the panel's whole height, so each row is as tall a tap target
@@ -285,120 +318,6 @@
 }
 
 /* back to the desk view: appears whenever you have flown or looked away */
-.back {
-  display: none;
-}
-
-:is([data-mode="scene"], [data-projecting]) .back:not([hidden]) {
-  display: inline-flex;
-  position: fixed;
-  z-index: var(--z-chrome);
-  top: calc(env(safe-area-inset-top) + var(--sp-3));
-  left: 50%;
-  transform: translateX(-50%);
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: 44px;
-  padding: 0 var(--sp-4);
-  border: 1px solid var(--c-line-strong);
-  border-radius: var(--r-m);
-  background: var(--c-bg-elev);
-  color: var(--c-fg);
-  font-size: var(--fs-2);
-}
-
-/* a generous invisible margin: in a close view a live screen sits right under the button, and
-   a slightly low tap must still mean "back", never open a contact link */
-@media (pointer: coarse) {
-  :is([data-mode="scene"], [data-projecting]) .back:not([hidden])::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 -20px; /* below only: sideways it would cover the toggles on narrow phones */
-  }
-}
-
-.back:hover {
-  border-color: var(--c-fg-subtle);
-}
-
-.back kbd {
-  color: var(--c-fg-subtle);
-  font-size: var(--fs-1);
-}
-
-@media (pointer: coarse) {
-  .back kbd { display: none; }
-}
-
-/* landmark nav + hint */
-:is([data-mode="scene"], [data-projecting]) .nav {
-  display: block;
-  position: fixed;
-  z-index: var(--z-chrome);
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + var(--sp-5));
-  transform: translateX(-50%);
-}
-
-.nav ul {
-  display: flex;
-  gap: var(--sp-2);
-}
-
-.nav button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 var(--sp-3);
-  color: var(--c-fg-muted);
-  font-size: var(--fs-2);
-  border-bottom: 1px solid transparent;
-}
-
-.nav button:hover {
-  color: var(--c-fg);
-}
-
-.nav button[aria-current="true"] {
-  color: var(--c-fg);
-  border-bottom-color: var(--c-accent);
-}
-
-:is([data-mode="scene"], [data-projecting]) .hint {
-  display: block;
-  position: fixed;
-  z-index: var(--z-chrome);
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + var(--sp-5) + 52px);
-  color: var(--c-fg-subtle);
-  font-size: var(--fs-1);
-  text-align: center;
-  pointer-events: none;
-  transition: opacity var(--d-base) var(--ease);
-}
-
-[data-interacted] .hint {
-  opacity: 0;
-}
-
-/* The baseline remains lite unless the first-paint bootstrap explicitly activates 3D. */
-[data-boot="3d"] body { background: #000; height: 100dvh; overflow: hidden; }
-[data-boot="3d"] body:not([data-scene="ready"]) > :not(.sheet):not(script),
-[data-boot="3d"] body:not([data-scene="ready"]) .sheet > :not(.term) { visibility: hidden; }
-[data-boot="3d"] body:not([data-scene="ready"]) .sheet { display: block; position: static; padding: 0; z-index: auto; }
-[data-boot="3d"] body:not([data-scene="ready"]) .term {
-  visibility: visible;
-  transform: translate(var(--intro-x), var(--intro-y)) scale(var(--intro-scale));
-}
-[data-boot="3d"] body:not([data-scene="ready"]) .term[data-dock="screen"] { visibility: visible; }
-[data-boot="3d"] body:not([data-scene="ready"]) .term a { pointer-events: none; }
-[data-boot="3d"] body:not([data-scene="ready"]) .stage-canvas { opacity: 0; }
-[data-boot="3d"] body[data-scene="ready"] .poster { display: none; }
-[data-boot="3d"] .term .term-form { padding-top: 0; }
-
-/* selection follows attention: in 3D only the screen you have flown to is selectable (the
-   terminal at the laptop, the contacts at the monitor); chrome and far-away screens are not.
-   Inputs stay typeable regardless (user-select does not affect editing). */
 :is([data-mode="scene"], [data-projecting]) {
   -webkit-user-select: none;
   user-select: none;
@@ -418,7 +337,7 @@
   pointer-events: auto;
 }
 
-/* the monitor's right pane (role, location, rank link), pinned like the contacts */
+/* the monitor's right pane (role, location), pinned like the contacts */
 .mon-info {
   display: none;
 }
@@ -451,17 +370,6 @@
 .mon-info dt { color: var(--ansi-dim); font-size: 26px; }
 .mon-info dd { margin: 0; }
 
-.mon-info a {
-  color: var(--ansi-amber);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--ansi-amber) 40%, transparent);
-  text-underline-offset: 6px;
-}
-
-.mon-info a:hover {
-  text-decoration-color: currentColor;
-}
-
 :is([data-mode="scene"], [data-projecting])[data-view="monitor"] .mon-info {
   -webkit-user-select: text;
   user-select: text;
@@ -483,58 +391,9 @@
    glyph and icon, so each letter separates from whatever is behind it (bright keyboard,
    dark monitor, lit wall) while staying invisible over empty wall. Per-glyph by nature,
    theme-aware, and never a glow. */
-:is([data-mode="scene"], [data-projecting]) {
-  --halo: color-mix(in srgb, var(--c-bg) 78%, transparent);
-  --halo-soft: color-mix(in srgb, var(--c-bg) 45%, transparent);
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity,
-:is([data-mode="scene"], [data-projecting]) .toggles,
-:is([data-mode="scene"], [data-projecting]) .nav,
-:is([data-mode="scene"], [data-projecting]) .hint,
-:is([data-mode="scene"], [data-projecting]) .back {
-  text-shadow: 0 0 1px var(--halo), 0 0 3px var(--halo), 0 0 10px var(--halo-soft);
-}
-
-/* day: the hint sits over the dark floor under the desk, where no halo can separate small
-   gray text (a pale halo there only makes a muddy smudge), so it gets a small frosted chip
-   in the page colour with full-strength ink */
-:root[data-theme="light"] :is([data-mode="scene"], [data-projecting]) .hint {
-  color: var(--c-fg);
-  text-shadow: none;
-}
-
-:root[data-theme="light"] :is([data-mode="scene"], [data-projecting]) .hint > span {
-  padding: 3px 10px;
-  border-radius: var(--r-m);
-  background: color-mix(in srgb, var(--c-bg) 82%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-:is([data-mode="scene"], [data-projecting]) .toggles .icon,
-:is([data-mode="scene"], [data-projecting]) .nav .icon {
-  filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 4px var(--halo-soft));
-}
-
-/* the mark's blinking underscore and the active-tab rule keep their colour, just lifted */
-:is([data-mode="scene"], [data-projecting]) .nav button[aria-current="true"] {
-  box-shadow: 0 1px 3px var(--halo-soft);
-}
-
-/* Pinned panels must never scroll as a whole: focusing a link inside a clipped box would
-   otherwise scroll it and slide rows under the monitor bar. `clip` (unlike `hidden`) is not
-   a scroll container. The terminal's own output area (.term-screen) still scrolls. */
-:is([data-mode="scene"], [data-projecting], [data-boot="3d"] body) .term,
 :is([data-mode="scene"], [data-projecting]) .contacts,
 :is([data-mode="scene"], [data-projecting]) .mon-info {
   overflow: clip;
-}
-
-/* portrait phones at a screen: the screen is the content; the identity keeps just the mark */
-:is([data-mode="scene"], [data-projecting])[data-view="laptop"] .identity :is(.name, .facts),
-:is([data-mode="scene"], [data-projecting])[data-view="monitor"] .identity :is(.name, .facts) {
-  display: none;
 }
 
 /* phone typing mode: nothing floats over the terminal while the keyboard is up */
@@ -544,29 +403,6 @@
 
 /* transitions that follow the scene: chrome colours cross-fade with the 3D day/night mix
    (600 ms), the back button fades instead of popping, the active tab's rule slides */
-:is([data-mode="scene"], [data-projecting]) :is(.identity, .identity a, .toggle, .nav button, .hint, .back) {
-  transition-property: color, border-color, background-color, text-shadow, opacity;
-  transition-duration: var(--d-slow);
-  transition-timing-function: var(--ease);
-}
-
-:is([data-mode="scene"], [data-projecting]) .back:not([hidden]) {
-  transition: opacity var(--d-base) var(--ease), color var(--d-slow) var(--ease);
-}
-
-@starting-style {
-  :is([data-mode="scene"], [data-projecting]) .back:not([hidden]) {
-    opacity: 0;
-  }
-}
-
-.nav button {
-  transition: color var(--d-fast) var(--ease), border-color var(--d-base) var(--ease);
-}
-
-/* ---- view mode (no UI): the interface fades out, one quiet eye button brings it back ---- */
-.toggle-view { display: none; }
-:is([data-mode="scene"], [data-projecting]) .toggle-view { display: inline-flex; }
 
 :is([data-mode="scene"], [data-projecting])[data-noui] :is(.identity, .bar, .nav, .hint, .back) {
   opacity: 0;
@@ -603,105 +439,7 @@
 
 /* ---- top row (scene): one 44px row under the safe area, three aligned zones ----------------
    left: the mark · centre: ← desk · right: day / view / sound. Every control is a flat 44px
-   target in the same type size; the identity details hang under the mark on the same left
-   edge, on the 4/8 spacing grid. */
-:is([data-mode="scene"], [data-projecting]) {
-  --top-row: 44px;
-  --top-y: max(env(safe-area-inset-top), var(--sp-2));
-}
-
-:is([data-mode="scene"], [data-projecting]) .bar {
-  top: var(--top-y);
-  height: var(--top-row);
-  min-height: 0;
-  padding: 0 calc(var(--gutter-r) - var(--sp-2)) 0 var(--gutter);
-  align-items: center;
-  background: none;
-  border: 0;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity {
-  top: var(--top-y);
-  left: var(--gutter);
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .mark-h {
-  display: flex;
-  align-items: center;
-  height: var(--top-row);
-  margin: 0;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .mark {
-  font-size: 32px;
-  line-height: 1;
-  transform: none;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .name {
-  margin-top: var(--sp-1);
-  font-size: var(--fs-3);
-  line-height: 20px;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .facts {
-  margin-top: var(--sp-2);
-  display: grid;
-  grid-template-columns: 1fr;
-  justify-items: start;
-  gap: var(--sp-1);
-  font-size: var(--fs-2);
-  line-height: 20px;
-}
-
-:is([data-mode="scene"], [data-projecting]) .identity .facts dd { padding: 0; }
-
-:is([data-mode="scene"], [data-projecting]) .toggles {
-  height: var(--top-row);
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-:is([data-mode="scene"], [data-projecting]) .toggle {
-  height: var(--top-row);
-  min-height: var(--top-row);
-  padding: 0 var(--sp-2);
-  font-size: var(--fs-2);
-}
-
-/* ← desk: centred in the same row, flat like the toggles (no box) */
-:is([data-mode="scene"], [data-projecting]) .back:not([hidden]) {
-  top: var(--top-y);
-  height: var(--top-row);
-  min-height: 0;
-  padding: 0 var(--sp-3);
-  border: 0;
-  border-radius: var(--r-s);
-  background: none;
-  color: var(--c-fg);
-  font-size: var(--fs-2);
-  gap: var(--sp-2);
-}
-
-:is([data-mode="scene"], [data-projecting]) .back:not([hidden]):hover {
-  color: var(--c-fg);
-  background: color-mix(in srgb, var(--c-bg) 35%, transparent);
-}
-
-@media (max-width: 719px) {
-  :is([data-mode="scene"], [data-projecting]) .identity .mark { font-size: 26px; }
-  :is([data-mode="scene"], [data-projecting]) .toggle { padding: 0; min-width: 44px; justify-content: center; }
-  :is([data-mode="scene"], [data-projecting]) .toggle-label { display: none; }
-}
-
-/* desktop reads from further away: one step up for the whole chrome (phones keep theirs) */
-@media (min-width: 720px) and (pointer: fine) {
-  :is([data-mode="scene"], [data-projecting]) .identity .mark { font-size: 40px; }
-  :is([data-mode="scene"], [data-projecting]) .identity .name { font-size: var(--fs-5); line-height: 26px; }
-  :is([data-mode="scene"], [data-projecting]) .identity .facts { font-size: var(--fs-4); line-height: 24px; gap: var(--sp-1); }
-  :is([data-mode="scene"], [data-projecting]) :is(.toggle, .back:not([hidden]), .nav button) { font-size: 0.9375rem; }
-  :is([data-mode="scene"], [data-projecting]) .hint, [data-boot="3d"] body:not([data-scene="ready"]) > #hint { font-size: var(--fs-2); }
-}
+   target in the same type size; the header hangs below it, on the 4/8 spacing grid. */
 
 /* ^C sits where the hint is (clear of the nav); the hint steps aside while it shows */
 :is([data-mode="scene"], [data-projecting]) .intr:not([hidden]) {
@@ -719,6 +457,3 @@
   pointer-events: none;
 }
 
-[data-boot="3d"] body:not([data-scene="ready"]) .term { user-select: text; -webkit-user-select: text; }
-
-[data-boot="3d"]:not([data-console-font="ready"]) .term > * { opacity: 0; }

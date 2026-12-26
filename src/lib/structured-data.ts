@@ -38,7 +38,7 @@ export function structuredGraph(url: string, title: string) {
         givenName: [...LEGAL_NAME.given],
         familyName: [...LEGAL_NAME.family],
         jobTitle: 'Tech Lead',
-        description: `${SITE.role} in ${SITE.country}, ${SITE.rank.text}`,
+        description: `${SITE.role} in ${SITE.country}`,
         address: { '@type': 'PostalAddress', addressCountry: SITE.countryCode },
         url: HOME,
         ...(email ? { email: email.href } : {}),

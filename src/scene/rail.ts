@@ -107,3 +107,8 @@ export function lerpPose(a: Pose, b: Pose, k: number): Pose {
     fov: l(a.fov, b.fov),
   };
 }
+
+/** Below this width/height the desk view is the phone's own camera, when the model has one. */
+export const PORTRAIT_ASPECT = 0.8;
+export const deskCamera = <T>(aspect: number, landscape: T, portrait: T | null): T =>
+  portrait && aspect < PORTRAIT_ASPECT ? portrait : landscape;

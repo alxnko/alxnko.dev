@@ -7,13 +7,14 @@ import { NodeIO, type Node } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Ray, Vector3 } from 'three';
 import manifest from '../../../public/scene/manifest.json';
 import { CAT_GAZE, CAT_HEAD_MAX, clampQuat, constrainGaze, quatAngle, unitQuat } from '../../../src/scene/anim';
 
 const dir = fileURLToPath(new URL('../../../public/scene/', import.meta.url));
 const D = Math.PI / 180;
-const names = ['cat_body', 'cat_head', 'cat_tail'] as const;
+const features = ['cat_ear_l', 'cat_ear_r', 'cat_eye_l', 'cat_eye_r'] as const;
+const names = ['cat_body', 'cat_head', 'cat_tail', ...features] as const;
 type Part = (typeof names)[number];
 
 let doc: Awaited<ReturnType<NodeIO['read']>>;
@@ -60,6 +61,7 @@ describe('cat GLB geometry and hierarchy', () => {
     expect(node('cat_body').getParentNode()?.getName()).toBe('desk_rig');
     expect(node('cat_head').getParentNode()?.getName()).toBe('cat_body');
     expect(node('cat_tail').getParentNode()?.getName()).toBe('cat_body');
+    for (const part of features) expect(node(part).getParentNode()?.getName(), part).toBe('cat_head');
     for (const part of names) {
       expect(node(`${part}__geo`).getParentNode()?.getName(), `${part}__geo parent`).toBe(part);
       expect(node(`${part}__geo`).getMesh(), `${part}__geo mesh`).toBeTruthy();
@@ -102,17 +104,17 @@ describe('cat GLB geometry and hierarchy', () => {
       const bb = aabb(vertices(`${part}__geo`));
       for (const axis of ['x', 'y', 'z'] as const) {
         expect(Number.isFinite(bb.min[axis]) && Number.isFinite(bb.max[axis]), `${part} ${axis}`).toBe(true);
-        expect(bb.size[axis], `${part} ${axis} extent`).toBeGreaterThan(0.01);
+        expect(bb.size[axis], `${part} ${axis} extent`).toBeGreaterThan(part.startsWith('cat_eye') ? 0.008 : 0.01); // eyes are ~1 cm domes
         expect(bb.size[axis], `${part} ${axis} extent`).toBeLessThan(0.4);
       }
       // Bounding sphere covers every vertex and stays finite.
       const radius = Math.max(...vertices(`${part}__geo`).map((p) => p.distanceTo(bb.center)));
-      expect(Number.isFinite(radius) && radius > 0.01, `${part} sphere`).toBe(true);
+      expect(Number.isFinite(radius) && radius > (part.startsWith('cat_eye') ? 0.006 : 0.01), `${part} sphere`).toBe(true);
       for (const p of vertices(`${part}__geo`)) expect(p.distanceTo(bb.center)).toBeLessThanOrEqual(radius + 1e-6);
       all.min.min(bb.min); all.max.max(bb.max);
     }
     expect(tris).toBeGreaterThanOrEqual(2000); // smooth figurine redesign, not the old faceted 440
-    expect(tris).toBeLessThanOrEqual(5000);
+    expect(tris).toBeLessThanOrEqual(16_000); // seven-node figurine (15416); scene budget is in cat-figurine
     expect(all.max.clone().sub(all.min).length()).toBeLessThan(0.5);
   });
 });
@@ -123,12 +125,23 @@ describe('cat animation contact and penetration', () => {
     const restHead = vertices('cat_head__geo');
     const pivot = origin('cat_head');
     const local = restHead.map((p) => p.clone().sub(pivot));
+    const ears = ['cat_ear_l__geo', 'cat_ear_r__geo'].flatMap((n) => vertices(n)).map((p) => p.sub(pivot));
+    // the head shares volume with the body (cheek on paw, neck in the shoulders): count how much
+    const bodyPrim = node('cat_body__geo').getMesh()!.listPrimitives()[0];
+    const bv = vertices('cat_body__geo'), bi = bodyPrim.getIndices()!.getArray()!;
+    const dir = new Vector3(0.5377, 0.6123, 0.5793).normalize(), hit = new Vector3();
+    const inBody = (p: Vector3) => {
+      const ray = new Ray(p, dir);
+      let n = 0;
+      for (let t = 0; t < bi.length; t += 3) if (ray.intersectTriangle(bv[bi[t]], bv[bi[t + 1]], bv[bi[t + 2]], false, hit)) n++;
+      return n % 2 === 1;
+    };
     const rf = new Vector3(...manifest.nodes.cat_body.headForward).normalize();
     const up = new Vector3(0, 1, 0);
     const restEl = Math.asin(rf.y);
     const f = new Vector3(rf.x, 0, rf.z).normalize();
     const r = new Vector3().crossVectors(f, up).normalize();
-    let minEar = Infinity, minOverlap = Infinity, minHeadY = Infinity;
+    let minEar = Infinity, minOverlap = Infinity, minHeadY = Infinity, minBuried = 1, maxBuried = 0;
     for (let yaw = -40; yaw <= 40; yaw += 5) {
       for (let el = -14; el <= 6; el += 2) {
         for (let tilt = -14; tilt <= 14; tilt += 2) {
@@ -150,17 +163,24 @@ describe('cat animation contact and penetration', () => {
           const hb = aabb(rotated);
           const overlap = Math.min(hb.max.y, body.max.y) - Math.max(hb.min.y, body.min.y);
           minOverlap = Math.min(minOverlap, overlap);
-          minEar = Math.min(minEar, hb.max.y - body.max.y);
-          minHeadY = Math.min(minHeadY, hb.min.y - body.center.y);
+          minEar = Math.min(minEar, aabb(ears.map((p) => p.clone().applyQuaternion(q).add(pivot))).max.y - body.max.y);
+          minHeadY = Math.min(minHeadY, hb.center.y - body.center.y);
+          if (yaw % 20 === 0 && el % 6 === 0 && tilt % 14 === 0) { // ray casts: a coarse grid with all extremes
+            const share = rotated.filter(inBody).length / rotated.length;
+            minBuried = Math.min(minBuried, share);
+            maxBuried = Math.max(maxBuried, share);
+          }
         }
       }
     }
-    // Still touching the body (not floating off), ears still clearly above the loaf, and the
-    // head never sinks below the body centre (not swallowed by the chest).
+    // Attached (shares volume with the body), ears clearly above the body, and the resting head
+    // is not swallowed: centre above the body centre, most of its surface outside the body.
     expect(minOverlap).toBeGreaterThan(0.002);
     expect(minEar).toBeGreaterThan(0.002);
     expect(minHeadY).toBeGreaterThan(0);
-  });
+    expect(minBuried).toBeGreaterThan(0.05);
+    expect(maxBuried).toBeLessThan(0.25);
+  }, 60_000);
 
   it('keeps the tail flick attached to the body and rotation finite', () => {
     const body = aabb(vertices('cat_body__geo'));

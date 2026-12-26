@@ -23,15 +23,17 @@ import common as C  # noqa: E402
 import dims as D  # noqa: E402
 
 A = C.args()
-TINTED = ["kbd_accent", "paddle_glyphs", "cat_body", "cat_head", "cat_tail"]   # baked neutral, runtime tint (R86)
-BAKED = ["static", "desk_baked", "kbd_accent", "paddle_glyphs", "fan_blades", "cat_body", "cat_head", "cat_tail"]
+TINTED = ["kbd_accent", "paddle_glyphs", "cat_body", "cat_head", "cat_tail",
+          "cat_ear_l", "cat_ear_r"]   # runtime tint (R86)
+BAKED = ["static", "desk_baked", "kbd_accent", "paddle_glyphs", "fan_blades", "cat_body", "cat_head", "cat_tail",
+         "cat_ear_l", "cat_ear_r", "cat_eye_l", "cat_eye_r"]
 SHADOWS = ["shadow_floor", "shadow_wall"]          # atlas-mapped multiply decals
 PADDLE_HITS = [f"hit_paddle_{k}" for k in ("1", "2", "3", "up", "down")]   # left -> right
 OVERLAYS = ["fan_ring", "fan_display", "kbd_glow", "laptop_kbd_glow"]
 RUNTIME = ["screen_laptop", "screen_monitor", "ring", "ring_glow", "led_paddle", "led_kbd",
            *[f"led_srv_{i}" for i in range(6)], "window_sky", "hit_laptop", "hit_monitor",
            *OVERLAYS, *PADDLE_HITS]
-CAMS = ["cam_wide", "cam_desk"]
+CAMS = ["cam_wide", "cam_desk", "cam_portrait"]
 EXPORT = ["desk_rig"] + BAKED + SHADOWS + RUNTIME + CAMS
 MATERIAL_OF = {**{n: "baked" for n in BAKED}, "screen_laptop": "screen", "screen_monitor": "screen",
                "ring": "ring", "ring_glow": "glow", "window_sky": "sky", "hit_laptop": "hit",

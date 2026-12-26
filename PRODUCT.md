@@ -12,8 +12,10 @@ syntax must not be necessary to contact the owner.
 
 ## Approved content and constraints
 
-Visible public facts are Alex Neko / `alxnko`, tech lead, Kyrgyzstan, the existing
-committer-rank link, and the five approved contacts. `src/content/site.ts` is the
+Visible public facts are Alex Neko / `alxnko`, tech lead, Kyrgyzstan and the
+five approved contacts. The product is "Neko's Desk · alxnko.dev". Two labelled
+keys, Terminal and Contacts, are on screen from the first frame; on a phone Contacts
+opens the links as a sheet, so reading one never depends on the camera. `src/content/site.ts` is the
 content authority. Preserve its distinction between visible identity and
 machine-readable alternate names. Do not add employers, coordinates, invented
 achievements, customer logos, or project case studies from inference.

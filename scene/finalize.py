@@ -27,9 +27,9 @@ WORK = Path(os.environ.get("ALXNKO_SCENE_WORK", "/var/tmp/alxnko-scene"))
 PUB = ROOT / "public" / "scene"
 T = json.loads((ROOT / "design" / "tokens.json").read_text())
 KB = 1024
-BUDGET = {"glb": 250 * KB, "atlas-1024": 120 * KB, "atlas-2048": 450 * KB,
+BUDGET = {"glb": 700 * KB, "atlas-1024": 400 * KB, "atlas-2048": 1200 * KB,
           "poster-1600-avif": 90 * KB, "poster-800-avif": 45 * KB}
-MAX_TRIS = 40_000
+MAX_TRIS = 150_000
 
 
 def sh(*args):
@@ -74,30 +74,27 @@ def avif(src: Path, dst: Path, q: int, limit: int | None, step=4) -> int:
         q -= step
 
 
-def text_w(font: Path, size: int, text: str) -> int:
-    out = subprocess.run(["magick", "-font", str(font), "-pointsize", str(size), f"label:{text}",
-                          "-format", "%w", "info:"], check=True, capture_output=True, text=True)
-    return int(out.stdout.strip())
+def sans_bold(fallback: Path) -> str:
+    """The system sans the site's header uses; the bundled mono where fontconfig is missing."""
+    try:
+        out = subprocess.run(["fc-match", "-f", "%{file}", "sans-serif:semibold"], check=True, capture_output=True, text=True)
+        return out.stdout.strip() or str(fallback)
+    except (OSError, subprocess.CalledProcessError):
+        return str(fallback)
 
 
-def og(poster_night: Path, dst: Path):
-    fonts = WORK / "fonts"
-    bg, line = T["semantic"]["dark"]["bg"], T["semantic"]["dark"]["line"]
-    fg, muted = T["semantic"]["dark"]["fg"], T["semantic"]["dark"]["fgMuted"]
-    green = T["primitive"]["green"]
-    tmp = WORK / "og-render.png"
-    # 780x630 window of the night poster: from the fan + cat on the left edge across the desk
-    sh("magick", poster_night, "-crop", "1238x1000+40+0", "+repage", "-resize", "780x630!", tmp)
-    sh("magick", "-size", "1200x630", f"xc:{bg}", tmp, "-geometry", "+420+0", "-composite",
-       "-fill", line, "-draw", "rectangle 420,0 420,630",
-       "-font", fonts / "VT323-Regular.ttf", "-pointsize", "112", "-fill", fg, "-annotate", "+56+318", "alxnko",
-       "-fill", green, "-annotate", f"+{56 + text_w(fonts / 'VT323-Regular.ttf', 112, 'alxnko')}+318", "_",
-       "-font", fonts / "JetBrainsMono-Regular.ttf", "-pointsize", "26", "-fill", muted,
-       "-annotate", "+60+372", "tech lead · kyrgyzstan",
-       "-font", fonts / "JetBrainsMono-Regular.ttf", "-pointsize", "18", "-fill", T["semantic"]["dark"]["fgSubtle"],
-       "-annotate", "+60+566", "alxnko.dev",
-       "-strip", "-define", "png:compression-level=9", dst)
-    tmp.unlink()
+def og(poster_day: Path, dst: Path):
+    """The social card (docs/design/neko-desk/SITE.md): the day desk around the fan, laptop and
+    cups, with the mark and the domain at (56,48). No other words."""
+    light = T["semantic"]["light"]
+    # 880x462 of the 1600x1000 poster -> 1200x630, so the cat's face stays over 120px wide
+    sh("magick", poster_day, "-crop", "880x462+60+300", "+repage", "-resize", "1200x630!",
+       "(", "-background", "none", "-density", "96", ROOT / "public" / "favicon.svg", "-resize", "42x42", ")",
+       "-geometry", "+56+48", "-composite",
+       "-font", sans_bold(WORK / "fonts" / "JetBrainsMono-Bold.ttf"), "-pointsize", "42", "-kerning", "-1.6",
+       "-fill", light["fg"], "-gravity", "NorthWest", "-annotate", "+112+46", "alxnko.dev",
+       # the path-traced noise is incompressible as lossless PNG; 128 levels keeps the 700 KiB cap
+       "+dither", "-posterize", "128", "-depth", "8", "-strip", "-define", "png:compression-level=9", dst)
 
 
 def parse_args() -> Path | None:
@@ -149,7 +146,7 @@ def main():
         # Night's smooth dark gradients are the most sensitive to WebP loss:
         # spend the budget headroom on the highest lossy quality that fits
         # (adaptive fallback keeps the baked outputs inside the budgets).
-        qualities = ((2048, 99, 1), (1024, 95, 1)) if rig == "night" else ((2048, 82, 4), (1024, 78, 4))
+        qualities = ((2048, 99, 1), (1024, 95, 1)) if rig == "night" else ((2048, 95, 4), (1024, 95, 4))
         for size, q0, step in qualities:
             dst = enc / f"atlas-{rig}-{size}.webp"
             quality[f"atlas-{rig}-{size}"] = webp(master, dst, size, q0, BUDGET[f"atlas-{size}"], step=step)
@@ -169,7 +166,7 @@ def main():
             quality[f"poster-{rig}-{key}-webp"] = webp(img, w, None, 84, None)
             files["poster"][rig][key]["webp"] = publish(w, f"poster-{rig}-{key}", "webp", sizes, pub)
 
-    og(WORK / "poster-night.png", og_path)
+    og(WORK / "poster-day.png", og_path)
     sizes["../og.png"] = og_path.stat().st_size
 
     # stale hashed files
@@ -210,7 +207,7 @@ def build_manifest(version, files, info, bake, crop, stats, sizes, quality):
         "posters": {
             "camera": "cam_desk", "size": [1600, 1000], "deskHeight": info["deskBase"], "theme": {"dark": "night", "light": "day"},
             "portrait": crop, "ring": "green", "tint": json.loads((ROOT / "design" / "rgb.json").read_text())["green"]["tint"], "fanRing": "green", "backlight": "green", "fanDisplay": "100",
-            "screens": "laptop: `fastfetch --compact` terminal; monitor: bar + cat mark | contacts | role/loc/rank",
+            "screens": "laptop: `fastfetch --compact` terminal; monitor: bar + cat mark | contacts | role/loc",
             "note": "rendered from the baked atlas (unlit) + screens/ring/glow/fan ring/fan readout/keyboard backlights/LEDs, so the live scene matches at the desk landmark",
         },
         "axes": {
@@ -233,6 +230,8 @@ def build_manifest(version, files, info, bake, crop, stats, sizes, quality):
             "paddle_glyphs": "the paddle button legends 1 2 3 up down; baked neutral, runtime tint (see `tint`)",
             "tint": info["tint"],
             "cat_body": info["cat"], "cat_head": "pivot = neck (node origin)", "cat_tail": "pivot = tail base (node origin)",
+            "cat_ear_l": "child of cat_head (l = viewer left); twitch about local Z", "cat_ear_r": "as cat_ear_l",
+            "cat_eye_l": "child of cat_head; local scale Y .025 (asleep) .. 1 (awake)", "cat_eye_r": "as cat_eye_l",
             "ring": info["ring"], "ring_glow": info["ringGlow"],
             "leds": {"positions": info["leds"], "parent": info["ledsParent"],
                      "roles": {"led_paddle": "on while the desk moves", "led_kbd": "steady (the one green LED)",

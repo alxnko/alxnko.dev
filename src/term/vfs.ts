@@ -34,7 +34,6 @@ const ABOUT = [
   '',
   SITE.role,
   SITE.country,
-  `${SITE.rank.text} · ${SITE.rank.href}`,
   '',
   'i build systems and ship. meow.',
   '',

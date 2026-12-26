@@ -45,11 +45,9 @@ describe('info commands', () => {
   });
 
   it('whoami and whoami -v', async () => {
-    const { out, run } = setup();
+    const { out } = setup();
     expect(await out('whoami')).toBe('alxnko');
-    expect(await out('whoami -v')).toBe('Alex Neko (alxnko) · tech lead · Kyrgyzstan · #1 committer in Kyrgyzstan');
-    const [line] = await run('whoami -v');
-    expect(line.find((s) => s.href)?.href).toBe('https://committers.top/kyrgyzstan_private');
+    expect(await out('whoami -v')).toBe('Alex Neko (alxnko) · tech lead · Kyrgyzstan');
   });
 
   it('fastfetch: green cat mark beside facts, contact links, 8 swatches', async () => {
@@ -71,13 +69,12 @@ describe('info commands', () => {
       /shell\s+bash 5\.3/,
       /role\s+tech lead$/m,
       /loc\s+Kyrgyzstan$/m,
-      /rank\s+#1 committer in KG/,
       /gh\s+github\.com\/alxnko/,
       /mail\s+contact@alxnko\.dev/,
     ])
       expect(all).toMatch(re);
     const hrefs = lines.flat().filter((s) => s.href).map((s) => s.href);
-    expect(hrefs).toEqual(expect.arrayContaining(['https://github.com/alxnko', 'https://t.me/ALXNK0', 'mailto:contact@alxnko.dev', 'https://committers.top/kyrgyzstan_private']));
+    expect(hrefs).toEqual(expect.arrayContaining(['https://github.com/alxnko', 'https://t.me/ALXNK0', 'mailto:contact@alxnko.dev']));
     const swatch = lines.at(-1)!.filter((s) => s.text.includes('█'));
     expect(swatch.map((s) => s.fg)).toEqual([...PALETTE]);
   });
@@ -107,11 +104,9 @@ describe('info commands', () => {
     expect(facts).toEqual([
       'alxnko@nitro', '------------', 'os     meowOS x86_64', 'host   nitro',
       'kernel 7.2.6-meow', 'uptime 0 secs', 'shell  bash 5.3', 'role   tech lead',
-      'loc    Kyrgyzstan', 'rank   #1 in KG', '', '',
+      'loc    Kyrgyzstan', '', '', '',
     ]);
-    expect(lines.flat().filter((span) => span.href).map(({ text, href }) => ({ text, href }))).toEqual([
-      { text: '#1 in KG', href: 'https://committers.top/kyrgyzstan_private' },
-    ]);
+    expect(lines.flat().filter((span) => span.href).map(({ text, href }) => ({ text, href }))).toEqual([]);
   });
 
   it('compact uptime stays within the phone columns after days of use', async () => {
@@ -240,12 +235,6 @@ describe('filesystem commands', () => {
     expect(l[0].href).toBe('https://github.com/alxnko');
     expect(await out('cat /etc/hostname /etc/os-release')).toMatch(/^nitro\nNAME="meowOS"/);
     expect(await out('echo hi | cat')).toBe('hi');
-  });
-
-  it('cat about.md auto-links the rank url', async () => {
-    const { run } = setup();
-    const lines = await run('cat about.md');
-    expect(lines.flat().some((s) => s.href === 'https://committers.top/kyrgyzstan_private')).toBe(true);
   });
 
   it('cat errors', async () => {

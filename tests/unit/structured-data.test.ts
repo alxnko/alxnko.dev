@@ -46,7 +46,6 @@ describe('JSON-LD structured data', () => {
     expect(p.sameAs).toEqual(CONTACTS.filter((c) => c.href.startsWith('https:')).map((c) => c.href));
     expect(p.sameAs).toHaveLength(4);
     expect(raw).not.toMatch(/worksFor|affiliation|geo|latitude|longitude|ait solutions/i);
-    expect(p.description).toContain(SITE.rank.text);
   });
 
   it('can never close its <script>, and keeps Cyrillic as UTF-8', () => {

@@ -136,7 +136,7 @@ export function worldCommands(env: ShellEnv): Command[] {
     group: 'world',
     hidden,
     run(ctx) {
-      ctx.out(`=^..^=  ${name}${ENDINGS[Math.floor(env.random() * ENDINGS.length) % ENDINGS.length]}`);
+      ctx.out(`${ctx.world.still?.() ? '=-..-=' : '=^..^='}  ${name}${ENDINGS[Math.floor(env.random() * ENDINGS.length) % ENDINGS.length]}`);
       ctx.world.meow();
     },
   });

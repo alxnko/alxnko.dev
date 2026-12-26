@@ -5,11 +5,12 @@
   --term-rule: color-mix(in srgb, var(--ansi-fg) 11%, var(--ansi-bg));
   --term-rule-strong: color-mix(in srgb, var(--ansi-fg) 20%, var(--ansi-bg));
   --term-fs: var(--fs-2);
-  --term-lh: 1.55;
+  --term-lh: 1.5;
   --term-rows: 16;
 }
 
 .term {
+  font-family: var(--font-mono);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -181,8 +182,8 @@
   text-decoration-color: currentColor;
 }
 
-/* suggestion chips: under the prompt on desktop (a tty's prompt follows its output);
-   above the input on phones so they stay visible over the on-screen keyboard ---------- */
+/* suggestion chips: above the prompt, so they stay visible over the on-screen keyboard;
+   the DOM (and Tab) order matches --------------------------------------------------- */
 .term-chips {
   display: flex;
   flex-wrap: wrap;
@@ -239,8 +240,7 @@
 }
 
 @media (max-width: 719px) {
-  .term-chips { order: 2; }
-  .term-form { order: 3; padding-top: var(--sp-2); border-top: 1px solid var(--term-rule); }
+  .term-form { padding-top: var(--sp-2); border-top: 1px solid var(--term-rule); }
 }
 
 /* focus: no outline box; the frame lifts a step and the block caret is the indicator
@@ -346,6 +346,10 @@ html:not(.js) .term-chips {
 }
 
 /* phones: 16px input so iOS never zooms on focus */
+@media (pointer: coarse) {
+  :root { --term-fs: var(--fs-3); }
+}
+
 @media (max-width: 719px), (pointer: coarse) {
   .term-form {
     font-size: var(--fs-4);

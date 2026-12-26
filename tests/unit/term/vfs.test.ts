@@ -70,7 +70,7 @@ describe('vfs', () => {
     expect(a).toContain('tech lead');
     expect(a).not.toContain('AIT');
     expect(a).toContain('Kyrgyzstan');
-    expect(a).toContain('#1 committer in Kyrgyzstan');
+    expect(a).not.toContain('committer');
     expect(a).toContain('i build systems and ship. meow.');
   });
 

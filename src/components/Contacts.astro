@@ -3,8 +3,9 @@ import { CONTACTS } from '../content/site';
 import Icon from './Icon.astro';
 ---
 <section id="contacts" class="contacts" aria-labelledby="contacts-h">
+  <button type="button" id="contacts-back" class="key contacts-back">← Back</button>
   <h2 id="contacts-h" class="label">
-    <span>contacts</span><span class="label-path" aria-hidden="true">~/monitor/*.lnk</span>
+    <span>Contacts</span><span class="label-path" aria-hidden="true">~/monitor/*.lnk</span>
   </h2>
   {/* the markers keep Cloudflare from obfuscating the (public) address into a script-decoded
       span (its email-decode script writes innerHTML, which Trusted Types refuse, R79) */}
@@ -12,12 +13,14 @@ import Icon from './Icon.astro';
     {CONTACTS.map((c) => (
       <li>
         <a data-contact={c.id} href={c.href} target={c.id === 'email' ? undefined : '_blank'} rel={c.id === 'email' ? undefined : 'noopener noreferrer me'}>
-          <span class="c-key" aria-hidden="true">{c.short}</span>
-          <span class="c-val"><span class="visually-hidden">{c.label}: </span>{c.display}{c.id !== 'email' && <span class="visually-hidden"> (opens in a new tab)</span>}</span>
-          <Icon name="arrow" size={12} class="c-go" />
+          <span class="c-key">{c.label}</span>
+          <span class="c-val">{c.display}{c.id !== 'email' && <span class="visually-hidden"> (opens in a new tab)</span>}</span>
+          <Icon name="arrow" size={18} class="c-go" />
         </a>
+        {c.id === 'email' && <button type="button" class="key c-copy" data-copy={c.display} aria-label="Copy email address">Copy</button>}
       </li>
     ))}
   </ul><!--/email_off-->
+  <p id="copy-state" class="copy-state" role="status"></p>
   <div id="contacts-rain" class="rain" aria-hidden="true" hidden></div>
 </section>

@@ -26,20 +26,20 @@ RNG = random.Random(20260923)
 R = math.radians
 
 # ------------------------------------------------------------------ palette
-LAMINATE = C.SC["laminate"]
-STEEL = C.SC["steel"]
-WALL = C.SC["wall"]
+LAMINATE = "#f5f2e9"
+STEEL = "#25303a"
+WALL = "#f8f7f2"
 FLOOR = C.SC["floor"]
-PAD = C.SC["pad"]
-KEY_DARK = C.SC["keyDark"]
-KEY_GREY = C.SC["keyGrey"]
+PAD = "#293340"
+KEY_DARK = "#303942"
+KEY_GREY = "#727a80"
 KEY_LIME = C.SC["keyLime"]     # the accent caps' own colour: runtime `rgb off` (baked neutral, R86)
-# Recolourable parts (`rgb`, R86): the accent keycaps, the paddle legends and the cat bake with a
+# Recolourable parts (`rgb`, R86): the accent keycaps and paddle legends bake with a
 # NEUTRAL grey albedo (light only, no colour bleed onto neighbours); the runtime multiplies the
 # baked texel by tint / TINT_BASE (linear), day and night alike.
 TINT_BASE = C.SC["tintBase"]
 TINT_EDGE = C.SC["tintEdge"]
-STAND_GREY = C.SC["monitorStand"]
+STAND_GREY = "#303a46"
 GREEN = C.PRIM["green"]
 
 PARTS_STATIC: list = []
@@ -88,14 +88,14 @@ def build_materials():
     m["key_dark"] = C.mat("key_dark", KEY_DARK, edge=0.45, edge_hex=C.G["600"], bevel=0.0008)
     m["key_grey"] = C.mat("key_grey", KEY_GREY, edge=0.35, edge_hex=C.G["300"], bevel=0.0008)
     m["key_lime"] = C.mat("key_tint", TINT_BASE, edge=0.3, edge_hex=TINT_EDGE, bevel=0.0008)
-    m["kbd_case"] = C.mat("kbd_case", "#141416", edge=0.5, edge_hex=C.G["600"], bevel=0.002)
+    m["kbd_case"] = C.mat("kbd_case", "#202932", edge=0.5, edge_hex=C.G["600"], bevel=0.002)
     m["alu"] = C.mat("alu", C.G["400"], edge=0.3, edge_hex=C.G["200"], bevel=0.0008)
     # laptop stand: matte black powder-coated steel, rubber pads/feet
     m["lstand"] = C.mat("lstand", "#131315", rough=0.75, edge=0.4, edge_hex="#4a4a50", bevel=0.001)
     m["rubber"] = C.mat("rubber", "#0a0a0b", rough=0.9, bevel=0.0)
-    m["laptop"] = C.mat("laptop", "#121214", edge=0.45, edge_hex=C.G["600"], bevel=0.002)
+    m["laptop"] = C.mat("laptop", "#29313c", edge=0.45, edge_hex=C.G["600"], bevel=0.002)
     m["laptop_lid"] = C.mat("laptop_lid", "#151517", edge=0.4, edge_hex=C.G["600"], bevel=0.002)
-    m["laptop_key"] = C.mat("laptop_key", "#141416", edge=0.4, edge_hex=C.G["600"], bevel=0.0005)
+    m["laptop_key"] = C.mat("laptop_key", "#202932", edge=0.4, edge_hex=C.G["600"], bevel=0.0005)
     m["laptop_well"] = C.mat("laptop_well", "#060607", bevel=0.0)
     m["touchpad"] = C.mat("touchpad", "#19191c", edge=0.3, edge_hex=C.G["600"], bevel=0.0005)
     m["vent"] = C.mat("vent", "#050506", bevel=0.0)
@@ -103,19 +103,19 @@ def build_materials():
     m["mon_back"] = C.mat("mon_back", "#161618", edge=0.35, edge_hex=C.G["600"], bevel=0.004)
     m["stand"] = C.mat("stand", STAND_GREY, edge=0.25, edge_hex=C.G["200"], bevel=0.003)
     m["stand_base"] = C.mat("stand_base", "#131315", rough=0.55, bevel=0.0)   # flat black: no wear lines, no bevel
-    m["plastic"] = C.mat("plastic", C.G["850"], edge=0.4, edge_hex=C.G["600"], bevel=0.002)
+    m["plastic"] = C.mat("plastic", "#2d3038", edge=0.4, edge_hex=C.G["600"], bevel=0.002)
     m["plastic_mid"] = C.mat("plastic_mid", C.G["750"], edge=0.35, edge_hex=C.G["500"], bevel=0.0015)
     m["plastic_light"] = C.mat("plastic_light", C.G["600"], edge=0.3, edge_hex=C.G["400"], bevel=0.001)
     m["label"] = C.mat("label", C.G["700"], bevel=0.0)
-    # fan: lighter graphite so it reads in the night bake; edge wear fakes the sheen
-    m["fan"] = C.mat("fan", "#3a3a3e", rough=0.4, edge=0.45, edge_hex="#77777e", bevel=0.003)
-    m["fan_rim"] = C.mat("fan_rim", "#28282c", rough=0.4, edge=0.4, edge_hex="#5c5c63", bevel=0.0015)
+    # fan: warm grey shroud with a darker return; edge wear fakes the sheen
+    m["fan"] = C.mat("fan", "#b0b3b0", rough=.53, edge=.18, edge_hex="#e1e3dc", bevel=0.003)
+    m["fan_rim"] = C.mat("fan_rim", "#727b7b", rough=.49, edge=.24, edge_hex="#aab4b1", bevel=0.0015)
     m["fan_grille"] = C.mat("fan_grille", "#3c3c41", edge=0.35, edge_hex="#6a6a72", bevel=0.0)
     m["fan_dark"] = C.mat("fan_dark", "#0b0b0c", bevel=0.0)
     m["fan_back"] = C.mat("fan_back", "#1c1c1f", bevel=0.0)
     m["blade"] = C.mat("blade", "#38383d", edge=0.3, edge_hex=C.G["500"], bevel=0.001)
     # gamepad: matte black shell, slightly lighter controls
-    m["gp"] = C.mat("gp", "#19191c", rough=0.7, edge=0.5, edge_hex="#4a4a50", bevel=0.0025)
+    m["gp"] = C.mat("gp", "#32333c", rough=0.7, edge=0.5, edge_hex="#4a4a50", bevel=0.0025)
     m["gp_ctl"] = C.mat("gp_ctl", "#2b2b30", rough=0.6, edge=0.45, edge_hex="#55555c", bevel=0.001)
     m["gp_pad"] = C.mat("gp_pad", "#222226", rough=0.5, edge=0.35, edge_hex="#45454b", bevel=0.001)
     m["gp_well"] = C.mat("gp_well", "#0c0c0d", bevel=0.0)
@@ -124,21 +124,22 @@ def build_materials():
     m["metal_tip"] = C.mat("metal_tip", C.G["300"], bevel=0.0)
     m["shadow"] = C.mat("shadow", "#ffffff", rough=1.0, bevel=0.0)
     # pass 9 props: QCY H3S light warm grey matte; slide insole / teeth / eyes / fin
-    m["hp"] = C.mat("hp", "#8e8a83", rough=0.6, edge=0.18, edge_hex="#aeaaa3", bevel=0.002)
-    m["hp_soft"] = C.mat("hp_soft", "#7f7b75", rough=0.8, edge=0.1, edge_hex="#98948d", bevel=0.003)
+    m["hp"] = C.mat("hp", "#9a968f", rough=0.6, edge=0.18, edge_hex="#aeaaa3", bevel=0.002)
+    m["hp_soft"] = C.mat("hp_soft", "#77716a", rough=0.8, edge=0.1, edge_hex="#98948d", bevel=0.003)
     m["hp_metal"] = C.mat("hp_metal", "#b4b0a8", rough=0.38, metal=0.45, edge=0.25, edge_hex="#d6d2ca", bevel=0.0012)
     m["hp_dark"] = C.mat("hp_dark", "#343436", rough=0.85, edge=0.0, bevel=0.0008)
     m["insole"] = C.mat("insole", "#e3e9e6", rough=0.9, bevel=0.002)
     m["teeth"] = C.mat("teeth", "#f1f1ea", rough=0.6, bevel=0.0)
     m["shark_eye"] = C.mat("shark_eye", "#17191e", rough=0.5, bevel=0.0)
     m["shark_fin"] = C.mat("shark_fin", "#d7e59f", rough=0.7, bevel=0.0)   # pale yellow-green, as the head top
-    # (its own colour, runtime `rgb off`: tokens scene.cat; baked neutral like the accent caps)
-    # Matte figurine finish; soft edge wear and a small shading bevel.
-    m["cat"] = C.mat("cat", TINT_BASE, rough=0.60, edge=0.18, edge_hex=TINT_EDGE, bevel=0.0012)
-    # Build-time detail albedos: neutral greys so the runtime tint ratio still maps them to
-    # darker shades of the same cat tint; export collapses every cat face to one `baked` role.
-    m["cat_dark"] = C.mat("cat_dark", "#3b3b3b", rough=0.42, edge=0.06, edge_hex="#5c5c5c", bevel=0.0004)
-    m["cat_inner"] = C.mat("cat_inner", "#747474", rough=0.66, edge=0.10, edge_hex="#a0a0a0", bevel=0.0006)
+    # Bake the jade coat, celadon bib and peach lining in full colour.
+    # The default multiplier is white. Custom RGB uses chosen / jade in linear space.
+    m["cat"] = C.mat("cat", "#46b48e", rough=.44, edge=.09, edge_hex="#91ebbc", bevel=0, noise=.025)
+    resin = next(n for n in m["cat"].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    resin.inputs["Specular IOR Level"].default_value = .22
+    m["cat_dark"] = C.mat("cat_dark", "#22242b", rough=0.42, edge=0.06, edge_hex="#5c5c5c", bevel=0.0004)
+    m["cat_inner"] = C.mat("cat_inner", "#efaa91", rough=0.66, edge=0.10, edge_hex="#ffd3bc", bevel=0.0006)
+    m["cat_cream"] = C.mat("cat_cream", "#b5e5bf", rough=.51, bevel=0, noise=.025)
     m["cat_tip"] = C.mat("cat_tip", "#a6a6a6", rough=0.60, edge=0.10, edge_hex="#b8b8b8", bevel=0.0008)
     m["server"] = C.mat("server", C.G["850"], edge=0.4, edge_hex=C.G["500"], bevel=0.003)
     m["server_front"] = C.mat("server_front", C.G["800"], edge=0.35, edge_hex=C.G["500"], bevel=0.002)
@@ -322,14 +323,36 @@ def ellipsoid(rx, ry, rz, segs=12, rings=8):
 
 # ------------------------------------------------------------------ desk + frame
 
+def skin(rings, loop=False):
+    """Loft equal-size sections, optionally joining the last profile to the first."""
+    bm = bmesh.new()
+    rows = _cat_add_loft(bm, rings, Vector)
+    if loop:
+        for i in range(len(rows[0])):
+            bm.faces.new((rows[-1][i-1],rows[-1][i],rows[0][i],rows[0][i-1]))
+    else:
+        bm.faces.new(rows[0])
+        bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    return bm
+
+
+def shell(name,size,loc,mat,radius,roll,segments=4):
+    """Plan fillet independent of the smaller rolled edge, flat bearing underneath."""
+    w,d,h = size
+    section = [(roll,0),(.29*roll,.29*roll),(0,roll),(0,h-roll),
+               (.29*roll,h-.29*roll),(roll,h)]
+    ob = obj_from_bm(name,skin([[(x,y,z-h/2) for x,y in
+        rounded_rect(w-2*k,d-2*k,max(.0001,radius-k),segments)] for k,z in section]),mat)
+    ob.matrix_world = Matrix.Translation(loc)
+    ob["smooth_angle"] = 56
+    return ob
+
+
 def build_desk(m):
     H = D.DESK_H
     w, d, t = D.TOP
-    # A third band is subpixel in both the atlas and desk view, producing a dotted rim.
-    # Keep two bands; the selective weighted normals still flatten the broad top.
-    top = C.box("desk_top", (w, d, t), (0, 0, H - t / 2), bevel=D.TOP_BEVEL, segs=2,
-                drop_bottom=True)
-    top.data.materials.append(m["laminate"])
+    top = shell("desk_top",(w,d,t),(0,0,H-t/2),m["laminate"],.017,.004,8)
     top.data.materials.append(m["laminate_edge"])
     faces_material(top, lambda c, n: 0 if n.z > 0.7 else 1)
     Rg(top, 2.0)
@@ -337,30 +360,25 @@ def build_desk(m):
     fz = D.FOOT[2]
     for sx in (-1, 1):
         x = sx * D.LEG_X
-        foot = C.box(f"foot{sx}", D.FOOT, (x, 0, fz / 2), bevel=0.008, segs=2, mat_=m["steel"],
-                     drop_bottom=True)
-        # taper the foot ends downwards like the real T-feet
+        foot = shell("foot",D.FOOT,(x,0,fz/2+.004),m["steel"],.022,.005)
         for v in foot.data.vertices:
-            if abs(v.co.y) > 0.22 and v.co.z > 0:
-                v.co.z -= (abs(v.co.y) - 0.22) * 0.035
+            v.co.z -= .013*max(0,v.co.z/fz+.5)*(abs(v.co.y)/.30)**2
         S(foot, 0.6)
         for sy in (-1, 1):
             S(C.cyl(f"leveler{sx}{sy}", 0.012, 0.006, (x, sy * 0.27, 0.003), segs=6,
                     mat_=m["plastic_mid"]), 0.3)
         lc = D.LOWER_COL
-        low = S(C.box(f"lower{sx}", (lc[0], lc[1], D.LOWER_TOP - fz), (x, 0, fz + (D.LOWER_TOP - fz) / 2),
-                      bevel=0.004, mat_=m["steel"]), 0.6)
+        low = S(shell("inner",(*lc,D.LOWER_TOP-fz),(x,0,(fz+D.LOWER_TOP)/2),
+                      m["plastic"],.008,.0015),.65)
         # static inner column: its wall shadow is carried by the (rising) wall decal, see bake.py
         a = low.data.attributes.new("legcol", "FLOAT", "FACE")
         a.data.foreach_set("value", [1.0] * len(low.data.polygons))
         uc = D.UPPER_COL
         top_z = H - t - D.RAIL[2]
-        Rg(C.box(f"upper{sx}", (uc[0], uc[1], top_z - D.UPPER_BOTTOM),
-                 (x, 0, D.UPPER_BOTTOM + (top_z - D.UPPER_BOTTOM) / 2), bevel=0.005, segs=2,
-                 mat_=m["steel"]), 0.8)
-        # sleeve collar where the stages meet
-        Rg(C.box(f"collar{sx}", (uc[0] + 0.006, uc[1] + 0.006, 0.02),
-                 (x, 0, D.UPPER_BOTTOM + 0.01), bevel=0.003, mat_=m["plastic"]), 0.4)
+        Rg(shell("sleeve",(*uc,top_z-D.UPPER_BOTTOM),(x,0,(D.UPPER_BOTTOM+top_z)/2),
+                 m["steel"],.009,.002),.8)
+        Rg(shell("wiper",(uc[0]+.006,uc[1]+.006,.014),(x,0,D.UPPER_BOTTOM+.006),
+                 m["rubber"],.011,.002),.6)
         Rg(C.box(f"rail{sx}", D.RAIL, (x, 0, H - t - D.RAIL[2] / 2), bevel=0.004,
                  mat_=m["steel"]), 0.5)
     Rg(C.box("crossbar", (2 * D.LEG_X, 0.05, 0.03), (0, 0.03, H - t - 0.02), bevel=0.004,
@@ -369,6 +387,12 @@ def build_desk(m):
     for sx in (-1, 1):
         Rg(C.box(f"motor{sx}", (0.09, 0.07, 0.05), (sx * (D.LEG_X - 0.07), 0.03, H - t - 0.03),
                  bevel=0.006, mat_=m["steel"]), 0.3)
+    # Both ends ride the lift. Leave slack between each motor and the tray.
+    section = [(.003 * math.cos(i*math.tau/6), .003 * math.sin(i*math.tau/6)) for i in range(6)]
+    for side in (-1,1):
+        path = [(side*.45,.054,H-.058),(side*.435,.085,H-.099),
+                (side*.397,.13,H-.119),(side*.367,.175,H-.108),(side*.34,.20,H-.076)]
+        Rg(C.sweep("motor_lead", C.catmull(path,2), section, m["cable"]), .48)
     # cable tray under the rear edge
     tw, td, th = D.TRAY
     ty = d / 2 - td / 2 - 0.02
@@ -385,14 +409,16 @@ def build_paddle(m):
     t = D.TOP[2]
     loc = Vector((D.PADDLE["x"], -D.TOP[1] / 2 + pd / 2 - 0.012, H - t - 0.004 - ph / 2))
     M = Matrix.Translation(loc) @ C.euler((-18, 0, 0))
-    parts = [C.box("paddle", (pw, pd, ph), (0, 0, 0), bevel=0.004, segs=2, mat_=m["plastic"])]
-    fy = -pd / 2
+    parts = [shell("paddle",(pw,pd,ph),(0,0,0),m["plastic"],.009,.003)]
+    fy = -pd/2
+    parts.append(C.box("readout",(.026,.002,.013),(-.046,fy,0),bevel=.0009,mat_=m["fan_dark"]))
     xs = [-0.022, -0.004, 0.014, 0.032, 0.050]
     labels = ["1", "2", "3", "up", "down"]
     glyphs = []
     for x, lab in zip(xs, labels):
-        parts.append(C.box(f"pbtn_{lab}", (0.0135, 0.003, 0.0125), (x, fy - 0.0012, 0), bevel=0.0012,
-                           mat_=m["pbtn"]))
+        btn = shell("pbtn_"+lab,(.014,.0125,.003),(x,fy-.0012,0),m["pbtn"],.003,.0008,3)
+        btn.data.transform(C.euler((90,0,0)))
+        parts.append(btn)
         ly = fy - 0.0029
         if lab in ("up", "down"):
             s = 0.0032 if lab == "up" else -0.0032
@@ -472,8 +498,10 @@ def build_laptop_stand(m):
         ln = d.length + 2 * ext
         ang = math.degrees(math.atan2(d.y, d.x))
         c = (a + b) / 2
-        return C.box(name, (w, ln, h), (x, c.x, c.y), rot=(ang, 0, 0), bevel=0.0012, segs=1,
-                     mat_=mat_ or m["lstand"])
+        bar = shell(name,(ln,h,w),(x,c.x,c.y),mat_ or m["lstand"],
+                    min(h*.45,ln*.35),min(.0007,w*.24,h*.22),1)
+        bar.matrix_world = bar.matrix_world @ C.euler((ang,0,0)) @ C.euler((90,0,90))
+        return bar
 
     rail_c = -St["pad"] - hb / 2                       # top rail centre below the laptop bottom
     for sx in (-1, 1):
@@ -488,7 +516,7 @@ def build_laptop_stand(m):
         ba, bb = Vector((y0 - 0.002, fz)), Vector((y1 + 0.004, fz))
         parts.append(bar(f"ls_bot{sx}", xs, ba, bb))
         for yy in (y0 + 0.006, y1 - 0.004):
-            parts.append(C.box(f"ls_foot{sx}{yy:.3f}", (0.010, 0.016, 0.003), (xs, yy, 0.0015), bevel=0.0008,
+            parts.append(C.box(f"ls_foot{sx}{yy:.3f}", (0.010, 0.016, 0.003), (xs, yy, 0.0015), bevel=0,
                                mat_=m["rubber"]))
         # front hinge link: top rail front end down to the bottom rail front end
         hf = top_pt(y0 + 0.005, rail_c)
@@ -509,11 +537,11 @@ def build_laptop_stand(m):
         k = ((B0.x - A0.x) * d2.y - (B0.y - A0.y) * d2.x) / den
         X = A0 + d1 * k
         for nm, p in (("x", X), ("a0", A0), ("a1", A1), ("b0", B0), ("b1", B1), ("hf", hf)):
-            parts.append(C.cyl(f"ls_bolt{nm}{sx}", 0.0032, 3 * tb + 0.004, (xs, p.x, p.y), rot=(0, 90, 0), segs=10,
-                               mat_=m["lstand"]))
+            parts.append(C.cyl(f"ls_bolt{nm}{sx}", 0.0032, 3 * tb + 0.004, (xs, p.x, p.y), rot=(0, 90, 0), segs=14,
+                               mat_=m["plastic_light"]))
     # cross tubes tying the two side frames together (rear on the bottom rails, front at the hinge)
     for nm, p in (("rear", Vector((y1 - 0.006, 0.003 + hb / 2))), ("front", top_pt(y0 + 0.005, rail_c))):
-        parts.append(C.cyl(f"ls_tube_{nm}", 0.0045, 2 * St["xs"] - tb, (0, p.x, p.y), rot=(0, 90, 0), segs=16,
+        parts.append(C.cyl(f"ls_tube_{nm}", 0.0045, 2 * St["xs"] - tb, (0, p.x, p.y), rot=(0, 90, 0), segs=8,
                            mat_=m["lstand"]))
     for p in parts:
         xform(p, Mf)
@@ -575,19 +603,14 @@ def laptop_key_slots(y_bottom):
 
 
 def bm_chiclet(bm, w, d, h, off, r=0.0011, sides=False):
-    """Add a flat keycap with small rounded corners (one chamfer step per corner) to bm, its
-    bottom centre at off. sides=False: the cap top only (the 1.6 mm walls are sub-pixel at
-    every camera; skipping them keeps the glb inside its budget)."""
-    ox, oy, oz = off
-    out = rounded_rect(w, d, r, 1) if r > 0 else [(w / 2, d / 2), (-w / 2, d / 2), (-w / 2, -d / 2), (w / 2, -d / 2)]
-    hi = [bm.verts.new((ox + x, oy + y, oz + h)) for x, y in out]
-    bm.faces.new(hi)
-    if sides:
-        lo = [bm.verts.new((ox + x, oy + y, oz)) for x, y in out]
-        n = len(out)
-        for i in range(n):
-            j = (i + 1) % n
-            bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    """Low scissor switches with a rolled shoulder above the luminous gasket."""
+    ox,oy,oz = off
+    rows = [[bm.verts.new((ox+x,oy+y,oz+z)) for x,y in rounded_rect(w-k,d-k,r,2)]
+            for z,k in [(h*.65,.0001),(h,.00095)]]
+    for a,b in zip(rows,rows[1:]):
+        for i in range(len(a)):
+            bm.faces.new((a[i-1],a[i],b[i],b[i-1]))
+    bm.faces.new(rows[-1])
 
 
 def glow_tiles(name, slots, z, mat_):
@@ -609,9 +632,13 @@ def build_laptop(m):
     bw, bd, bh = L["base"]
     M = laptop_matrix()
     parts = []
-    base = C.box("lap_base", (bw, bd, bh), (0, 0, bh / 2), bevel=0.004, segs=2)  # underside visible now
-    base.data.materials.append(m["laptop"])
+    base = shell("lap_base",(bw,bd,bh),(0,0,bh/2),m["laptop"],.009,.002)
+    for v in base.data.vertices:
+        k = max(0,-v.co.z/bh*2)
+        v.co.x *= 1-.022*k
+        v.co.y += .009*k*max(0,-v.co.y*2/bd)
     parts.append(base)
+    parts.append(shell("undertray",(bw-.009,bd-.012,.006),(0,.003,.0031),m["laptop_lid"],.01,.001))
     # palm-rest wear reference (texture space for the material)
     ref = bpy.data.objects.new("laptop_ref", None)
     bpy.context.scene.collection.objects.link(ref)
@@ -630,9 +657,6 @@ def build_laptop(m):
     kbm = bmesh.new()
     for cx, cy, w, d in slots:
         bm_chiclet(kbm, w - LAP_KEY_GAP, d - LAP_KEY_GAP, 0.0016, (cx, cy, top + 0.0002))
-    # no recalc_face_normals here: the caps are separate single faces, recalc flips about half
-    # of them to face down (culled at runtime -> the backlight tiles showed as green keys);
-    # bm_chiclet winds them counter-clockwise = facing up
     parts.append(obj_from_bm("lap_keys", kbm, m["laptop_key"]))
     # speaker / vent grille strip along the top edge of the deck, above the top row
     gy0, gy1 = kb_y1 + 0.004, bd / 2 - 0.016
@@ -664,16 +688,19 @@ def build_laptop(m):
                                (sx * (bw / 2 + 0.0002), 0.07 - i * 0.025, bh * 0.5), bevel=0.0,
                                mat_=m["vent"]))
     hy, hz = bd / 2 - 0.007, bh + 0.0015
-    parts.append(C.cyl("hinge", 0.0058, 0.30, (0, hy, hz), rot=(0, 90, 0), segs=20,
-                       mat_=m["laptop"]))
+    for side in (-1,1):
+        for x,length,r,material in [(.122,.071,.007,"laptop_lid"),(.084,.006,.006,"alu")]:
+            parts.append(C.cyl("clutch",r,length,(side*x,hy,hz),rot=(0,90,0),segs=24,
+                               bevel=.0008,mat_=m[material]))
+    parts.append(shell("power_strip",(.044,.003,.001),(.10,-.127,top),m["alu"],.0014,.0003))
     # lid
     lw, lt = bw, L["lid_t"]
     sw, sh = L["screen"]
     lh = L["chin"] + sh + L["bezel_top"]
     tilt = -(L["open_deg"] - 90.0)
     Mlid = Matrix.Translation((0, hy, hz)) @ C.euler((tilt, 0, 0))
-    lid = C.box("lid", (lw, lt, lh), (0, 0, lh / 2), bevel=0.003, segs=2)
-    lid.data.materials.append(m["bezel"])
+    lid = shell("lid",(lw,lh,lt),(0,0,lh/2),m["bezel"],.009,.0015)
+    lid.data.transform(C.euler((90,0,0)))
     lid.data.materials.append(m["laptop_lid"])
     faces_material(lid, lambda c, n: 0 if n.y < -0.7 else 1)
     xform(lid, Mlid)
@@ -766,10 +793,10 @@ def build_monitor(m):
     g = mon_geom()
     cx, fy, Rr = g["cx"], g["fy"], g["R"]
     n0 = len(PARTS_RIG)
-    # panel: rounded slab, bisected then wrapped to 1500R
-    out = [(x, z + g["pzc"]) for x, z in rounded_rect(g["pw"], g["ph"], Mo["corner"], 3)]
-    bm = slab_xz(out, 0.0, Mo["panel_t"])
-    bisect_x(bm, -g["pw"] / 2, g["pw"] / 2, 0.025)
+    # A slim chin and a radiused return continuously wrapped around the display.
+    bm = skin([[(x,y,z+g["pzc"]) for x,z in rounded_rect(g["pw"]-k,g["ph"]-k,.009-k/2,5)]
+               for y,k in [(0,.003),(.0015,0),(.009,0),(.012,.003),(.013,.007)]])
+    bisect_x(bm,-g["pw"]/2,g["pw"]/2,.018)
     bend(bm, cx, fy, Rr)
     panel = obj_from_bm("mon_panel", bm, m["bezel"])
     panel.data.materials.append(m["mon_back"])
@@ -778,13 +805,10 @@ def build_monitor(m):
     # back housing (the bulge that carries the ring and the stand mount)
     bw, bh, bd = Mo["back"]
     hz = g["zc"] - 0.012
-    bmh = C.bm_box((bw, bd, bh), bevel=0.014, segs=2, taper=1.0)
-    for v in bmh.verts:  # taper towards the back
-        k = (v.co.y + bd / 2) / bd
-        v.co.x *= 1.0 - 0.10 * k
-        v.co.z *= 1.0 - 0.14 * k
-    bmesh.ops.translate(bmh, vec=(0, Mo["panel_t"] + bd / 2 - 0.002, hz), verts=bmh.verts)
-    bisect_x(bmh, -bw / 2, bw / 2, 0.06)     # pass 11: 3 -> 6 cm slices (faces the wall, never seen)
+    bmh = skin([[(x,Mo["panel_t"]-.002+y,z+hz) for x,z in rounded_rect(w,h,r,5)]
+                for y,w,h,r in [(0,bw,bh,.039),(.009,bw-.015,bh-.008,.044),
+                                (.028,.435,.237,.055),(bd,.359,.218,.067)]])
+    bisect_x(bmh,-bw/2,bw/2,.032)
     bend(bmh, cx, fy, Rr)
     Rg(obj_from_bm("mon_back", bmh, m["mon_back"]), 1.2)
     back_d = Mo["panel_t"] + bd - 0.002
@@ -802,30 +826,17 @@ def build_monitor(m):
     assert abs(neck_y - D.mon_neck_y()) < 1e-9
     top_z = hz + 0.05
     base_z = D.DESK_H                                   # the base plate stands on the desk
-    neck = C.box("stand_neck", (nw, nd, top_z - base_z), (cx, neck_y, base_z + (top_z - base_z) / 2),
-                 bevel=0.006, segs=3, mat_=m["stand"])
-    Rg(neck, 1.0)
-    Rg(C.box("stand_bracket", (0.085, 0.03, 0.10), (cx, back_y + 0.005, hz), bevel=0.006, segs=3,
-             mat_=m["stand"]), 0.8)
-    bw_, bd_, bt_ = S_["base"]
-    bmb = bmesh.new()                                   # rounded slab with a soft chamfered top edge
-    out_b = rounded_rect(bw_, bd_, 0.024, 2)
-    out_m = rounded_rect(bw_, bd_, 0.024, 2)
-    out_t = rounded_rect(bw_ - 0.005, bd_ - 0.005, 0.021, 2)
-    cyb = fy + S_["base_dy"]
-    lo = [bmb.verts.new((cx + x, cyb + y, base_z)) for x, y in out_b]
-    mid = [bmb.verts.new((cx + x, cyb + y, base_z + bt_ - 0.0014)) for x, y in out_m]
-    hi = [bmb.verts.new((cx + x, cyb + y, base_z + bt_)) for x, y in out_t]
-    bmb.faces.new(hi)
-    for i in range(len(out_b)):
-        j = (i + 1) % len(out_b)
-        bmb.faces.new((lo[i], lo[j], mid[j], mid[i]))
-        bmb.faces.new((mid[i], mid[j], hi[j], hi[i]))
-    bmb.faces.new(list(reversed(lo)))
-    bmesh.ops.recalc_face_normals(bmb, faces=bmb.faces)
-    Rg(obj_from_bm("stand_base", bmb, m["stand_base"]), 0.9)
-    # The neck meets the plain base directly. An overlapping foot box creates a
-    # protruding grey collar and bevel artifacts around this joint in the bake.
+    neck = skin([[(cx+x,neck_y+y,z) for x,y in rounded_rect(w,nd,.009,4)]
+                 for z,w in [(base_z,.092),(base_z+.034,.079),(hz-.08,.059),(top_z,nw)]])
+    Rg(obj_from_bm("stand_neck",neck,m["stand"]),1.1)
+    Rg(C.cyl("tilt_joint",.037,.086,(cx,back_y+.013,hz),rot=(0,90,0),segs=28,
+             bevel=.002,mat_=m["plastic"]),1)
+    bw_,bd_,bt_ = S_["base"]
+    plate = shell("stand_base",(bw_,bd_,bt_),(cx,fy,base_z+bt_/2),m["stand_base"],.018,.0018)
+    for v in plate.data.vertices:
+        v.co.x *= 1-.20*(v.co.y/bd_+.5)
+        v.co.y += .018*max(0,1-abs(v.co.x)/.1)
+    Rg(plate,1.2)
 
     # ring (runtime emissive) around the stand mount, following the curved back
     ring_bm = bmesh.new()
@@ -936,26 +947,21 @@ KBD_PROFILE = {0: (0.0112, 9.0), 1: (0.0108, 7.0), 2: (0.0094, 3.0), 3: (0.0088,
 
 
 def bm_keycap(w, d, h, tilt, gap=0.0008):
-    """Low-poly sculpted cap: chamfered-rect skirt, tapered sides, top shifted back and
-    angled per row, a shallow dish (inner ring lowered). ~38 tris."""
-    bw, bd = w - gap, d - gap
-    tw, td = bw - 0.0046, bd - 0.0052
-    ty = 0.0008                                          # top sits a touch towards the back
-    k = math.tan(math.radians(tilt))
-
-    def ring(rw, rd, c, yoff, zf):
-        pts = [(rw / 2, -rd / 2 + c), (rw / 2, rd / 2 - c), (rw / 2 - c, rd / 2), (-rw / 2 + c, rd / 2),
-               (-rw / 2, rd / 2 - c), (-rw / 2, -rd / 2 + c), (-rw / 2 + c, -rd / 2), (rw / 2 - c, -rd / 2)]
-        return [(x, y + yoff, zf(y + yoff)) for x, y in pts]
-
+    """Row-specific rake and a broad concave finger well with a rolled shoulder."""
     bm = bmesh.new()
-    r0 = [bm.verts.new(p) for p in ring(bw, bd, 0.0012, 0.0, lambda y: 0.0)]
-    r1 = [bm.verts.new(p) for p in ring(tw, td, 0.0016, ty, lambda y: h + k * y)]
-    for i in range(8):
-        j = (i + 1) % 8
-        bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
-    bm.faces.new(r1)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    rings = []
+    for inset,z,r,offset in [(0,0,.0015,0),(.00165,h-.0013,.002,.0007),
+                              (.00225,h-.00025,.0019,.0008),(.0031,h,.0015,.0008)]:
+        rings.append([(x,y+offset,z+y*math.tan(R(tilt))) for x,y in
+                      rounded_rect(w-gap-2*inset,d-gap-2*inset,r,2)])
+    rows = _cat_add_loft(bm,rings,Vector)
+    well = [bm.verts.new((x*.62,y*.52,h-.00068+y*.52*math.tan(R(tilt)))) for x,y,_ in rings[-1]]
+    for i in range(len(well)):
+        bm.faces.new((rows[-1][i-1],rows[-1][i],well[i],well[i-1]))
+    # fan around a centre vertex: triangulating the 12-gon left 0.2 mm slivers that collapse in the atlas
+    centre = bm.verts.new(sum((v.co for v in well), Vector()) / len(well))
+    for i in range(len(well)):
+        bm.faces.new((well[i-1], well[i], centre))
     return bm
 
 
@@ -973,12 +979,8 @@ def build_keyboard(m):
         roll = math.degrees(math.atan2(D.PAD["size"][2] + 0.0005, kw))
         M = M @ Matrix.Translation((-kw / 2, 0, 0)) @ C.euler((0, -roll, 0)) @ Matrix.Translation((kw / 2, 0, 0))
     M = M @ C.euler((K["pitch"], 0, 0))
-    case = C.box("kbd_case", (kw, kd, kh), (0, 0, kh / 2), bevel=0.004, segs=2, mat_=m["kbd_case"],
-                 drop_bottom=True)
-    for v in case.data.vertices:                         # slight front slope
-        if v.co.y < -kd / 2 + 0.006:
-            v.co.y += 0.004 * max(0.0, v.co.z) / kh
-    parts = [case]
+    parts = [shell("kbd_case",(kw,kd,kh-.004),(0,0,(kh-.004)/2),m["kbd_case"],.011,.003),
+             shell("keyboard_plate",(kw-.001,kd-.001,.005),(0,0,kh-.0025),m["plastic"],.009,.001)]
     x0 = -20 * u / 2
     top_row_y = kd / 2 - border - u / 2
     fgap = 0.004                                        # F row stands a little apart
@@ -1025,7 +1027,9 @@ def build_keyboard(m):
                                                           kh + 0.007), segs=12, mat_=m["key_dark"],
                            bevel=0.0006))
     parts.append(C.cyl("knob_big", 0.0085, 0.013, (kx + span / 2 - 0.012, top_row_y, kh + 0.0095),
-                       segs=18, mat_=m["key_dark"], bevel=0.001))
+                       segs=32, mat_=m["key_dark"], bevel=0.001))
+    parts.append(C.torus("encoder_trim",.0086,.0008,(kx+span/2-.012,top_row_y,kh+.007),
+                         major=32,minor=5,mat_=m["alu"]))
     for p in parts:
         xform(p, M)
         Rg(p, 1.3 if p.name == "kbd_case" else 1.1)
@@ -1050,73 +1054,34 @@ def build_keyboard(m):
 def build_pad(m):
     P = D.PAD
     w, d, t = P["size"]
-    pad = C.box("pad", (w, d, t), (0, 0, t / 2), bevel=0.0015, segs=2, drop_bottom=True, mat_=m["pad"])
-    xform(pad, M_at((P["x"], P["y"], D.DESK_H), yaw=P["yaw"]))
-    Rg(pad, 1.4)
-
-
-def bm_oval_ring_z(x0, y0, z, rx, ry, tube_r, tube_z, major=28, minor=4):
-    """Closed oval ring around Z (seam/trim gasket, e.g. mouse shell/base joint)."""
-    bm = bmesh.new()
-    rows = []
-    for i in range(major):
-        th = 2 * math.pi * i / major
-        cs, sn = math.cos(th), math.sin(th)
-        cx, cy = rx * cs, ry * sn
-        nx, ny = cs / rx, sn / ry
-        nl = math.hypot(nx, ny)
-        nx, ny = nx / nl, ny / nl
-        row = []
-        for j in range(minor):
-            ph = 2 * math.pi * j / minor
-            rr = tube_r * math.cos(ph)
-            row.append(bm.verts.new((x0 + cx + nx * rr, y0 + cy + ny * rr, z + tube_z * math.sin(ph))))
-        rows.append(row)
-    for i in range(major):
-        a, b = rows[i], rows[(i + 1) % major]
-        for j in range(minor):
-            bm.faces.new((a[j], b[j], b[(j + 1) % minor], a[(j + 1) % minor]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return bm
+    place = M_at((P["x"],P["y"],D.DESK_H),yaw=P["yaw"])
+    Rg(xform(shell("pad",(w,d,t),(0,0,t/2),m["pad"],.024,.001,7),place),1.4)
+    piping = skin([[(x,y,z) for x,y in rounded_rect(w-k,d-k,.024-k/2,8)]
+                   for z,k in [(.001,.0005),(.003,.001),(.0036,.003),(.003,.006),(.001,.006)]],True)
+    Rg(xform(obj_from_bm("binding",piping,m["plastic_light"]),place),1.5)
 
 
 def build_mouse(m):
-    Mo = D.MOUSE
-    L, W, H = Mo["size"]
-    bm = hemi(L / 2, W / 2, H, segs=22, rings=8)
-    lean = math.tan(R(90 - Mo["tilt"]))
-    for v in bm.verts:
-        x, y, z = v.co
-        k = z / H
-        y *= 1.0 - 0.22 * max(0.0, x / (L / 2))          # egg: narrower at the front
-        y -= lean * z * 0.55                               # handshake lean to the right
-        if y > 0 and 0.2 < k < 0.65 and abs(x) < L * 0.3:  # thumb scoop
-            y *= 0.84
-        x *= 1.0 - 0.18 * k                                # shell is shorter at the top
-        v.co = Vector((x, y, z))
-    parts = [obj_from_bm("mouse_shell", bm, m["plastic"])]
-    parts[0]["smooth_angle"] = 55.0
-    base = bm_oval(L / 2 + 0.003, W / 2 + 0.004, 0.005, 24)
-    bmesh.ops.translate(base, vec=(0, 0, 0.0025), verts=base.verts)
-    parts.append(obj_from_bm("mouse_base", base, m["plastic_mid"]))
-    # shadow seam gasket between shell and base
-    seam = bm_oval_ring_z(0.0, 0.0, 0.0058, L / 2 + 0.0005, W / 2 + 0.0008, 0.0013, 0.0009, 20, 3)
-    parts.append(obj_from_bm("mouse_seam", seam, m["plastic_mid"]))
-    # scroll wheel: smooth tyre with a darker tread ring
-    wloc = (L * 0.16, -H * lean * 0.44, H * 0.8)
-    parts.append(C.cyl("mouse_wheel", 0.0080, 0.0060, wloc, rot=(90, 0, 0), segs=20,
-                       mat_=m["plastic_light"], bevel=0.0010))
-    parts.append(C.torus("mouse_wheel_tread", 0.0062, 0.0017, wloc, rot=(90, 0, 0), major=14, minor=3,
-                         mat_=m["plastic_mid"]))
-    # slim DPI pill on the top shell behind the wheel
-    dpi = C.bm_box((0.013, 0.0052, 0.0016), bevel=0.0012, segs=1)
-    bmesh.ops.rotate(dpi, cent=(0, 0, 0), matrix=C.euler((-3, 0, 0)).to_3x3(), verts=dpi.verts)
-    bmesh.ops.translate(dpi, vec=(-0.017, -H * lean * 0.50, H * 0.865), verts=dpi.verts)
-    parts.append(obj_from_bm("mouse_dpi", dpi, m["plastic_mid"]))
-    for p in parts:
-        xform(p, M_at((Mo["x"], Mo["y"], D.DESK_H + D.PAD["size"][2]), yaw=90 + Mo["yaw"]))
-        Rg(p, 1.2)
-    return parts
+    mo = D.MOUSE
+    place = M_at((mo["x"],mo["y"],D.DESK_H+D.PAD["size"][2]),mo["yaw"])
+    # Cross-sections from the wide thumb landing to the canted wheel ridge.
+    profile = [(0,-4,0,37,52),(4,-4,0,39,54),(8,-3,1,38,53),(13,0,1,33,52),
+               (21,6,1,25,51),(33,8,2,22,49),(49,6,5,19,43),
+               (60,2,7,15,36),(68,-2,8,10,29),(71,-3,7,6,21),(72,-3,7,2,13)]
+    rows = [[((x+w*u-.23*w*v)*.001,(y+d*v)*.001,z*.001) for u,v in
+             (_superellipse(math.tau*i/36,2.36) for i in range(36))] for z,x,y,w,d in profile]
+    for name,sections,mat in [("shoe",rows[:2],"rubber"),("grip",rows[1:],"plastic")]:
+        ob = obj_from_bm(name,skin(sections),m[mat])
+        ob["smooth_angle"]=65
+        Rg(xform(ob,place),2.4)
+    for name,rad,w,mat in [("wheel",.009,.007,"rubber"),("axle",.006,.008,"alu")]:
+        Rg(xform(C.cyl(name,rad,w,(.002,.028,.066),rot=(0,58,0),segs=24,
+                        bevel=.0007,mat_=m[mat]),place),2)
+    for y in (-.007,.009):
+        Rg(xform(C.box("thumb_switch",(.004,.013,.005),(-.016,y,.044),
+                       rot=(0,-16,0),bevel=.0018,segs=3,mat_=m["plastic_light"]),place),2)
+
+
 GP_HALF = [  # right half of the top-view outline (x right, y back), DS4-like, ~0.16 m wide
     (0.0, 0.031), (0.030, 0.032), (0.052, 0.031), (0.066, 0.028), (0.075, 0.020), (0.0795, 0.008),
     (0.0805, -0.008), (0.079, -0.025), (0.074, -0.042), (0.066, -0.056), (0.056, -0.064),
@@ -1144,24 +1109,15 @@ def build_gamepad(m):
     strip on the back top edge. Matte black, bevelled and smoothly shaded."""
     Gp = D.GAMEPAD
     outline = GP_HALF + [(-x, y) for x, y in reversed(GP_HALF[1:-1])]
-    bm = bmesh.new()
-    bot = [bm.verts.new((x, y, 0.0)) for x, y in outline]
-    top = [bm.verts.new((x, y, GP_T)) for x, y in outline]
-    bm.faces.new(list(reversed(bot)))
-    bm.faces.new(top)
-    n = len(outline)
-    for i in range(n):
-        bm.faces.new((bot[i], bot[(i + 1) % n], top[(i + 1) % n], top[i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    rim = [e for e in bm.edges if len(e.link_faces) == 2 and
-           abs(e.link_faces[0].normal.dot(e.link_faces[1].normal)) < 0.5]
-    bmesh.ops.bevel(bm, geom=rim, offset=0.0085, segments=3, profile=0.55, affect="EDGES",
-                    clamp_overlap=True)
+    edge = C.catmull(outline[-1:]+outline+outline[:2],2)[2:-3]
+    bm = skin([[((x-math.copysign(.052,x))*k+math.copysign(.052,x) if y<-.028 else x*(.6+.4*k),
+                 y*(.48+.52*k),z) for x,y in edge]
+               for z,k in [(0,.69),(.004,.86),(.011,.98),(.018,1),(.025,.96),(.029,.89),(.030,.81)]])
     # cut the big caps so the droop bends them smoothly
-    for yc in (-0.004, -0.016, -0.028, -0.040, -0.052):
+    for yc in (-0.004, -0.026, -0.052):
         geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, yc, 0), plane_no=(0, 1, 0))
-    for xc in (-0.05, -0.03, 0.03, 0.05):
+    for xc in (-0.04, 0.04):
         geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(xc, 0, 0), plane_no=(1, 0, 0))
     shell = [("gp_body", bm, m["gp"])]
@@ -1197,7 +1153,7 @@ def build_gamepad(m):
                 bevel=0.0012, rot=sx * -18.0)
     # D-pad (upper left): shallow round well + four separate arrows + centre cap
     dx, dy = -0.052, 0.004
-    add_cyl("gp_dpad_well", 0.0175, 0.0012, dx, dy, T - 0.0006, m["gp_well"], segs=20)
+    add_cyl("gp_dpad_well", 0.0175, 0.0012, dx, dy, T - 0.0006, m["gp_well"], segs=12)
     for i, (ox, oy) in enumerate(((0, 1), (1, 0), (0, -1), (-1, 0))):
         w, d = (0.0072, 0.0095) if ox == 0 else (0.0095, 0.0072)
         add_box(f"gp_dpad{i}", (w, d, 0.0038), dx + ox * 0.0078, dy + oy * 0.0078, T - 0.0004, m["gp_ctl"],
@@ -1205,19 +1161,19 @@ def build_gamepad(m):
     add_cyl("gp_dpad_hub", 0.0038, 0.0040, dx, dy, T - 0.0004, m["gp_ctl"], segs=12, bevel=0.0010)
     # four face buttons (upper right), plain round with a tiny dark index mark
     bx, by = 0.052, 0.004
-    add_cyl("gp_btn_well", 0.0185, 0.0012, bx, by, T - 0.0006, m["gp_well"], segs=20)
+    add_cyl("gp_btn_well", 0.0185, 0.0012, bx, by, T - 0.0006, m["gp_well"], segs=12)
     for i, (ox, oy) in enumerate(((0, 1), (1, 0), (0, -1), (-1, 0))):
         bxp, byp = bx + ox * 0.0098, by + oy * 0.0098
         add_cyl(f"gp_btn{i}", 0.0048, 0.0042, bxp, byp, T - 0.0004, m["gp_ctl"],
-                segs=14, bevel=0.0012)
+                segs=16, bevel=0.0012)
         add_cyl(f"gp_btni{i}", 0.0014, 0.0005, bxp, byp, T + 0.0037, m["gp_pad"], segs=8)
     # analog sticks: symmetric, lower centre, each in a round well with a dished cap
     for sx in (-1, 1):
         x, y = sx * 0.024, -0.018
-        add_cyl(f"gp_stick_well{sx}", 0.0135, 0.0012, x, y, T - 0.0006, m["gp_well"], segs=20)
+        add_cyl(f"gp_stick_well{sx}", 0.0135, 0.0012, x, y, T - 0.0006, m["gp_well"], segs=12)
         add_cyl(f"gp_stick_stem{sx}", 0.0045, 0.009, x, y, T - 0.0004, m["gp_ctl"], segs=12)
-        add_cyl(f"gp_stick_cap{sx}", 0.0105, 0.0042, x, y, T + 0.0082, m["gp_ctl"], segs=20, bevel=0.0014)
-        rim_ = C.bm_cyl(0.0082, 0.0012, 24)
+        add_cyl(f"gp_stick_cap{sx}", 0.0105, 0.0042, x, y, T + 0.0082, m["gp_ctl"], segs=12, bevel=0.0014)
+        rim_ = C.bm_cyl(0.0082, 0.0012, 14)
         bmesh.ops.translate(rim_, vec=(x, y, T + 0.0130), verts=rim_.verts)
         ctl.append((f"gp_stick_dish{sx}", rim_, m["gp_well"]))
     # shoulders: L1/R1 on the back edge, L2/R2 triggers under/behind them
@@ -1285,32 +1241,28 @@ def build_fan(m):
     r, dep = F["r"], F["depth"]
     M = fan_matrix()
     fy = -dep / 2                                    # front plane (fan-local, -Y faces the viewer)
-    parts = [obj_from_bm("fan_housing", bm_tube(r, r - 0.006, dep, 48), m["fan"])]
-    # rolled rear lip + flat front bezel (annulus slab) proud of the housing
-    parts.append(C.torus("fan_lip_back", r - 0.003, 0.0035, (0, dep / 2, 0), rot=(90, 0, 0), major=40,
-                         minor=4, mat_=m["fan"]))
-    bez = bm_tube(r + 0.0006, r - 0.0105, 0.004, 48)
-    bmesh.ops.translate(bez, vec=(0, fy - 0.0015, 0), verts=bez.verts)
-    parts.append(obj_from_bm("fan_bezel", bez, m["fan_rim"]))
-    parts.append(C.cyl("fan_rear", r - 0.006, 0.003, (0, dep / 2 - 0.006, 0), rot=(90, 0, 0), segs=20,
-                       mat_=m["fan_back"]))
-    for rr in (0.03, 0.055, 0.075):
-        parts.append(C.torus(f"fan_rgr{rr}", rr, 0.0012, (0, dep / 2 - 0.008, 0), rot=(90, 0, 0), major=12,
-                             minor=3, mat_=m["fan_grille"]))   # pass 11: 28 -> 16 (rear, never seen)
-    parts.append(C.cyl("fan_motor", 0.026, 0.03, (0, dep / 2 - 0.022, 0), rot=(90, 0, 0), segs=12,
-                       mat_=m["fan_back"]))
-    # front grille: fine concentric rings + four thin spokes
-    gy = fy + 0.003
-    for i in range(9):
-        rr = 0.035 + i * (0.0795 - 0.035) / 8
-        parts.append(C.torus(f"fan_gr{i}", rr, 0.0007, (0, gy, 0), rot=(90, 0, 0), major=28, minor=3,
-                             mat_=m["fan_grille"]))
-    for i in range(4):
-        a = 2 * math.pi * i / 4 + R(45)
-        mid = (0.024 + r - 0.008) / 2
-        parts.append(C.box(f"fan_spoke{i}", (r - 0.032, 0.0018, 0.0018),
-                           (mid * math.cos(a), gy, mid * math.sin(a)),
-                           rot=(0, -math.degrees(a), 0), bevel=0.0, mat_=m["fan_grille"]))
+    def drum(profile):
+        return skin([[(rr*math.cos(a),y,rr*math.sin(a)) for a in
+                      (math.tau*i/80 for i in range(80))] for y,rr in profile],True)
+
+    parts = [obj_from_bm("fan_drum",drum([(-.05,.084),(-.049,.088),(-.046,.09),
+             (.037,.09),(.046,.088),(.05,.084),(.05,.08),(.045,.078),(-.049,.078)]),m["fan"]),
+             obj_from_bm("fan_bezel",drum([(-.054,.078),(-.054,.087),(-.052,.090),
+             (-.048,.09),(-.047,.079),(-.05,.076)]),m["fan_rim"])]
+    parts.append(C.cyl("motor",.026,.080,(0,0,0),rot=(90,0,0),segs=32,mat_=m["fan_back"]))
+    for i in range(48):
+        a = math.tau*i/48
+        ca,sa = math.cos(a),math.sin(a)
+        parts.append(C.box("rear_vane",(.062,.004,.0015),(.053*ca,.043,.053*sa),
+                           rot=(0,-math.degrees(a),0),mat_=m["fan_grille"]))
+        parts.append(C.box("index",(.0035 if i%4 else .005,.001,.0016),
+                           (.080*ca,-.0543,.080*sa),rot=(0,-math.degrees(a),0),mat_=m["alu"]))
+        if i%6==0:
+            parts.append(C.box("spoke",(.054,.003,.002),(.053*ca,-.046,.053*sa),
+                               rot=(0,-math.degrees(a),0),mat_=m["fan_grille"]))
+    for i in range(8):
+        parts.append(C.torus("guard",.034+i*.006,.00085,(0,-.048,0),
+                             rot=(90,0,0),major=56,minor=4,mat_=m["fan_grille"]))
     # hub (photos): graphite rim around a round dark glass disc carrying the "100" readout,
     # a small round button below the digits
     parts.append(C.cyl("fan_cap", 0.030, 0.011, (0, fy + 0.0045, 0), rot=(90, 0, 0), segs=32,
@@ -1327,23 +1279,12 @@ def build_fan(m):
     path = [(-ax, 0, 0.012), (-ax, 0, bz + 0.045), (-ax + 0.004, 0, bz + 0.016), (-ax + 0.016, 0, bz + 0.003),
             (-ax + 0.034, 0, bz), (ax - 0.034, 0, bz), (ax - 0.016, 0, bz + 0.003), (ax - 0.004, 0, bz + 0.016),
             (ax, 0, bz + 0.045), (ax, 0, 0.012)]
-    parts.append(C.sweep("fan_bracket", C.catmull(path, 3), rounded_rect(0.028, 0.007, 0.003, seg=1),
-                         m["fan"]))
-    # flat base plate the U stands on (rounded rectangle in plan) with a soft top chamfer
-    pw, pd, pt = 2 * ax + 0.014, 0.078, 0.005
-    pl = bmesh.new()
+    parts.append(C.sweep("fan_bracket",C.catmull(path,4),rounded_rect(.026,.007,.002,3),m["fan"]))
     z0 = -F["center_h"]
-    rb_ = [pl.verts.new((x, y, z0)) for x, y in rounded_rect(pw, pd, 0.022, 3)]
-    rt_ = [pl.verts.new((x, y, z0 + pt - 0.0014)) for x, y in rounded_rect(pw, pd, 0.022, 3)]
-    rc_ = [pl.verts.new((x, y, z0 + pt)) for x, y in rounded_rect(pw - 0.003, pd - 0.003, 0.020, 3)]
-    for i in range(len(rb_)):
-        j = (i + 1) % len(rb_)
-        pl.faces.new((rb_[i], rb_[j], rt_[j], rt_[i]))
-        pl.faces.new((rt_[i], rt_[j], rc_[j], rc_[i]))
-    pl.faces.new(rc_)
-    pl.faces.new(list(reversed(rb_)))
-    bmesh.ops.recalc_face_normals(pl, faces=pl.faces)
-    parts.append(obj_from_bm("fan_plate", pl, m["fan_rim"]))
+    foot = skin([[(x,y,z0+z) for x,y in rounded_rect(w,d,r,6)] for w,d,r,z in
+                 [(.219,.091,.023,0),(.221,.093,.024,.002),(.219,.091,.023,.006),
+                  (.184,.057,.012,.006),(.182,.055,.011,.003),(.184,.057,.012,0)]],True)
+    parts.append(obj_from_bm("loop_foot",foot,m["fan_rim"]))
     for sx in (-1, 1):
         parts.append(C.cyl(f"fan_arm{sx}", 0.018, 0.007, (sx * ax, 0, 0), rot=(0, 90, 0), segs=24,
                            mat_=m["fan"], bevel=0.0015))
@@ -1351,10 +1292,10 @@ def build_fan(m):
                            segs=20, mat_=m["fan_rim"], bevel=0.002))
     for p in parts:
         xform(p, M)
-        Rg(p, 1.3)
+        Rg(p, 2.3)
 
     # runtime: RGB ring on the bezel face (tinted like the monitor ring) + speed readout
-    ring = obj_from_bm("fan_ring", bm_annulus_torus(r - 0.0052, 0.0026, 0.0011, fy - 0.0035, minor=4), m["fan_ring"])
+    ring = obj_from_bm("fan_ring", bm_annulus_torus(r - 0.0052, 0.0026, 0.0011, fy - 0.0045, major=80, minor=6), m["fan_ring"])
     ring.matrix_world = M
     C.set_origin(ring, M @ Vector((0, fy - 0.0035, 0)))
     y_d = disc_front - 0.0004                        # 0.4 mm in front of the round display disc
@@ -1364,25 +1305,25 @@ def build_fan(m):
 
     # blades: separate node, pivot at hub, spin axis = local Blender Y (= glTF local Z)
     bm = bmesh.new()
-    for bi in range(5):
-        a0 = 2 * math.pi * bi / 5
+    for bi in range(7):
+        a0 = 2 * math.pi * bi / 7
         grid = []
-        for ri in range(4):
-            rn = ri / 3
+        for ri in range(8):
+            rn = ri / 7
             rad = 0.020 + (0.074 - 0.020) * rn
-            chord = 0.58 + 0.32 * rn
+            chord = .38 + .36 * math.sin(rn*2.25)
             row = []
-            for ci in range(4):
-                c = ci / 3 - 0.5
-                a = a0 + c * chord
+            for ci in range(6):
+                c = ci / 5 - 0.5
+                a = a0 + c * chord + .51*rn**1.5
                 # cambered, twisted airfoil-like blade with a smooth pitched surface
                 camber = 0.0034 * (1.0 - 4.0 * c * c) * (0.55 + 0.45 * rn)
                 twist = c * 0.017 * (1.0 - 0.42 * rn) + camber * 0.65
-                row.append(bm.verts.new((rad * math.cos(a), twist, rad * math.sin(a))))
+                row.append(bm.verts.new(((rad-.019*rn**4*c*c)*math.cos(a),twist,(rad-.019*rn**4*c*c)*math.sin(a))))
             grid.append(row)
         faces = []
-        for ri in range(3):
-            for ci in range(3):
+        for ri in range(7):
+            for ci in range(5):
                 faces.append(bm.faces.new((grid[ri][ci], grid[ri][ci + 1], grid[ri + 1][ci + 1], grid[ri + 1][ci])))
         res = bmesh.ops.extrude_face_region(bm, geom=faces)
         bmesh.ops.translate(bm, vec=(0, 0.0020, 0),
@@ -1425,6 +1366,36 @@ def _cat_add_loft(bm, rings, xf, pole_start=None, pole_end=None, mat_index=0):
     return rv
 
 
+def ribbon_uv(ob, start, count, sides, weight, seam):
+    """Lay a regular loft out by arc length. Hide the sole seam underneath.
+    Leave poles, end caps and hidden closing faces to the automatic unwrap."""
+    me = ob.data
+    if "fixuv" not in me.attributes:
+        me.attributes.new("fixuv", "FLOAT", "FACE")
+        me.attributes.new("uvfix", "FLOAT2", "CORNER")
+    mask, coords = me.attributes["fixuv"], me.attributes["uvfix"]
+    def point(i,j):
+        return me.vertices[start+i*sides+j].co
+    length = [0.]
+    for i in range(1,count):
+        dist = sum((point(i,j)-point(i-1,j)).length for j in range(sides))/sides
+        length.append(length[-1]+weight*dist)
+    mid = count//2
+    pitch = weight*sum((point(mid,j)-point(mid,j-1)).length for j in range(sides))/sides
+    for poly in me.polygons:
+        if len(poly.vertices)!=4 or not all(start<=v<start+count*sides for v in poly.vertices):
+            continue
+        indices = [divmod(v-start,sides) for v in poly.vertices]
+        columns = [(j-seam)%sides for _,j in indices]
+        if max(i for i,j in indices)-min(i for i,j in indices)>1:
+            continue
+        mask.data[poly.index].value = 1
+        for li,(i,_),col in zip(poly.loop_indices,indices,columns):
+            if col==0 and sides-1 in columns:
+                col=sides
+            coords.data[li].vector = (col*pitch,length[i])
+
+
 def _cat_tube(bm, pts, radii, sides, xf, cap_start=True, round_start=False, round_end=True,
               mat_index=0, end_mat_index=None, end_from=1.0, flat=1.0):
     """Smooth swept tube through local points with elliptical (side, up) radii and
@@ -1455,8 +1426,10 @@ def _cat_tube(bm, pts, radii, sides, xf, cap_start=True, round_start=False, roun
         r1, r2 = radii[0]
         rav = 0.5 * (r1 + r2)
         df, (uf, vf) = tang[0], frames[0]
-        desc.append((pts[0] - df * (rav * 0.88), uf, vf, r1 * 0.475, r2 * 0.475))
-        desc.append((pts[0] - df * (rav * 0.58), uf, vf, r1 * 0.815, r2 * 0.815))
+        steps = 8 if sides>=20 else 3
+        for j in range(steps-1,0,-1):
+            a = math.pi*j/(2*steps)
+            desc.append((pts[0]-df*(rav*math.sin(a)),uf,vf,r1*math.cos(a),r2*math.cos(a)))
     for i, p in enumerate(pts):
         u, v = frames[i]
         desc.append((p, u, v, radii[i][0], radii[i][1]))
@@ -1464,8 +1437,10 @@ def _cat_tube(bm, pts, radii, sides, xf, cap_start=True, round_start=False, roun
     rav = 0.5 * (r1 + r2)
     dl, (ul, vl) = tang[-1], frames[-1]
     if round_end:
-        desc.append((pts[-1] + dl * (rav * 0.58), ul, vl, r1 * 0.815, r2 * 0.815))
-        desc.append((pts[-1] + dl * (rav * 0.88), ul, vl, r1 * 0.475, r2 * 0.475))
+        steps = 8 if sides>=20 else 3
+        for j in range(1,steps):
+            a = math.pi*j/(2*steps)
+            desc.append((pts[-1]+dl*(rav*math.sin(a)),ul,vl,r1*math.cos(a),r2*math.cos(a)))
     rv = []
     for c, u, v, rr1, rr2 in desc:
         rv.append([bm.verts.new(xf(c + u * (rr1 * math.cos(2 * math.pi * k / sides))
@@ -1524,58 +1499,6 @@ def _cat_ellipsoid(bm, center, radii, xf, basis=None, mat_index=0, segs=12, ring
     for k in range(segs):
         face((rv[0][(k + 1) % segs], rv[0][k], pv0))
         face((rv[-1][k], rv[-1][(k + 1) % segs], pv1))
-
-
-def _cat_ear(bm, sgn, xf, mat_outer=0, mat_inner=2, sides=14):
-    """Rounded triangular ear loft with a dished front and darker inner-ear lining."""
-    B = Vector((-0.0015, sgn * 0.0205, 0.0150))
-    T = Vector((-0.0030, sgn * 0.0295, 0.0375))
-    d = (T - B).normalized()
-    L = (T - B).length
-    ref = Vector((0, 1, 0))
-    e_side = (ref - d * ref.dot(d)).normalized()
-    e_front = (Vector((1, 0, 0)) - d * d.x - e_side * e_side.x).normalized()
-    specs = []
-    for k in range(7):
-        t = 0.86 * k / 6.0
-        wu = 0.0140 * (1.0 - 0.80 * t)
-        wf = 0.0078 * (1.0 - 0.45 * t)
-        dish = 0.0040 * math.sin(math.pi * min(1.0, t / 0.88)) ** 0.65
-        specs.append((B + d * (L * t), wu, wf, dish, t))
-    wt = 0.0140 * (1.0 - 0.80 * 0.86)
-    wft = 0.0078 * (1.0 - 0.45 * 0.86)
-    rc = 0.5 * (wt + wft)
-    specs.append((T + d * (rc * 0.56), wt * 0.80, wft * 0.80, 0.0010, 0.93))
-    specs.append((T + d * (rc * 0.88), wt * 0.48, wft * 0.48, 0.0004, 0.98))
-    rv = []
-    for c, wu, wf, dish, t in specs:
-        ring = []
-        for q in range(sides):
-            th = 2 * math.pi * q / sides
-            cs, sn = math.cos(th), math.sin(th)
-            u_ = wu * cs
-            f_ = wf * sn
-            if sn > 0:
-                f_ -= dish * (sn ** 1.25)
-            ring.append(bm.verts.new(xf(c + e_side * u_ + e_front * f_)))
-        rv.append(ring)
-    p0 = bm.verts.new(xf(B - d * 0.007))
-    p1 = bm.verts.new(xf(T + d * (rc * 1.02)))
-    def face(vs, mi):
-        f = bm.faces.new(vs)
-        f.material_index = mi
-        return f
-    for band, (a, b) in enumerate(zip(rv, rv[1:])):
-        ta = specs[band][4]
-        tb = specs[band + 1][4]
-        for q in range(sides):
-            th = 2 * math.pi * (q + 0.5) / sides
-            cs, sn = math.cos(th), math.sin(th)
-            inner = (sn > 0.25 and abs(cs) < 0.74 and ta >= 0.12 and tb <= 0.86)
-            face((a[q], a[(q + 1) % sides], b[(q + 1) % sides], b[q]), mat_inner if inner else mat_outer)
-    for q in range(sides):
-        face((rv[0][(q + 1) % sides], rv[0][q], p0), mat_outer)
-        face((rv[-1][q], rv[-1][(q + 1) % sides], p1), mat_outer)
 
 
 def _catmull_radii(ctrl_pts, ctrl_radii, samples=2):
@@ -1640,520 +1563,236 @@ def _cat_check(ob, label):
 
 
 def build_cat(m, face=None):
-    """Charming smooth desk-cat figurine in the brand-mark language: a chubby loaf lying
-    along the fan top, defined shoulders/chest ruff, bent front paws with toe lobes over the
-    bezel, sculpted haunch and tucked hind paw, rounded-diamond head with broad dished ears
-    and inner-ear lining, cheek fluff, muzzle pads, dark nose/mouth/closed sleeping eyes, and
-    a fuller wrapped tail with a darker tip. One runtime material (`cat`), tinted like before;
-    detail albedos are neutral-grey build-time materials baked into the shared atlas.
+    """Fan-local millimetres. A flattened saddle, two different wrists and a hooked tail."""
+    f, spec = D.FAN, D.CAT
+    base = Vector((f["x"], f["y"], D.DESK_H + f["center_h"] + f["r"] + .001))
+    fan = C.euler((0, 0, f["yaw"])).to_3x3()
+    def world(p):
+        return base + fan @ (Vector(p) * .001)
 
-    Parts are world-oriented (identity rotation); cat_head pivots at the neck, cat_tail
-    at its base. Frame below: fan-local, x = right (towards the laptop), y = back, z = up,
-    origin on the housing top; the body follows the housing arc."""
-    F = D.FAN
-    Ct = D.CAT
-    face = face or Ct.get("face", "sleep")
-    assert face in ("sleep", "smooth"), f"unknown cat face variant: {face}"
-    rt = F["r"] + 0.001                               # housing top radius
-    base = Vector((F["x"], F["y"], D.DESK_H + F["center_h"] + rt))
-    Rot = C.euler((0, 0, F["yaw"])).to_3x3()
+    wraps = []
+    def finish(bm, name, pivot, weight):
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        ob = obj_from_bm(name, bm, [m[k] for k in ("cat", "cat_dark", "cat_inner", "cat_tip", "cat_cream")])
+        smooth(ob, 75)
+        # Smart Project scales the cat selection separately from the metre-wide room.
+        # Restore comparable density before packing the two sets of islands together.
+        tag(ob, weight * .072)
+        for start,count,sides in wraps:
+            ribbon_uv(ob,start,count,sides,weight*.072,3*sides//4)
+        wraps.clear()
+        C.set_origin(ob, world(pivot))
+        _cat_check(ob, name)
+        return ob
 
-    def W(p):
-        return base + Rot @ Vector(p)
+    def oval(n, power=2):
+        return [_superellipse(math.tau*i/n, power) for i in range(n)]
 
-    dy = Ct["y_shift"]
+    def sweep(bm, path, widths, sides=24, tip=4, fraction=.72):
+        pts = C.catmull(path,4)
+        radii = C.catmull([(w,d,0) for w,d in widths],4)
+        start = len(bm.verts)
+        rows = _cat_tube(bm,pts,[(r.x,r.y) for r in radii],sides,world,
+                  round_start=True,end_mat_index=tip,end_from=.5+(fraction-.5)*len(pts)/(len(pts)+14))
+        wraps.append((start,len(rows),sides))
 
-    def A(phi, y, h):
-        """Point `h` above the housing surface at arc angle phi (deg), depth y."""
-        a = math.radians(phi + Ct["phi_shift"])
-        rr = rt + h - 0.0025
-        return Vector((rr * math.sin(a), y + dy, rr * math.cos(a) - rt))
+    def form(bm, profile, xf, sides, power, index=0):
+        rows = C.catmull(profile, 3)
+        rings = [[(w*u,y+d*v,z) for u,v in oval(sides,power)] for z,y,w,d in rows]
+        _cat_add_loft(bm,rings,xf,(0,rows[0].y,rows[0].x-1),
+                      (0,rows[-1].y,rows[-1].x+1),index)
 
-    Y0 = -0.004
-    # ---- body: 20 sections x 24 verts rounded loaf on a curved spine ----
-    bm_body = bmesh.new()
-    sides = 20
-    nsec = 17
-    phi0, phi1 = -63.0, 39.0
-    hc = 0.027
-    rings = []
-    for i in range(nsec):
-        u = (i + 0.5) / nsec
-        phi = phi0 + (phi1 - phi0) * u
-        bell = math.sin(math.pi * u) ** 0.55
-        # rump and chest both fuller, soft shoulder hump towards the head
-        ry = 0.043 * bell * (0.86 + 0.22 * u + 0.07 * math.sin(math.pi * u))
-        ry *= 1.0 - 0.07 * math.exp(-((u - 0.52) / 0.16) ** 2) + 0.07 * math.exp(-((u - 0.80) / 0.11) ** 2)
-        rzt = 0.031 * bell * (0.92 + 0.12 * u + 0.08 * math.sin(math.pi * u))
-        if 0.62 < u < 0.98:
-            rzt *= 1.0 + 0.12 * math.sin(math.pi * (u - 0.62) / 0.36)
-        rzb = 0.026 * bell * (0.90 + 0.13 * math.sin(math.pi * u))
-        yc = Y0 - 0.0012 * (2.0 * u - 1.0)
-        ring = []
-        for j in range(sides):
-            th = 2 * math.pi * j / sides
-            cy, sz = _superellipse(th, 2.2)
-            hh = hc + (rzt if sz >= 0 else rzb) * sz
-            ring.append(A(phi, yc + ry * cy, hh))
-        rings.append(ring)
-    _cat_add_loft(bm_body, rings, W, pole_start=A(phi0, Y0 + 0.0012, hc),
-                  pole_end=A(phi1, Y0 - 0.0012, hc))
+    body = bmesh.new()
+    # Contact follows the drum crown, widening towards the raised haunch.
+    form(body,[(-18,0,32,22),(-8,4,62,42),(12,7,80,52),(34,9,76,51),
+               (54,11,53,36),(62,10,23,16)],lambda p: world((p[0]-28,p[1],p[2]-.002*p[0]**2)),40,2.32)
+    sweep(body,[(-61,26,16),(-86,31,0),(-95,28,-28)],[(23,22),(20,19),(17,16)])
+    sweep(body,[(-51,-17,18),(-64,-38,5),(-62,-58,-15)],[(24,22),(21,20),(17,16)],fraction=.53)
+    _cat_ellipsoid(body,(16,-33,9),(38,21,26),world,mat_index=4,segs=24,rings=12)
+    sweep(body,[(-4,-27,14),(-14,-54,-1),(-18,-70,-29),(-17,-71,-38)],
+          [(22,21),(18,17),(16,15),(16,15)],fraction=.49)
+    sweep(body,[(55,-13,9),(77,-36,-6),(88,-57,0),(83,-76,15)],
+          [(22,21),(19,18),(17,17),(19,17)],fraction=.47)
+    # Pinch the forward surface of the mittens into three toes.
+    for v in body.verts:
+        q = fan.transposed() @ (v.co-base)*1000
+        for x,y,z in [(-17,-71,-38),(83,-76,15)]:
+            if q.y<y-5 and abs(q.x-x)<14 and abs(q.z-z)<16:
+                dent = math.exp(-((abs(q.x-x)-5)/1.8)**2-((q.z-z)/9)**2)
+                v.co += fan @ Vector((0,.002*dent,0))
+    body = finish(body,"cat_body",(0,0,0),4.7)
 
-    # front legs / paws: bent smooth limbs draping over the bezel, wider soft paws + toe lobes
-    for pi, (phi, drop, ybias) in enumerate(((28.0, 0.0, 0.0), (13.5, -0.0025, -0.0015))):
-        ctrl = [
-            A(phi - 2.0, Y0 + 0.006, 0.035),
-            A(phi - 0.2, Y0 - 0.022, 0.033),
-            A(phi + 1.0, Y0 - 0.044, 0.020),
-            A(phi + 1.8, Y0 - 0.056 + ybias * 0.4, 0.002 + drop * 0.4),
-            A(phi + 2.4, Y0 - 0.059 + ybias, -0.013 + drop),
-        ]
-        rad = [(0.0128, 0.0114), (0.0124, 0.0110), (0.0110, 0.0100),
-               (0.0100, 0.0092), (0.0122, 0.0102)]
-        pts_, rad_ = _catmull_radii(ctrl, rad, 2)
-        _cat_tube(bm_body, pts_, rad_, 10, W, cap_start=True, round_end=True)
-        tip = Vector(pts_[-1])
-        tang = (Vector(pts_[-1]) - Vector(pts_[-2])).normalized()
-        # lateral axis in the paw plane (mostly along the arc/tangent x)
-        side = tang.cross(Vector((0, 0, 1)))
-        if side.length < 1e-5:
-            side = Vector((1, 0, 0))
-        side.normalize()
-        for off in (-0.0066, 0.0, 0.0066):
-            c = tip + side * off - tang * 0.0035
-            _cat_tube(bm_body, [c, c + tang * 0.0092], [(0.0046, 0.0045), (0.0041, 0.0040)],
-                      6, W, cap_start=True, round_end=True)
-        # dark toe seam grooves on the viewer-facing paw surface
-        ref_ = Vector((1, 0, 0)) if abs(tang.x) < 0.85 else Vector((0, 1, 0))
-        u_ = (ref_ - tang * ref_.dot(tang)).normalized()
-        v_ = tang.cross(u_).normalized()
-        wdir = Vector((0, -1, 0)) - tang * tang.dot(Vector((0, -1, 0)))
-        if wdir.length < 1e-4:
-            wdir = v_
-        wdir.normalize()
-        ca, sa = wdir.dot(u_), wdir.dot(v_)
-        r1e, r2e = rad_[-1]
-        rr_ = r1e * r2e / math.sqrt((r2e * ca) ** 2 + (r1e * sa) ** 2)
-        radial = wdir * rr_
-        side_s = tang.cross(wdir).normalized()
-        for off in (-0.0033, 0.0033):
-            a0 = tip + radial + side_s * off - tang * 0.0025
-            a1 = tip + radial * 0.92 + side_s * off * 0.86 + tang * 0.0048
-            _cat_tube(bm_body, [a0, a1], [(0.00062, 0.00062), (0.00050, 0.00050)],
-                      6, W, cap_start=True, round_end=False, mat_index=1)
+    center = Vector(spec["center"])
+    rot = C.euler((-spec["chin"],9,spec["yaw"])).to_3x3()
+    def skull(p):
+        return world(center+rot @ Vector(p))
 
-    # haunch: soft rounded thigh bulge on the visible flank + tucked hind paw with toes
-    haun_c = A(-38.0, Y0 - 0.022, 0.020)
-    e_t = (A(-33.0, Y0 - 0.016, 0.020) - A(-43.0, Y0 - 0.016, 0.020)).normalized()
-    e_y = Vector((0, 1, 0))
-    e_h = e_t.cross(e_y).normalized()
-    if e_h.z < 0:
-        e_h = -e_h
-    _cat_ellipsoid(bm_body, haun_c, (0.032, 0.0165, 0.0210), W,
-                   basis=(e_t, e_y, e_h), mat_index=0, segs=10, rings=5)
-    hctrl = [A(-42.0, Y0 - 0.028, 0.022), A(-36.0, Y0 - 0.040, 0.012),
-             A(-32.0, Y0 - 0.048, 0.003)]
-    hrad = [(0.0090, 0.0080), (0.0108, 0.0088), (0.0098, 0.0080)]
-    hpts, hrads = _catmull_radii(hctrl, hrad, 2)
-    _cat_tube(bm_body, hpts, hrads, 8, W, cap_start=True, round_end=True)
-    htip = Vector(hpts[-1])
-    htan = (Vector(hpts[-1]) - Vector(hpts[-2])).normalized()
-    hside = htan.cross(Vector((0, 0, 1)))
-    if hside.length < 1e-5:
-        hside = e_t
-    hside.normalize()
-    for off in (-0.0048, 0.0, 0.0048):
-        c = htip + hside * off - htan * 0.0025
-        _cat_tube(bm_body, [c, c + htan * 0.0070], [(0.0036, 0.0035), (0.0033, 0.0032)],
-                  6, W, cap_start=True, round_end=True)
+    features = []
+    def feature(mesh,name,pivot):
+        ob = finish(mesh,name,center+rot @ Vector(pivot),7.6)
+        basis = (fan @ rot).to_4x4()
+        ob.data.transform(basis.transposed())
+        ob.matrix_world = ob.matrix_world @ basis
+        features.append(ob)
 
-    # chest bib: rounded breast cushion under the head separates neck from the loaf
-    bib_c = A(24.0, Y0 - 0.018, 0.032)
-    b_t = (A(29.0, Y0 - 0.018, 0.032) - A(19.0, Y0 - 0.018, 0.032)).normalized()
-    b_y = Vector((0, 1, 0))
-    b_h = b_t.cross(b_y).normalized()
-    if b_h.z < 0:
-        b_h = -b_h
-    _cat_ellipsoid(bm_body, bib_c, (0.024, 0.0105, 0.017), W,
-                   basis=(b_t, b_y, b_h), mat_index=0, segs=10, rings=5)
-    # chest ruff: three blunt rounded fur lobes on the bib (soft, not spiky)
-    for phi, yb, hb, yt, ht_ in ((17.5, Y0 - 0.025, 0.029, Y0 - 0.037, 0.020),
-                                 (24.0, Y0 - 0.027, 0.028, Y0 - 0.039, 0.019),
-                                 (30.5, Y0 - 0.024, 0.029, Y0 - 0.035, 0.021)):
-        _cat_tube(bm_body, [A(phi, yb, hb), A(phi + 0.3, yt, ht_)],
-                  [(0.0068, 0.0046), (0.0048, 0.0036)], 7, W,
-                  cap_start=True, round_end=True)
-
-    bmesh.ops.recalc_face_normals(bm_body, faces=bm_body.faces)
-    body = obj_from_bm("cat_body", bm_body, [m["cat"], m["cat_dark"]])
-    smooth(body, 75.0)
-    tag(body, 2.2)
-    body_tris = _cat_check(body, "cat_body")
-    C.set_origin(body, W((0.0, 0.0, 0.0)))
-
-    # ---- head: rounded diamond loft + muzzle pads + ears with dished inner lining + face ----
-    neck = A(21, Y0 - 0.002, 0.036)
-    Hm = (Matrix.Translation(neck) @ C.euler((0, 0, -90.0 + Ct["head_yaw"]))
-          @ C.euler((0, -Ct["head_tilt"], 0)))
-    hs = Ct["head_w"] / 0.064
-    hc0 = Vector((0.016, 0.0, 0.024))                  # old centre: keeps the neck pivot fixed
-    hc_head = hc0 + Vector((0.0, 0.0, Ct.get("head_lift", 0.005)))
-    hw = 0.5 * Ct["head_w"]
-    ht = (52.0 / 122.0) * Ct["head_w"]
-    ad = 0.021 * hs                                    # half-depth along gaze
-    px_, pyz = 2.1, 1.55
-
-    def WH(p):                                         # head frame: x = gaze, y = left, z = up
-        return W(Hm @ (hc_head + Vector(p)))
-
-    def head_surface_x(y, z):
-        zr = z / ht
-        widen = 1.0 + 0.055 * max(0.0, -zr)
-        term = (abs(y) / (hw * widen)) ** pyz + abs(zr) ** pyz
-        if term >= 1.0:
-            return 0.0
-        return ad * (1.0 - term ** (px_ / pyz)) ** (1.0 / px_)
-
-    bm_head = bmesh.new()
-    h_rings, nx, ny = [], 10, 16
-    for i in range(nx):
-        ux = -0.955 + 1.91 * i / (nx - 1)
-        sr = max(0.0, 1.0 - abs(ux) ** px_) ** (1.0 / px_)
-        ring = []
-        for j in range(ny):
-            th = 2 * math.pi * j / ny
-            cy, sz = _superellipse(th, pyz)
-            yy = hw * sr * cy
-            zz = ht * sr * sz
-            if sz < 0:                                  # fuller rounded cheeks below the midline
-                yy *= 1.0 + 0.055 * (-sz)
-            ring.append(Vector((ad * ux, yy, zz)))
-        h_rings.append(ring)
-    _cat_add_loft(bm_head, h_rings, WH, pole_start=Vector((-ad, 0.0, 0.0)),
-                  pole_end=Vector((ad, 0.0, 0.0)), mat_index=0)
-
-    # ears: rounded triangular lofts with a dished front and darker inner-ear lining
-    for sgn in (1, -1):
-        _cat_ear(bm_head, sgn, WH, mat_outer=0, mat_inner=2, sides=10)
-
-    # muzzle: two cheek pads + small chin, same body material, with dark nose and mouth
-    pads = [(0.0158, 0.0078, -0.0046, 0.0090, 0.0088, 0.0065),
-            (0.0158, -0.0078, -0.0046, 0.0090, 0.0088, 0.0065)]
-    for cx, cy, cz, rx, ry_, rz_ in pads:
-        _cat_ellipsoid(bm_head, Vector((cx, cy, cz)), (rx, ry_, rz_), WH,
-                       mat_index=0, segs=10, rings=4)
-    _cat_ellipsoid(bm_head, Vector((0.0148, 0.0, -0.0120)), (0.0058, 0.0076, 0.0046), WH,
-                   mat_index=0, segs=8, rings=4)
-
-    def muzzle_x(y, z):
-        best = 0.0
-        for cx, cy, cz, rx, ry_, rz_ in pads:
-            q = 1.0 - ((y - cy) / ry_) ** 2 - ((z - cz) / rz_) ** 2
-            if q > 0:
-                best = max(best, cx + rx * math.sqrt(q))
-        return best if best > 0.0 else head_surface_x(y, z)
-
-    if face == "sleep":
-        # dark rounded-triangle nose on the muzzle bridge
-        nose = [(0.0, 0.0031), (0.0020, 0.0027), (0.0036, 0.0015), (0.0042, 0.0001),
-                (0.0035, -0.0014), (0.0018, -0.0026), (0.0, -0.0032), (-0.0018, -0.0026),
-                (-0.0035, -0.0014), (-0.0042, 0.0001), (-0.0036, 0.0015), (-0.0020, 0.0027)]
-        Nc = Vector((0.0243, 0.0, 0.0004))
-        nr = []
-        for dx, s in ((-0.0016, 0.62), (0.0006, 1.0), (0.0022, 0.55)):
-            nr.append([Nc + Vector((dx, y * s, z * s)) for y, z in nose])
-        _cat_add_loft(bm_head, nr, WH, pole_start=Nc + Vector((-0.0022, 0, 0)),
-                      pole_end=Nc + Vector((0.0031, 0, 0)), mat_index=1)
-        # mouth: two small tapered curves under the nose
-        for sgn in (-1, 1):
-            mpts, mrad = [], []
-            for yy, zz, rr in ((0.0, -0.0034, 0.00065), (0.0016, -0.0050, 0.00075),
-                               (0.0037, -0.0060, 0.00070), (0.0058, -0.0056, 0.00050)):
-                yv = sgn * yy
-                xv = muzzle_x(yv, zz) + 0.00015
-                mpts.append(Vector((xv, yv, zz)))
-                mrad.append((rr, rr))
-            _cat_tube(bm_head, mpts, mrad, 5, WH, cap_start=True, round_start=True,
-                      round_end=True, mat_index=1)
-        # closed sleeping eyes: tapered dark lash arcs + sculpted upper eyelid ridges
-        for sgn in (1, -1):
-            epts, erad, lpts, lrad = [], [], [], []
-            for t in (-1.0, -0.5, 0.0, 0.5, 1.0):
-                yy = sgn * (0.0156 + 0.0060 * t)
-                zz = 0.0050 + 0.0029 * (1.0 - t * t)
-                rr = 0.00075 + 0.00065 * (1.0 - t * t)
-                epts.append(Vector((head_surface_x(yy, zz) - 0.00035, yy, zz)))
-                erad.append((rr, rr))
-                zl = zz + 0.0021
-                lpts.append(Vector((head_surface_x(yy, zl) - 0.0002, yy, zl)))
-                lrad.append((0.00115 + 0.00040 * (1.0 - t * t), 0.00115 + 0.00040 * (1.0 - t * t)))
-            _cat_tube(bm_head, epts, erad, 5, WH, cap_start=True, round_start=True,
-                      round_end=True, mat_index=1)
-            _cat_tube(bm_head, lpts, lrad, 5, WH, cap_start=True, round_start=True,
-                      round_end=True, mat_index=0)
-
-    bmesh.ops.recalc_face_normals(bm_head, faces=bm_head.faces)
-    head = obj_from_bm("cat_head", bm_head, [m["cat"], m["cat_dark"], m["cat_inner"]])
-    smooth(head, 75.0)
-    tag(head, 2.4)
-    head_tris = _cat_check(head, "cat_head")
-    # pivot stays at the original neck point while the head grows/raises around it
-    pivot = W(Hm @ (hc0 + Vector(Ct["pivot"])))
-    C.set_origin(head, pivot)
-    head_fwd = Rot @ (Hm.to_3x3() @ Vector((1, 0, 0)))
-
-    # ---- tail: fuller 14-sided curved taper with rounded tip + darker tip accent ----
-    t_ctrl = [A(-57.0, 0.0, 0.020), A(-65.0, -0.012, 0.018), A(-66.0, -0.030, 0.012),
-              A(-59.0, -0.046, 0.007), A(-48.0, -0.054, 0.005), A(-36.0, -0.058, 0.006),
-              A(-24.0, -0.058, 0.009), A(-15.0, -0.055, 0.013), A(-9.0, -0.050, 0.019)]
-    t_rad = [(0.0140, 0.0125), (0.0138, 0.0122), (0.0130, 0.0115), (0.0122, 0.0108),
-             (0.0112, 0.0100), (0.0102, 0.0092), (0.0092, 0.0084), (0.0083, 0.0078),
-             (0.0073, 0.0070)]
-    bm_tail = bmesh.new()
-    _cat_tube(bm_tail, t_ctrl, t_rad, 10, W, cap_start=True, round_end=True,
-              mat_index=0, end_mat_index=1, end_from=0.84)
-    bmesh.ops.recalc_face_normals(bm_tail, faces=bm_tail.faces)
-    tail = obj_from_bm("cat_tail", bm_tail, [m["cat"], m["cat_tip"]])
-    smooth(tail, 75.0)
-    tag(tail, 1.6)
-    tail_tris = _cat_check(tail, "cat_tail")
-    C.set_origin(tail, W(t_ctrl[0]))
-    print(f"[cat] total tris={body_tris + head_tris + tail_tris} face={face}")
-    # every cat face shares the `cat` role in the runtime export (single baked material/node)
-    assert all(o.data.materials and o.data.materials[0] == m["cat"] for o in (body, head, tail))
-    return body, head, tail, head_fwd
-
-
-# ------------------------------------------------------------------ server + room
-# ------------------------------------------------------------------ server + room
-# ------------------------------------------------------------------ server + room
-
-# ------------------------------------------------------------------ pass 9 props
-
-def bm_lathe_oval(layers, ry, rz, segs=28):
-    """Closed oval solid along +X: layers [(x, scale)] of the (ry, rz) oval, capped by fans."""
-    bm = bmesh.new()
-    rings = []
-    for x, k in layers:
-        rings.append([bm.verts.new((x, ry * k * math.cos(2 * math.pi * i / segs),
-                                    rz * k * math.sin(2 * math.pi * i / segs))) for i in range(segs)])
-    for a, b in zip(rings, rings[1:]):
-        for i in range(segs):
-            bm.faces.new((a[i], a[(i + 1) % segs], b[(i + 1) % segs], b[i]))
-    for ring, x in ((rings[0], layers[0][0]), (rings[-1], layers[-1][0])):
-        c = bm.verts.new((x, 0, 0))
-        for i in range(segs):
-            bm.faces.new((ring[i], ring[(i + 1) % segs], c))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return bm
-
-
-def bm_oval_ring_x(x, ry, rz, cz, tube_r, tube_x, major=24, minor=5):
-    """Closed oval torus around the X axis (cup trim/seam ring)."""
-    bm = bmesh.new()
-    rows = []
-    for i in range(major):
-        th = 2 * math.pi * i / major
-        cs, sn = math.cos(th), math.sin(th)
-        y0, z0 = ry * cs, rz * sn
-        ny, nz = cs / ry, sn / rz
-        nl = math.hypot(ny, nz)
-        ny, nz = ny / nl, nz / nl
-        row = []
-        for j in range(minor):
-            ph = 2 * math.pi * j / minor
-            rad = tube_r * math.cos(ph)
-            row.append(bm.verts.new((x + tube_x * math.sin(ph), y0 + ny * rad, cz + z0 + nz * rad)))
-        rows.append(row)
-    for i in range(major):
-        a, b = rows[i], rows[(i + 1) % major]
-        for j in range(minor):
-            bm.faces.new((a[j], b[j], b[(j + 1) % minor], a[(j + 1) % minor]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return bm
-
-
-def bm_cushion_x(c0, c1, ry, rz, cz, major=24, minor=8, rrad=0.0095, k=0.80):
-    """Plush oval-ring ear cushion along X: oval torus with thick rounded cross-section."""
-    bm = bmesh.new()
-    ay, az = ry * k, rz * k
-    xm, xa = 0.5 * (c0 + c1), 0.5 * (c1 - c0)
-    rows = []
-    for i in range(major):
-        th = 2 * math.pi * i / major
-        cs, sn = math.cos(th), math.sin(th)
-        y0, z0 = ay * cs, az * sn
-        ny, nz = cs / ay, sn / az
-        nl = math.hypot(ny, nz)
-        ny, nz = ny / nl, nz / nl
-        row = []
-        for j in range(minor):
-            ph = 2 * math.pi * j / minor
-            rad = rrad * math.cos(ph)
-            # gentle flatten on the mounting face (x == c1 side) and soft inner bulge
-            xx = xm + xa * math.sin(ph)
-            row.append(bm.verts.new((xx, y0 + ny * rad, cz + z0 + nz * rad)))
-        rows.append(row)
-    for i in range(major):
-        a, b = rows[i], rows[(i + 1) % major]
-        for j in range(minor):
-            bm.faces.new((a[j], b[j], b[(j + 1) % minor], a[(j + 1) % minor]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return bm
+    head = bmesh.new()
+    form(head,[(-39,-5,20,17),(-37,-5,40,29),(-30,-4,55,39),(-14,-1,63,46),
+               (2,1,62,47),(22,3,54,43),(38,5,39,30),(44,5,16,13)],skull,48,2.32)
+    _cat_ellipsoid(head,(0,-44,-12),(22,5.8,11.5),skull,mat_index=4,segs=32,rings=14)
+    form(head,[(-10,-49,1.6,1.1),(-8,-49,4,2.4),(-6,-49,4.5,2.7),
+               (-5,-49,3,2)],skull,16,2.25,1)
+    for side,label in [(-1,"l"),(1,"r")]:
+        ear = bmesh.new()
+        shift = (fan @ rot).transposed() @ Vector(spec["ear_l_shift"]) if side < 0 else Vector()
+        def at(x,y,z):
+            return (side*x+shift.x,y+.21*(x-39)+shift.y,z+2*side+shift.z)
+        outline = [(17,24),(24,38),(42,55),(48,57),(53,53),(56,36),(55,13),(44,9),(28,13)]
+        rim = C.catmull(outline[-1:]+outline+outline[:2],3)[3:-4]
+        sections = [(.48,18),(.85,12),(1,6),(1.04,-3),(.97,-11),(.85,-15),
+                    (.75,-15.5),(.66,-14),(.51,-10),(.27,-8)]
+        rings = [[at(39+(x-39)*k,y,31+(z-31)*k) for x,z in rim] for k,y in sections]
+        _cat_add_loft(ear,rings,skull,at(39,21,31),at(39,-8,31))
+        for i,f in enumerate(ear.faces):
+            if i//len(rim) in (7,8,10):
+                f.material_index=2
+        feature(ear,"cat_ear_"+label,at(38,0,23))
+        eye = bmesh.new()
+        pivot = (side*22,-44.7,-1)
+        _cat_ellipsoid(eye,pivot,(6.5,4.3,7.5),skull,mat_index=1,segs=24,rings=12)
+        _cat_ellipsoid(eye,(side*22-1.4,-48.55,1.65),(1.65,1,1.65),skull,mat_index=4,segs=12,rings=7)
+        feature(eye,"cat_eye_"+label,pivot)
+        for path,r in [([(side*14,-45.4,1),(side*22,-44.6,-1.5),(side*30,-42.3,1)],1.75),
+                       ([(0,-49.8,-10),(side*4,-49.8,-13),(side*9,-49.1,-11)],1.08)]:
+            pts = C.catmull(path,4)
+            _cat_tube(head,pts,[(r,r)]*len(pts),9,skull,round_start=True,mat_index=1)
+    head = finish(head,"cat_head",center+rot @ Vector(spec["neck"]),7.6)
+    tail = bmesh.new()
+    path = [(-63,13,22),(-91,2,16),(-110,-17,-11),(-113,-37,-41),
+            (-98,-59,-65),(-75,-69,-65),(-61,-72,-52)]
+    sweep(tail,path,[(19,18),(21,20),(20,20),(18,17),(15,14),(12,12),(9,9)],28,4,.78)
+    tail = finish(tail,"cat_tail",path[0],4.7)
+    return body,head,tail,fan @ (rot @ Vector((0,-1,0))),features
 
 
 def build_headphones(m):
-    """QCY H3S-style over-ear headphones, light warm grey matte: wide softly rounded
-    headband with a plush underside pad, one slider strut + C-shaped yoke arm per side,
-    oval cups (rounded shell, outer plate), thick ring cushions. Modelled worn (cups along X, band arc in XZ),
-    then laid on a stable hull face by rest_pose."""
-    H = D.HEADPHONES
-    Rb, bw, bt = H["band_r"], H["band_w"], H["band_t"]
-    ry, rz = H["cup"]
-    s0, s1 = H["shell"]
-    c0, c1 = H["cushion"]
-    cz = -0.072
-    parts = []
+    """Millimetres in the resting frame. The crown opens towards the seated viewer."""
+    h = D.HEADPHONES
+    pose = M_at((h["x"], h["y"], D.DESK_H), h["yaw"])
+    total = 0
 
-    def add_bm(name, bm, mat_, smooth_angle=62.0):
-        ob = obj_from_bm(name, bm, mat_)
-        ob["smooth_angle"] = smooth_angle
-        parts.append(ob)
-        return ob
+    def surface(name, rings, finish, xf=Vector, loop=False, weight=5.4, trim=()):
+        nonlocal total
+        bm = bmesh.new()
+        rows = _cat_add_loft(bm, rings, lambda p: pose @ (xf(p)*.001))
+        if loop:
+            for i in range(len(rows[0])):
+                bm.faces.new((rows[-1][i-1], rows[-1][i], rows[0][i], rows[0][i-1]))
+        else:
+            for row in (rows[0], rows[-1]):
+                bm.faces.new(row)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        total += sum(len(f.verts)-2 for f in bm.faces)
+        materials = [m[finish]]
+        if trim:
+            materials.append(m["hp_soft"] if finish=="hp" else m["hp"])
+            for i,f in enumerate(bm.faces):
+                if i//len(rings[0]) in trim:
+                    f.material_index = 1
+        ob = Rg(obj_from_bm(name, bm, materials), weight)
+        ob["smooth_angle"] = 58
+        if name in {"shell","cushion","spring","head_pad","fork"}:
+            ribbon_uv(ob,0,len(rings),len(rings[0]),weight,3*len(rings[0])//4)
 
-    def add_ob(ob, smooth_angle=62.0):
-        ob["smooth_angle"] = smooth_angle
-        parts.append(ob)
-        return ob
+    # Variable camber lifts the middle off the table. The ends have a flat bearing.
+    def bow(t, u, v):
+        a = R(t)
+        c = math.cos(a)
+        return (math.sin(a)*(72+u+.8*c*c), 22+c*(73+u), 15+6*c*c+v*(1-.065*c*c))
 
-    # --- headband: smoothly swept rounded-rect band with side scoops down to the sliders ---
-    arc = [(Rb * 0.985 * math.cos(R(a)), 0.0, Rb * math.sin(R(a))) for a in range(18, 163, 7)]
-    # one continuous left -> over the top -> right path (the old mirrored/reversed pieces made the
-    # band jump across the opening: the "X" strips inside the loop)
-    left = [(-Rb * 0.875, 0.0, 0.002), (-Rb * 0.896, 0.0, 0.010)]
-    right = [(-x, y, z) for x, y, z in reversed(left)]
-    path = left + list(reversed(arc)) + right
-    add_ob(C.sweep("hp_band", path, rounded_rect(bt, bw, 0.0045, seg=1), mat_=m["hp"], up=(0, 1, 0)))
-    add_ob(C.sweep("hp_pad",
-                   [((Rb - bt * 0.55 - 0.004) * math.cos(R(a)), 0.0,
-                     (Rb - bt * 0.78) * math.sin(R(a))) for a in range(34, 147, 12)],
-                   rounded_rect(0.011, bw - 0.007, 0.0048, seg=1), mat_=m["hp_soft"], up=(0, 1, 0)))
+    sweep = sorted({s*t for s in (-1,1) for t in [*range(0,76,2),*range(76,91)]})
+    surface("spring", [[bow(t,u,v) for u,v in rounded_rect(7,30,2.3,4)]
+                       for t in sweep], "hp")
+    surface("mould_line", [[bow(t,u,v) for u,v in ((3.36,-.45),(3.65,-.4),(3.65,.4),(3.36,.45))]
+                           for t in sweep], "hp_soft", weight=2)
+    pad = []
+    for t in sorted({s*a for s in (-1,1) for a in [*range(0,35,2),36,38,40,41,42,42.6,43]}):
+        k = math.sqrt(1-max(0,(abs(t)-34.4)/8.77)**2)
+        pad.append([bow(t, -2.7-5.3*k+6*k*u, (10+3.4*k)*v)
+                    for u,v in (_superellipse(math.tau*j/24, 2.65) for j in range(24))])
+    surface("head_pad", pad, "hp_soft")
 
-    def mirror_side(bm, sx):
-        if sx < 0:
-            bmesh.ops.scale(bm, vec=(-1, 1, 1), verts=bm.verts)
-            bmesh.ops.reverse_faces(bm, faces=bm.faces)
-        return bm
+    for side in (-1,1):
+        # Cup axis points outwards and down. Each pad is slightly flattened
+        # against the table, with the driver set back from the rolled opening.
+        tilt = C.euler((0,11,5)).to_3x3()
+        def cup(p):
+            x,y,z = tilt @ Vector(p)
+            return Vector((side*(39+x), -49+y, z))
+        def turn(profile, n=None):
+            # Equal angular steps on circular parts. Cluster around the long-axis
+            # ends of the oval, where the local radius of curvature is smallest.
+            angles = [math.tau*j/(n or 88) for j in range(n or 88)]
+            if n is None:
+                angles = [a-.055*math.sin(2*a) for a in angles]
+            return [[(x,ry*math.cos(a),rz*math.sin(a)) for a in angles] for x,ry,rz in profile]
 
-    for sx in (-1, 1):
-        tag_ = "m1" if sx < 0 else "1"
-        t = s1 - s0
-        # One smooth arm per side (headphones/4.jpg, 6.jpg): a short straight slider drops from
-        # the band end, then a C-shaped yoke hugs the cup's outer rim. No crossing sleeves.
-        ex = sx * (s1 - 0.003)
-        yry, yrz = ry * 0.93, rz * 0.93
-        ztop = cz + yrz
-        ypath = [(ex, yry * math.cos(R(a)), cz + yrz * math.sin(R(a))) for a in range(0, 181, 12)]
-        add_ob(C.sweep(f"hp_yoke{tag_}", ypath, C.rect_profile(0.0050, 0.0125),
-                       mat_=m["hp"], up=(1, 0, 0)), 68.0)
-        add_ob(C.sweep(f"hp_slider{tag_}", [(ex, 0.0, 0.003), (ex, 0.0, 0.5 * (0.003 + ztop)),
-                                            (ex, 0.0, ztop + 0.001)],
-                       C.rect_profile(bt * 0.8, bw * 0.62), mat_=m["hp"], up=(0, 1, 0)), 62.0)
-        # cup shell: rounded bowl, then one big matte outer plate (no bullseye rings)
-        shell = bm_lathe_oval([(s0, 0.86), (s0 + 0.08 * t, 0.95), (s0 + 0.25 * t, 1.0),
-                               (s0 + 0.58 * t, 1.0), (s0 + 0.80 * t, 0.955),
-                               (s0 + 0.93 * t, 0.865), (s1, 0.66)], ry, rz, 28)
-        bmesh.ops.translate(shell, vec=(0, 0, cz), verts=shell.verts)
-        add_bm(f"hp_cup{tag_}", mirror_side(shell, sx), m["hp"], 65.0)
-        plate = bm_lathe_oval([(s1 - 0.0015, 0.64), (s1 + 0.0012, 0.64),
-                               (s1 + 0.0030, 0.60), (s1 + 0.0036, 0.54)], ry, rz, 28)
-        bmesh.ops.translate(plate, vec=(0, 0, cz), verts=plate.verts)
-        add_bm(f"hp_plate{tag_}", mirror_side(plate, sx), m["hp"], 65.0)
-        # plush ring cushion
-        cush = bm_cushion_x(c0, c1, ry, rz, cz, 28, 6, rrad=0.0105, k=0.84)
-        add_bm(f"hp_cush{tag_}", mirror_side(cush, sx), m["hp_soft"], 70.0)
+        # Machine the joint and flush cap directly into the shell. Independent
+        # capped trim solids used to cross the shell and occlude its lightmap.
+        casing = turn([(-3,43,33),(-2.7,44.8,34.8),(-1.6,46,36),(.2,46.5,36.5),
+                       (1.4,46.5,36.5),(4,46.5,36.5),(9,46,36),(14,44.8,35.4),
+                       (18,43,34.4),(21,41,33.2),(24,38,31.6),(26,35,30),(27.4,32,28.7),
+                       (28.3,29,27.8),(28.5,27.6,27.4),(28.6,26.8,26.8),
+                       (29.4,26.5,26.5),(29.9,26,26),(30,24,24)])
+        foam = turn([(-3,42,32),(-3.6,44.2,34.2),(-5.4,45.8,35.8),(-6.6,46.55,36.55),
+                     (-8,47,37),(-12,47.6,37.6),(-17,47.5,37.5),(-21,46.9,36.9),
+                     (-24.6,45.6,35.6),(-27.5,43.5,33.5),(-29.3,41,31),
+                     (-30,38,28),(-29.8,35,25),(-28.8,32,22),(-27,29.7,19.7),
+                     (-24,28.2,18.2),(-20,27.5,17.5),(-15,27.6,17.6),(-3,30,20)])
+        lift = -min(cup(p).z for ring in casing for p in ring)
+        def mounted(p):
+            v = cup(p)
+            v.z += lift
+            return v
+        def compressed(p):
+            v = mounted(p)
+            # Relax the underside of the foam into a short contact patch.
+            v.z -= 3.5 * max(0,1-v.z/18)**2
+            if v.z < 3:
+                v.z = max(0,v.z+1)**2/5.3333
+            return v
+        surface("shell", casing, "hp", mounted, trim=(3,14))
+        surface("cushion", foam, "hp_soft", compressed, True, trim=(2,))
+        surface("driver", turn([(-18,29,19),(-16,29,19)],40), "hp_dark", mounted)
 
-    M = rest_pose(parts, Vector(H["up"]), H["yaw"], (H["x"], H["y"], D.DESK_H))
-    for p in parts:
-        p["smooth_angle"] = p.get("smooth_angle", 62.0)
-        xform(p, M)
-        Rg(p, 1.15)
-    return parts
+        def pivot(p):
+            return mounted((p[0],p[1]+9,p[2]+3))
+        surface("trunnion", turn([(29,9,9),(35,9,9),(36.5,8.5,8.5),(37,7.4,7.4)],36),
+                "hp_metal", pivot)
+        surface("hub", turn([(36.7,6,6),(37.4,5.6,5.6)],32), "hp", pivot)
 
-
-def rest_pose(parts, up_want, yaw, at):
-    """How a rigid object lies when set down: it rests on a face of its convex hull whose
-    support polygon contains the centre of mass. Of those stable faces, take the one whose
-    'up' is closest to `up_want` (object frame); yaw it about the vertical and put the face
-    on the plane at `at` (x, y = centre of the footprint, z = the surface). Several hull
-    vertices end up exactly on the surface: real contacts, no hover, no intersection.
-    Prefer well-supported faces (centre of mass away from the support edge) so a tiny
-    off-axis hull sliver from rounded parts cannot win over a broad resting face.
-
-    `com` below is an unweighted average of the part vertices: a stable, tessellation-
-    biased approximation of the true volume centroid, not an exact centre of mass. The
-    support-margin preference keeps the chosen resting face robust to that approximation."""
-    pts = [p.matrix_world @ v.co for p in parts for v in p.data.vertices]
-    com = sum(pts, Vector()) / len(pts)
-    bm = bmesh.new()
-    for q in pts:
-        bm.verts.new(q)
-    bmesh.ops.convex_hull(bm, input=list(bm.verts), use_existing_faces=False)
-    for v in [v for v in bm.verts if not v.link_faces]:
-        bm.verts.remove(v)
-    bm.verts.index_update()
-    bm.normal_update()
-    hc = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
-    up_want = up_want.normalized()
-    best = None
-    for f in bm.faces:
-        n = f.normal.copy()
-        if n.dot(f.calc_center_median() - hc) < 0:
-            n.negate()
-        # centre of mass dropped along n onto the face plane: inside the support polygon?
-        d = (com - f.verts[0].co).dot(n)
-        c = com - n * d
-        coplanar = [g for g in bm.faces if abs(abs(g.normal.dot(n)) - 1) < 1e-4
-                    and abs((g.verts[0].co - f.verts[0].co).dot(n)) < 1e-5]
-        edges: dict[tuple[int, int], int] = {}
-        area = 0.0
-        for g in coplanar:
-            area += g.calc_area()
-            vs = g.verts
-            for i in range(len(vs)):
-                key = tuple(sorted((vs[i].index, vs[(i + 1) % len(vs)].index)))
-                edges[key] = edges.get(key, 0) + 1
-        margin = None
-        for g in coplanar:
-            vs = g.verts
-            for i in range(len(vs)):
-                a, b = vs[i], vs[(i + 1) % len(vs)]
-                if edges[tuple(sorted((a.index, b.index)))] != 1:
-                    continue
-                e = b.co - a.co
-                if e.length < 1e-9:
-                    continue
-                dist = n.dot(e.cross(c - a.co)) / e.length
-                margin = dist if margin is None else min(margin, dist)
-        if margin is None or margin < 0:
-            continue
-        score = (-n).dot(up_want)
-        # A genuine resting face keeps the centre of mass well inside its contact patch.
-        supported = margin >= 0.05 * math.sqrt(area / math.pi)
-        key = (supported, score)
-        if best is None or key > best[0]:
-            best = (key, n.copy())
-    bm.free()
-    assert best is not None, "rest_pose: no stable convex-hull face supports the centre of mass"
-    Rq = (-best[1]).rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
-    Rz = Matrix.Rotation(R(yaw), 4, "Z")
-    placed = [Rz @ Rq @ q for q in pts]
-    zmin = min(q.z for q in placed)
-    cx = (min(q.x for q in placed) + max(q.x for q in placed)) / 2
-    cy = (min(q.y for q in placed) + max(q.y for q in placed)) / 2
-    print(f"[build] rest pose: up {tuple(round(x, 3) for x in -best[1])} (wanted {tuple(round(x, 2) for x in up_want)}),"
-          f" {sum(1 for q in placed if q.z - zmin < 1e-4)} vertices on the surface")
-    return Matrix.Translation((at[0] - cx, at[1] - cy, at[2] - zmin)) @ Rz @ Rq
+        def track(y0,y1,x,w,t,r):
+            return [[(side*(x+u),y,15+v) for u,v in rounded_rect(t,w,r,3)]
+                    for y in (y0,y1)]
+        surface("extension",track(24,1,72,24,5,1.5),"hp_metal")
+        surface("guide",track(19,6,74.5,2.4,.45,.2),"hp_dark")
+        surface("cuff",track(24,20,72,30,7.6,2),"hp")
+        # Transport the blade's wide axis along its climb onto the swivel.
+        anchor = pivot((33.5,0,0))
+        rail = C.catmull([(side*72,6,15),(side*73,0,16),(side*75,-8,22),
+                          (side*77,-17,31),(side*77,-26,anchor.z-3),anchor],4)
+        blade = []
+        for i,c in enumerate(rail):
+            tangent = rail[min(i+1,len(rail)-1)]-rail[max(0,i-1)]
+            up = Vector((1,0,0)).cross(tangent).normalized()
+            blade.append([c+Vector((side*u,0,0))+up*v for u,v in rounded_rect(5,16,1.65,3)])
+        surface("fork",blade,"hp")
+        if side == 1:
+            for name,x,y,w,d,finish in (("usb",4,-46.9,9,3.2,"hp_dark"),
+                                         ("power",12,-46.8,7,3,"hp_metal"),
+                                         ("rocker",18,-44.8,12,3,"hp_metal")):
+                surface(name,[[(x+u,b,v-4) for u,v in rounded_rect(d,w,1.35,4)]
+                              for b in (y,y+6)],finish,mounted)
+    print("[headphones] tris", total)
 
 
 def shark_material(name, ref):
@@ -2193,7 +1832,7 @@ def slide_half_width(W, L, y):
     """Half-width of the sole outline at y (toe at -L/2): rounder, wider toe, narrower waist."""
     t = (y + L / 2) / L                              # 0 toe .. 1 heel
     w = W / 2 * (1.0 - 0.16 * math.exp(-((t - 0.62) / 0.16) ** 2) - 0.08 * t)
-    return w * math.sqrt(max(0.0, 1.0 - (2.0 * y / L) ** 2))
+    return w * max(0.0,1-abs(2*y/L)**2.7)**.43
 
 
 def slide_outline(W, L, n=22):
@@ -2222,7 +1861,7 @@ def bm_prism(outline, z0, z1):
 SLIDE_SOLE_H = 0.024        # foam sole (top = insole)
 # pass 11 (owner: "they are more cute in real life"): a puffy, rounded, chubby head - rounder
 # sections (p 2.2), more of them, smooth shaded - a big smile round the toe
-SLIDE_HEAD = dict(y0=-0.47, y1=0.03, top=0.050, toe=0.026, jaw=0.012, p=2.2, n=9, arc=14)
+SLIDE_HEAD = dict(y0=-0.47, y1=.065, top=.059, toe=.026, jaw=.014, p=2.58, n=18, arc=24)
 
 
 def slide_head_shape(W, L, y):
@@ -2261,7 +1900,7 @@ def build_slides(m):
         # sole: thick soft foam - a rounded rim (lofted rings), bottom dropped, the top inset is
         # the insole (pale)
         bm = bmesh.new()
-        outline = slide_outline(W, L, 26)
+        outline = slide_outline(W, L, 44)
         rings_ = [[bm.verts.new((px * k, py * (1 - (1 - k) * 0.5), z)) for px, py in outline]
                   for z, k in ((0.0, 0.95), (0.006, 0.995), (h - 0.008, 1.0), (h - 0.002, 0.975), (h, 0.935))]
         n = len(outline)
@@ -2287,16 +1926,21 @@ def build_slides(m):
                 c, s_ = math.cos(th), math.sin(th)
                 ex = abs(c) ** (2.0 / Hd["p"]) * math.copysign(1.0, c)
                 ez = s_ ** (2.0 / Hd["p"])
-                ring.append(bm.verts.new((w * ex, yy, h - 0.002 + lip + (hz - lip) * ez)))
+                # Roll the snout forward and sweep the foot opening towards the heel.
+                reach = smooth01((yy/L+.39)/.4)
+                ring.append(bm.verts.new((w*ex,yy+(.022*reach-.006)*ez,h-.002+lip+(hz-lip)*ez)))
             rings.append(ring)
         for ra, rb in zip(rings, rings[1:]):
             for j in range(Hd["arc"]):
                 bm.faces.new((ra[j], rb[j], rb[j + 1], ra[j + 1]))
-        bm.faces.new(rings[0])                          # the head's front (upper jaw)
-        back = bm.faces.new(list(reversed(rings[-1])))  # the foot opening (insole colour)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        for f in bm.faces:
-            f.material_index = 1 if f is back else 0
+        bm.faces.new(rings[0])
+        # Return the cuff inside the slipper, leaving the foot opening hollow.
+        inner = [[bm.verts.new((v.co.x*.88,v.co.y-.004,v.co.z-.006)) for v in row]
+                 for row in rings[-6:]]
+        for a,b in zip(inner,inner[1:]+[rings[-1]]):
+            for i in range(Hd["arc"]):
+                bm.faces.new((a[i],a[i+1],b[i+1],b[i])).material_index=1
+        bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
         hd = obj_from_bm(f"slide_head{k}", bm, body)
         hd.data.materials.append(m["insole"])
         smooth(hd, 50.0)
@@ -2398,15 +2042,86 @@ def build_slides(m):
 
 
 
+def build_wiring(m):
+    h = D.DESK_H
+    brick = shell("power_adapter",(.087,.164,.035),(-.546,.177,h+.0175),m["laptop_lid"],.009,.004)
+    Rg(brick,1.2)
+    for y in (.115,.239):
+        Rg(C.box("adapter_band",(.088,.009,.036),(-.546,y,h+.018),bevel=.003,mat_=m["rubber"]),1)
+    def cord(name,points,r):
+        profile = [(r*math.cos(i*math.pi/4),r*math.sin(i*math.pi/4)) for i in range(8)]
+        Rg(C.sweep(name,C.catmull(points,5),profile,m["cable"]),1.25)
+    port = laptop_matrix() @ Vector((-.18,.04,.012))
+    Rg(xform(C.box("dc_plug",(.024,.012,.011),(-.19,.04,.012),bevel=.002,
+                   mat_=m["rubber"]),laptop_matrix()),2)
+    cord("dc", [(-.546,.096,h+.016),(-.562,.045,h+.006),(-.593,.034,h+.008),
+                (-.603,.052,h+.046),port+Vector((-.036,-.019,0)),port],.0032)
+    cord("mains",[(-.546,.258,h+.018),(-.539,.298,h+.027),(-.512,.318,h-.028),
+                  (-.468,.296,h-.099),(-.38,.21,h-.071)],.004)
+    cord("usb",[(-.101,.071,h+.009),(-.089,.007,h+.003),(-.111,-.041,h+.003),
+                (-.133,-.108,h+.003),(-.116,-.183,h+.003),(-.097,-.246,h+.003),
+                (-.117,-.271,h+.003),(-.137,-.272,h+.003)],.0023)
+    for x,w,mat in [(-.146,.019,"rubber"),(-.159,.008,"metal_tip")]:
+        Rg(C.box("usb_c",(w,.011,.0055),(x,-.272,h+.003),bevel=.0018,segs=2,mat_=m[mat]),2.4)
+    cord("display_lead",[(.208,.23,h+.225),(.155,.275,h+.135),(.126,.299,h+.029),
+                         (.09,.313,h-.057),(.058,.24,h-.084)],.004)
+
+
+def build_chair(m):
+    # Rolled aside, leaving both approach paths to the screens clear.
+    frame = M_at((.94,-.59,0),55)
+    def attach(ob):
+        return S(xform(ob,frame),.47,room=True)
+    def tube(points,w,d,mat):
+        attach(C.sweep("chair_rail",C.catmull(points,4),rounded_rect(w,d,.005,2),m[mat]))
+    attach(shell("seat",(.48,.47,.083),(0,0,.464),m["pad"],.092,.034,6))
+    attach(shell("pan",(.46,.45,.047),(0,0,.415),m["plastic_light"],.08,.018))
+    for side in (-1,1):
+        x = side*.25
+        tube([(side*.19,-.20,.416),(x,-.196,.54),(x,-.162,.646),
+              (x,.126,.656),(x,.159,.63),(side*.20,.127,.432)],.039,.026,"plastic_light")
+    def curve(x,z):
+        return -.197-.18*(z-.5)+.92*x*x+.038*math.sin((z-.50)*9)
+    rows = []
+    for j in range(19):
+        z = .45+.64*j/18
+        w = .22-.035*math.sin(j*math.pi/18)
+        rows.append([(x,curve(x,z)+.006*((i+j)%2),z) for i in range(13)
+                     for x in [w*(i/6-1)]])
+    bm = bmesh.new()
+    verts = [[bm.verts.new(pt) for pt in row] for row in rows]
+    for a,b in zip(verts,verts[1:]):
+        for i in range(12):
+            bm.faces.new((a[i],b[i],b[i+1],a[i+1]))
+    bmesh.ops.solidify(bm,geom=list(bm.faces),thickness=.012)
+    attach(obj_from_bm("quilt",bm,m["pad"]))
+    for i in (0,-1):
+        tube([row[i] for row in rows[::3]],.031,.033,"plastic_light")
+        tube(rows[i][::3],.031,.033,"plastic_light")
+    for r,h,z,mat in [(.045,.26,.217,"steel"),(.026,.16,.345,"alu")]:
+        attach(C.cyl("gas_lift",r,h,(0,0,z),segs=20,mat_=m[mat]))
+    for i in range(5):
+        a = i*72
+        M = M_at((0,0,0),a)
+        attach(xform(C.sweep("spoke",[(0,0,.14),(.15,0,.119),(.283,0,.079),(.29,0,.056)],
+                             rounded_rect(.035,.026,.008,1),m["alu"]),M))
+        for y in (-.014,.014):
+            attach(xform(C.cyl("caster",.034,.023,(.29,y,.034),rot=(90,0,0),segs=16,
+                               bevel=.003,mat_=m["rubber"]),M))
+
+
 def build_server(m):
     Sv = D.SERVER
     w, d, h = Sv["size"]
     M = M_at((Sv["x"], Sv["y"], 0))
-    parts = [C.box("srv_body", (w, d, h), (0, 0, h / 2), bevel=0.004, segs=2, drop_bottom=True,
-                   mat_=m["server"])]
-    fy = -d / 2
-    parts.append(C.box("srv_front", (w - 0.03, 0.004, h - 0.012), (0, fy - 0.001, h / 2), bevel=0.0015,
-                       mat_=m["server_front"]))
+    parts = [shell("srv_body",(w,d,h),(0,0,h/2),m["server"],.013,.005)]
+    fy = -d/2
+    fascia = shell("srv_front",(w-.026,h-.009,.008),(0,fy,h/2),m["server_front"],.009,.002)
+    fascia.data.transform(C.euler((90,0,0)))
+    parts.append(fascia)
+    for i in range(15):
+        parts.append(C.box("intake",(.002,.003,.098),(.022+i*.011,fy-.004,.096),
+                           rot=(0,9,0),mat_=m["vent"]))
     for sx in (-1, 1):
         parts.append(C.box(f"srv_ear{sx}", (0.018, 0.006, h - 0.004), (sx * (w / 2 - 0.006), fy - 0.002, h / 2),
                            bevel=0.0015, mat_=m["server"]))
@@ -2415,9 +2130,6 @@ def build_server(m):
                            bevel=0.001, mat_=m["plastic_mid"]))
         parts.append(C.box(f"srv_bayh{i}", (0.03, 0.004, 0.006), (-0.04, fy - 0.0058, 0.13 - i * 0.055),
                            bevel=0.001, mat_=m["plastic_light"]))
-    for i in range(9):
-        parts.append(C.box(f"srv_slot{i}", (0.16, 0.0012, 0.004), (0.1, fy - 0.0032, 0.145 - i * 0.012),
-                           bevel=0.0, mat_=m["vent"]))
     parts.append(C.cyl("srv_power", 0.005, 0.004, (0.19, fy - 0.004, 0.03), rot=(90, 0, 0), segs=12,
                        mat_=m["plastic_light"]))
     for p in parts:
@@ -2542,14 +2254,14 @@ def build_room(m):
     # mullion, and a sill board under the frame with a small overhang into the room. Every
     # member overlaps its neighbours (closed joints). room=0.5: the edge fade is halved on
     # the window so the frame keeps reading against the wall when seen up close.
-    fx = x - dep * 0.6
+    fx = x - dep * 0.45
     ft, fd = 0.06, 0.07                                  # outer frame: face width, depth (along x)
     st, sd, sx_ = 0.045, 0.06, 0.008                     # sash frame: width, depth, offset into the room
     ym = Wn["y"] + 0.05                                  # mullion centre
     mw = 0.07
     parts = []
 
-    def bx(nm, xr, yr, zr, bevel=0.003):
+    def bx(nm, xr, yr, zr, bevel=0):
         (x0, x1), (y0, y1), (z0, z1) = xr, yr, zr
         parts.append(C.box(nm, (x1 - x0, y1 - y0, z1 - z0), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
                            bevel=bevel, mat_=m["pvc"]))
@@ -2572,17 +2284,25 @@ def build_room(m):
     # sill board: under the frame (top flush with the frame bottom), 4 cm overhang into the room
     parts.append(C.box("sill", (x + 0.04 - (fx - fd / 2), Wn["w"] + 0.10, 0.028),
                        ((x + 0.04 + fx - fd / 2) / 2, Wn["y"], wz0 - 0.014), bevel=0.003, mat_=m["pvc"]))
+    for i in range(23):
+        parts.append(C.box("blind",(.046,Wn["w"]-.072,.003),
+                           (x-.023,Wn["y"],wz1-.074-i*.045),rot=(0,22,0),
+                           bevel=.0008,mat_=m["white"]))
+    for y in (wy0+.12,wy1-.12):
+        parts.append(C.cyl("ladder_cord",.002,1.052,(x-.003,y,wz0+.61),segs=8,mat_=m["white"]))
     for p in parts:
-        S(p, 0.4, room=0.5)
+        S(p,.48,room=.25)
     sky = plane("window_sky", [(fx - 0.04, wy0, wz0), (fx - 0.04, wy1, wz0), (fx - 0.04, wy1, wz1),
                                (fx - 0.04, wy0, wz1)], m["sky"], uvs=[(0, 1), (1, 1), (1, 0), (0, 0)])
+    sky.visible_shadow = False
     C.set_origin(sky, (fx - 0.04, Wn["y"], (wz0 + wz1) / 2))
     # radiator under the window
     rx = x + 0.055
     for i in range(10):
-        yy = Wn["y"] - 0.34 + i * 0.075
-        S(C.box(f"rad{i}", (0.07, 0.05, 0.5), (rx, yy, 0.40), bevel=0.012, segs=1, mat_=m["white"]), 0.35,
-          room=True)
+        yy = Wn["y"]-.36+i*.08
+        for dx in (-.018,.018):
+            S(shell("radiator",(.039,.066,.50),(rx+dx,yy,.40),m["white"],.014,.009,1),
+              .34,room=.65)
     for zz in (0.18, 0.62):
         S(C.cyl(f"radp{zz}", 0.012, 0.76, (rx, Wn["y"], zz), rot=(90, 0, 0), segs=10, mat_=m["white"]), 0.25,
           room=True)
@@ -2597,9 +2317,10 @@ def build_room(m):
     for dx in (-0.01, 0.01):
         S(C.cyl(f"sock_h{dx}", 0.0022, 0.004, (D.SOCKET["x"] + dx, Y1 - 0.0095, D.SOCKET["z"]), rot=(90, 0, 0),
                 segs=8, mat_=m["socket_hole"]), 0.1, room=True)
-    S(C.cyl("conduit", 0.013, Hh, (D.CONDUIT_X, Y1 - 0.02, Hh / 2), segs=10, mat_=m["cable"]), 0.35, room=True)
+    sleeve = [(D.CONDUIT_X+.024*math.sin(z*3),Y1-.023,z) for z in (0,.35,.6,.9,1.3,1.8,2.3,Hh)]
+    S(C.sweep("conduit",C.catmull(sleeve,4),rounded_rect(.025,.025,.012,2),m["cable"]),.33,room=True)
     for zz in (0.5, 1.2, 1.9):
-        S(C.box(f"clip{zz}", (0.034, 0.03, 0.016), (D.CONDUIT_X, Y1 - 0.016, zz), bevel=0.003,
+        S(C.box(f"clip{zz}", (0.034, 0.03, 0.016), (D.CONDUIT_X+.024*math.sin(zz*3), Y1 - 0.016, zz), bevel=0.003,
                 mat_=m["plastic"]), 0.2, room=True)
     return sky
 
@@ -2611,40 +2332,70 @@ def build_rigs():
     night = C.coll("rig_night")
     # day: sun through the window, sky, soft fill from the front-right
     sun = bpy.data.lights.new("sun", "SUN")
-    sun.energy = 4.2
-    sun.angle = math.radians(1.2)
+    sun.energy = 3.1
+    sun.angle = math.radians(9)
     sun.color = C.kelvin(5600)
     so = bpy.data.objects.new("sun", sun)
     day.objects.link(so)
-    d = Vector((0.78, 0.38, -0.50)).normalized()
+    d = Vector((0.88, 0.24, -0.46)).normalized()
     so.rotation_euler = Vector((0, 0, -1)).rotation_difference(d).to_euler()
     fill = bpy.data.lights.new("fill_day", "AREA")
     fill.shape = "RECTANGLE"
     fill.size, fill.size_y = 2.2, 1.4
-    fill.energy = 90.0
+    fill.energy = 58.0
     fill.color = C.kelvin(6200)
     fo = bpy.data.objects.new("fill_day", fill)
     day.objects.link(fo)
     fo.location = (1.1, -1.9, 2.1)
     fo.rotation_euler = (Vector((0.05, 0.0, 0.85)) - fo.location).to_track_quat("-Z", "Y").to_euler()
     wd = bpy.data.worlds.new("world_day")
-    _world(wd, "#c8d2dc", 0.55)
-    # night: dim cool ambient + a warm practical far off-screen; screens/LEDs emit
+    _world(wd, "#e0ebfa", .46)
+    # Daylight scattered through the slats, just inside the left reveal.
+    key = bpy.data.lights.new("window_key", "AREA")
+    key.shape = "RECTANGLE"
+    key.size, key.size_y = .63, .74
+    key.energy = 18
+    key.color = C.kelvin(5900)
+    window = bpy.data.objects.new("window_key", key)
+    day.objects.link(window)
+    window.location = (D.LEFT_X+.07, D.WINDOW["y"]-.15, 1.61)
+    window.rotation_euler = (Vector((.08,-.06,.79))-window.location).to_track_quat("-Z","Y").to_euler()
+    # Off-camera desk lamp, window fill and a narrow reflection along the rear edges.
     wn = bpy.data.worlds.new("world_night")
-    _world(wn, "#1a2233", 0.06)
+    _world(wn, "#506b99", 0.21)
     lamp = bpy.data.lights.new("practical", "POINT")
-    lamp.energy = 0.5            # barely perceptible neutral fill; screens carry the room
-    lamp.shadow_soft_size = 0.25
-    lamp.color = C.kelvin(5200)
+    lamp.energy = 2.9
+    lamp.shadow_soft_size = 0.16
+    lamp.color = C.kelvin(3250)
     lo = bpy.data.objects.new("practical", lamp)
     night.objects.link(lo)
-    lo.location = (1.9, -1.6, 1.6)
+    lo.location = (-.24, -.54, 1.42)
+    rim = bpy.data.lights.new("transom", "AREA")
+    rim.shape = "RECTANGLE"
+    rim.size, rim.size_y = 1.55, .22
+    rim.energy = 3.2
+    rim.color = C.hex_lin("#91bfff")[:3]
+    strip = bpy.data.objects.new("transom", rim)
+    night.objects.link(strip)
+    strip.location = (-.18, .292, 1.51)
+    strip.rotation_euler = (Vector((0,-.23,.8))-strip.location).to_track_quat("-Z","Y").to_euler()
+    for name,loc,watts,radius,color in [
+            ("keys",(.09,-.16,.797),.075,.125,"#68edb0"),
+            ("fan_light",(-.48,-.317,.868),.043,.082,"#62dcaa"),
+            ("window_bounce",(-1.21,-.32,1.44),8,.41,"#c5ddff")]:
+        light = bpy.data.lights.new(name,"POINT")
+        light.energy = watts
+        light.shadow_soft_size = radius
+        light.color = C.hex_lin(color)[:3]
+        bulb = bpy.data.objects.new(name,light)
+        (day if name=="window_bounce" else night).objects.link(bulb)
+        bulb.location = loc
     # cool street light through the window: motivated rim light for the left side
     street = bpy.data.lights.new("street", "AREA")
     street.shape = "RECTANGLE"
     street.size, street.size_y = D.WINDOW["w"] * 0.9, D.WINDOW["h"] * 0.9
-    street.energy = 15.0
-    street.color = C.hex_lin("#8ea4d4")[:3]
+    street.energy = 16.0
+    street.color = C.hex_lin("#739feb")[:3]
     so2 = bpy.data.objects.new("street", street)
     night.objects.link(so2)
     so2.location = (D.LEFT_X - 0.12, D.WINDOW["y"], D.WINDOW["sill"] + D.WINDOW["h"] / 2)
@@ -2714,11 +2465,12 @@ def main():
     build_gamepad(m)
     blades, fan_ring, fan_disp = build_fan(m)
     cat_face = a.get("cat-face", a.get("cat_face", D.CAT.get("face", "sleep")))
-    cat_body, cat_head, cat_tail, head_fwd = build_cat(m, face=cat_face)
-    # clean desk (owner): no charger, no cables on or under the desk, no cable_drop
+    cat_body, cat_head, cat_tail, head_fwd, features = build_cat(m, face=cat_face)
     leds_srv = build_server(m)
     build_headphones(m)
     build_slides(m)
+    build_chair(m)
+    build_wiring(m)
     sky = build_room(m)
     shadow_floor, shadow_wall = build_shadow_decals(m)
 
@@ -2749,6 +2501,10 @@ def main():
     for ob in (cat_head, cat_tail):
         C.link(ob, runtime)
         C.parent_keep(ob, cat_body)
+    for ob in features:
+        C.link(ob, runtime)
+        C.parent_keep(ob, cat_head)
+        ob["bake"] = True
     for ob in [sky, shadow_floor] + leds_srv:
         C.link(ob, runtime)
     C.link(shadow_wall, runtime)
@@ -2779,6 +2535,7 @@ def main():
         smooth(ob)
     build_rigs()
     camera("cam_desk", D.CAM_DESK, parent=rig)
+    camera("cam_portrait", D.CAM_PORTRAIT, parent=rig)
     if "debugcams" in a:
         dbg = C.coll("helpers")
         cx, cy, cz = D.FAN["x"], D.FAN["y"], D.DESK_H + D.FAN["center_h"] + D.FAN["r"] + 0.075
@@ -2849,7 +2606,7 @@ def preview(samples, cams=("cam_desk", "cam_wide"), rigs=("night", "day")):
             ob.hide_render = True       # the preview keeps the full-scene shadows
     for rig_name in rigs:
         C.apply_rig(rig_name)
-        sc.view_settings.exposure = 0.0 if rig_name == "day" else 1.2
+        sc.view_settings.exposure = .58 if rig_name == "day" else 1.2
         for cam in cams:
             sc.camera = bpy.data.objects[cam]
             sc.render.filepath = str(C.WORK / f"preview-{cam}-{rig_name}.png")
