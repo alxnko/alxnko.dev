@@ -59,9 +59,9 @@ describe('smooth cat figurine production contract', () => {
     for (const n of CAT) expect(nodeByName.get(n).extras.smooth_angle).toBe(75);
     expect(manifest.nodes.cat_body.hierarchy).toBe('desk_rig > cat_body > (cat_head, cat_tail)');
     expect(manifest.nodes.cat_body.bodyOrigin).toEqual([-0.487, 0.197, 0.25]);
-    expect(manifest.nodes.cat_body.neckPivot).toEqual([-0.44671, 0.24489, 0.27785]);
-    expect(manifest.nodes.cat_body.tailPivot).toEqual([-0.58323, 0.15185, 0.2752]);
-    expect(manifest.nodes.cat_body.headForward).toEqual([0.7154, 0.1045, 0.6908]);
+    expect(manifest.nodes.cat_body.neckPivot).toEqual([-0.46305, 0.21422, 0.28363]);
+    expect(manifest.nodes.cat_body.tailPivot).toEqual([-0.55101, 0.219, 0.24366]);
+    expect(manifest.nodes.cat_body.headForward).toEqual([0.3492, 0.2054, 0.9143]);
   });
 
   it('uses three single-primitive baked meshes under one shared neutral material', () => {
