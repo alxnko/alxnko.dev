@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
-import { consoleLayout, introViewport, visibleDeadline } from '../../../src/ui/intro';
+import { visibleDeadline } from '../../../src/ui/intro';
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); delete document.documentElement.dataset.boot; delete document.body.dataset.scene; });
 
 it('does not debit a hidden interval, including the sub-second visibility boundary', () => {

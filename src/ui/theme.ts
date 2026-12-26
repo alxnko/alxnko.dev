@@ -29,8 +29,8 @@ function swapPosters(t: Theme) {
         el.src = src;
         continue;
       }
-      // The theme is now explicit: keep only the portrait/wide width query.
-      const m = /\(max-width:[^)]*\)/.exec(el.media);
+      // The theme is now explicit: keep only the portrait/wide shape query.
+      const m = /\(max-aspect-ratio:[^)]*\)/.exec(el.media);
       if (m) el.media = m[0];
       else el.removeAttribute('media');
       el.srcset = src;

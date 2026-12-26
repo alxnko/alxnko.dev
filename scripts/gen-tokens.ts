@@ -87,7 +87,6 @@ export function gen(t: Tokens): string {
     `  --d-fast: ${t.motion.fast}ms;\n  --d-base: ${t.motion.base}ms;\n  --d-slow: ${t.motion.slow}ms;`,
     `  --font-sans: system-ui, sans-serif;`,
     `  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;`,
-    `  --font-mark: "VT323", var(--font-mono);`,
     `${canonicalColors}\n${canonicalRoot}`,
     `  color-scheme: dark;`,
   ].join('\n');

@@ -20,7 +20,6 @@ import {
 } from './anim';
 import { attachInput } from './input';
 import { Dock } from './dock';
-import { consoleLayout, introViewport } from '../ui/intro';
 import { resolveTarget, type Named } from './pick';
 import { unsupportedExtensions, watchMonitor, yieldToMain } from './phases';
 import { isSoftwareRenderer } from './gate';
@@ -687,8 +686,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   flight.snap(1);
   let revealed = false;
   const frozen = {
-    width: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--screen-w')) || consoleLayout(introViewport()).width,
-    height: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--screen-h')) || consoleLayout(introViewport()).height,
+    width: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--screen-w')) || 1280,
+    height: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--screen-h')) || 800,
   };
   const basePose = (): Pose => lerpPose(from, rail.pose(dest), flight.value);
   // free look on top of the landmark pose: drag orbits around what you look at, wheel or
@@ -1394,7 +1393,6 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   // the monitor's canvas is drawn in the site font (before its first upload below)
   await Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 24px "JetBrains Mono"`, 'a█─')));
   o.signal?.throwIfAborted();
-  document.documentElement.dataset.consoleFont = 'ready';
   monitor.update();
   await yieldToMain();
   // shaders: linked in parallel where the driver can (KHR_parallel_shader_compile), then each

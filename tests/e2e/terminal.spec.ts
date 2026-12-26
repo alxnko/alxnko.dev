@@ -75,6 +75,15 @@ test.describe('terminal', () => {
     expect(await page.locator('#contacts ul').evaluate((e) => (e as HTMLElement).inert)).toBe(false);
   });
 
+  test('suggestions come before the prompt on screen, in the DOM and for Tab', async ({ page }) => {
+    const chip = page.locator('#term-chips .chip').last();
+    const input = page.locator('#term-input');
+    expect((await chip.boundingBox())!.y).toBeLessThan((await input.boundingBox())!.y);
+    await input.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(chip).toBeFocused();
+  });
+
   test('page view: no tour chip, a short tour, and ctrl+c from anywhere stops a job', async ({ page }) => {
     await expect(page.locator('#term-chips .chip')).toHaveText(['Aboutwhoami', 'Say meowmeow', 'Helphelp']); // the plain chips, never tour here
     await run(page, 'tour');

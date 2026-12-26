@@ -21,6 +21,9 @@ const post = ']$ ';
     </div>
     <div id="term-overlay" class="term-overlay" aria-hidden="true" hidden></div>
   </div>
+  <div id="term-chips" class="term-chips" role="group" aria-label="suggested commands">
+    {CHIPS.map(([c, label]) => <button type="button" class="chip" data-cmd={c} title={c}>{label}<code>{c}</code></button>)}
+  </div>
   <form id="term-form" class="term-form" data-busy="false">
     <label class="visually-hidden" for="term-input">terminal command</label>
     <span id="term-announce" class="visually-hidden" aria-live="polite"></span>
@@ -40,7 +43,4 @@ const post = ']$ ';
     </div>
     <button type="submit" class="term-submit" aria-label="run command"><Icon name="send" /></button>
   </form>
-  <div id="term-chips" class="term-chips" role="group" aria-label="suggested commands">
-    {CHIPS.map(([c, label]) => <button type="button" class="chip" data-cmd={c} title={c}>{label}<code>{c}</code></button>)}
-  </div>
 </section>

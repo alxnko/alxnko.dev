@@ -50,7 +50,7 @@ Use a single 2 px inset highlight for hover on fine pointers. Terminal uses acti
 - At 1024 px and up, fill 100dvh with cam_desk. Place the header at the safe top plus 24 px and inset both ends by the gutter. Leave the wall between mark and settings clear. Put Terminal and Contacts 10 px apart at bottom centre, 28 px above the safe edge. Use a separate bottom-right pair of 44 px viewfinder and return keys labelled “Wide view” and “Reset camera”. Change Wide view to “Desk view” when active. Hide Reset at rest. Provide “Back to desk” in the header during focus.
 - At 640–1023 px, reduce top and bottom insets to 18 px. Keep the same action order. Move Wide view beside Settings when the controls would collide. Select cam_portrait for aspect ratios below .8. Reframe on resize without resetting focus, zoom or history.
 - Below 640 px use cam_portrait in portrait, centred on the face and fan. Use 16 px gutters, a 28 px mark and 18 px name. Keep both actions in an equal-width grid above the bottom safe inset plus 20 px. Use the header for camera and settings. Under 380 px put camera actions in Settings. In short landscape use the desktop camera and a 48 px header. Allow overflow and scrolling at enlarged type.
-- Drag empty space to orbit, pinch to zoom and support existing free-look keys. Keep ordinary wheel and one-finger document scrolling outside the scene. Cancel a click after 6 px travel. A fresh input takes control from the current camera transform. Escape closes the topmost surface, then returns to the desk and restores focus. Supply keyboard equivalents for Neko, fan and lift in Settings.
+- Drag empty space to orbit, pinch to zoom and support existing free-look keys. Keep ordinary wheel and one-finger document scrolling outside the scene. Cancel a click after 6 px travel. A fresh input takes control from the current camera transform. Escape closes the topmost surface, then returns to the desk and restores focus. Neko has a real button and the `meow` command; the fan and lift are terminal commands (`fan`, `desk`), with no Settings controls.
 
 ## Working screens
 
@@ -62,7 +62,7 @@ Show a single line of suggestions above an empty prompt. “About” runs `whoam
 
 ## States and motion
 
-Settings opens a labelled native dialog, width min(352px, 100vw − 32px), padding 20 px, radius 16 px. On phones align to the bottom and account for safe areas. Use labelled radio groups for System/Day/Night and scene quality, switches for sound and reduced motion, and the existing RGB choices. Show the current state in text. Retain existing persistence and system preference behaviour. Dialog focus returns to its trigger.
+Settings opens a labelled native dialog, width min(352px, 100vw − 32px), padding 20 px, radius 16 px. On phones align to the bottom and account for safe areas. Use labelled radio groups for System/Day/Night and scene quality, a switch for sound, and the existing RGB choices. There is no in-app reduced-motion switch: the system setting is followed. Show the current state in text. Retain existing persistence and system preference behaviour. Dialog focus returns to its trigger.
 
 Lite mode keeps the same mark, still render, contacts, terminal and settings. Replace camera actions with “Enable 3D”. On load leave the poster and both primary actions usable. After 800 ms show “Loading desk…” in a polite status region. On failure show “3D unavailable” with Retry and Stay in Lite. Keep session state on retries. Provide HTML contacts without JavaScript.
 

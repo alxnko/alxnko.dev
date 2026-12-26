@@ -39,7 +39,6 @@ async function open(size, theme, query, extra = {}) {
 async function settle(page, is3d) {
   if (is3d) {
     await page.waitForFunction(() => document.body.dataset.scene === 'ready', null, { timeout: 30_000 }).catch(() => {});
-    await page.waitForFunction(() => window.__scene && !['held', 'reveal', 'flight'].includes(window.__scene.intro()), null, { timeout: 30_000 }).catch(() => {});
   }
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.evaluate(() => document.fonts.ready);
@@ -54,7 +53,6 @@ const proofOf = (page) => page.evaluate(() => {
     scene: document.body.dataset.scene ?? null, mode: document.body.dataset.mode ?? null,
     theme: document.documentElement.dataset.theme ?? null,
     canvas: c ? `${c.width}x${c.height}` : null,
-    intro: window.__scene?.intro() ?? null,
     renderer: gl ? gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : null,
   };
 });

@@ -69,7 +69,6 @@
   --d-slow: 600ms;
   --font-sans: system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
-  --font-mark: "VT323", var(--font-mono);
   --meow-color-bg: var(--c-bg);
   --meow-color-surface: var(--c-surface);
   --meow-color-surface-raised: var(--c-surface-raised);

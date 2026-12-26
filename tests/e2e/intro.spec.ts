@@ -41,6 +41,126 @@ test('typing while the desk loads lands in the one terminal and survives the mou
   await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready');
   await expect(page.locator('#term-lines')).toContainText('early-owner');
   expect(await page.evaluate(() => (window as any).__input === document.getElementById('term-input'))).toBe(true);
+  // the typing owned the camera: it mounts at the laptop, not the desk
+  await expect.poll(() => page.evaluate(() => (window as any).__scene.dest())).toBe('laptop');
+  await expect(page.locator('body')).toHaveAttribute('data-view', 'laptop');
+});
+
+test('while the desk loads, typing and Tab show the terminal and nothing unseen takes focus', async ({ page }) => {
+  await page.route('**/scene/manifest.json', () => new Promise(() => {}));
+  await page.addInitScript(() => localStorage.setItem('alxnko:booted', '1'));
+  await page.goto('/?3d&test');
+  await expect(page.locator('#load')).toHaveText('Loading desk…');
+  await expect(page.locator('#term')).toBeHidden();
+  // every Tab stop, until the terminal shows, is something the visitor can see
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab');
+    const seen = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      for (let e: HTMLElement | null = el; e && el !== document.body; e = e.parentElement) if (getComputedStyle(e).opacity === '0') return el.outerHTML;
+      return el === document.body || el.checkVisibility({ checkVisibilityCSS: true }) ? '' : el.outerHTML;
+    });
+    expect(seen).toBe('');
+  }
+  await page.locator('#term-input').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#term')).toBeHidden();
+  await page.keyboard.type('who');
+  await expect(page.locator('#term')).toBeVisible();
+  await expect(page.locator('#term')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#term-input')).toHaveValue('who');
+});
+
+/** Leaving 3D puts the camera chrome and its history entry back to rest. */
+const atRest = async (page: import('@playwright/test').Page) => {
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'page');
+  await expect(page.locator('#back')).toBeHidden();
+  await expect(page.locator('body')).not.toHaveAttribute('data-view', /./);
+  await expect(page.locator('#nav [aria-current]')).toHaveCount(0);
+  await expect(page.locator('#nav [data-landmark="wide"] .cam-label')).toHaveText('Wide view');
+  await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
+};
+const atWide = async (page: import('@playwright/test').Page) => {
+  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready', { timeout: 30_000 });
+  await page.locator('#nav [data-landmark="wide"]').click();
+  await expect(page.locator('#back')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-view', 'wide');
+};
+
+for (const how of ['context loss', 'Settings Lite'] as const) test(`leaving 3D at Wide view by ${how} clears Back, the view and history`, async ({ page }) => {
+  await page.goto('/?3d&test');
+  await atWide(page);
+  if (how === 'context loss') await page.evaluate(() => (window as any).__scene.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
+  else {
+    await page.locator('#settings-btn').click();
+    await page.locator('#settings label', { hasText: 'Lite' }).click();
+    await page.keyboard.press('Escape');
+  }
+  await atRest(page);
+  expect(page.url()).toContain('?3d&test'); // the entry was popped, not the page
+  await page.locator('#enter3d').click();
+  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready', { timeout: 30_000 });
+  // the kept session re-enters where it was: the chrome must say what the camera does
+  const chrome = () => page.evaluate(() => {
+    const dest = (window as any).__scene.dest() as string;
+    const current = document.querySelector('#nav [aria-current]')?.getAttribute('data-landmark') ?? 'desk';
+    return { view: document.body.dataset.view === dest, current: current === dest, back: document.getElementById('back')!.hidden === (dest === 'desk') };
+  });
+  await expect.poll(chrome).toEqual({ view: true, current: true, back: true });
+});
+
+test('context loss at Wide view in view mode pops both entries', async ({ page }) => {
+  await page.goto('/?3d&test');
+  await atWide(page);
+  await page.locator('#settings-btn').click();
+  await page.locator('#t-view').click();
+  await expect(page.locator('#noui-exit')).toBeVisible();
+  await page.evaluate(() => (window as any).__scene.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
+  await expect(page.locator('#noui-exit')).toBeHidden();
+  await atRest(page);
+});
+
+for (const [from, to] of [[[1440, 900], [320, 568]], [[320, 568], [1440, 900]]] as const) {
+  test(`context-loss retry keeps unfinished prompt input ${from[0]}→${to[0]}`, async ({ page }) => {
+    await page.setViewportSize({ width: from[0], height: from[1] });
+    await page.addInitScript(() => localStorage.setItem('alxnko:booted', '1'));
+    await page.goto('/?3d&test');
+    await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready');
+    await promptReady(page);
+    await page.locator('#term-input').fill('unfinished retry input');
+    await page.evaluate(() => (window as any).__scene.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
+    await expect(page.locator('body')).toHaveAttribute('data-mode', 'page');
+    await page.setViewportSize({ width: to[0], height: to[1] });
+    await expect(page.locator('#term-input')).toHaveValue('unfinished retry input');
+    await page.locator('#enter3d').click();
+    await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready', { timeout: 30_000 });
+    await expect(page.locator('#term-input')).toHaveValue('unfinished retry input');
+  });
+}
+
+test('the poster turns portrait by the camera rule (aspect below .8), not by width', async ({ page }) => {
+  for (const [width, height, tall] of [[700, 600, false], [800, 1280, true], [390, 844, true], [800, 1000, false]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/?lite');
+    const img = page.locator('#poster img');
+    await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.complete && e.naturalHeight > 0 ? e.naturalHeight > e.naturalWidth : null), `${width}x${height} ${await img.evaluate((e: HTMLImageElement) => e.currentSrc)}`).toBe(tall);
+  }
+});
+
+test('manual 3D entry with inline scripts blocked still gives up after 15 s', async ({ page }) => {
+  test.setTimeout(45000);
+  await page.route('**/?3d&test', async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/g, '');
+    await route.fulfill({ response, body });
+  });
+  await page.route('**/scene/manifest.json', () => new Promise(() => {}));
+  await page.goto('/?3d&test');
+  await page.locator('#settings-btn').click(); // the manual way in that needs no head script
+  await page.locator('#settings label', { hasText: '3D desk' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-boot', '3d');
+  await expect(page.locator('#load-error')).toBeVisible({ timeout: 17000 });
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'page');
 });
 
 test('a failed load offers Retry and Stay in Lite, and keeps the session', async ({ page }) => {

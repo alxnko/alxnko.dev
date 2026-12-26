@@ -16,6 +16,7 @@ import * as prefs from '../lib/prefs';
 import { parseRgb } from '../lib/rgb';
 import { loadRgb, saveRgb } from './accent';
 import { SOUND_EVENT, soundLevel, start } from './app';
+import { visibleDeadline } from './intro';
 import { bindSettings } from './settings';
 import { currentTheme, setTheme, THEME_EVENT } from './theme';
 import { FrameView } from './terminal-dom';
@@ -165,7 +166,8 @@ function enter3d() {
   if (mounting3d || handle3d) return;
   if (root.dataset.boot !== '3d') {
     root.dataset.boot = '3d';
-    (window as typeof window & { __sceneDeadline?: () => void }).__sceneDeadline?.();
+    // the head script's copy, or ours where inline scripts are blocked
+    ((window as typeof window & { __sceneDeadline?: () => void }).__sceneDeadline ?? visibleDeadline)();
   }
   loadError(false);
   // quick loads stay silent: the still poster is already the desk
@@ -199,12 +201,7 @@ function enter3d() {
           if (l === 'monitor' && (from === $('contacts') || (from as HTMLElement | null)?.dataset?.landmark === 'monitor')) {
             document.querySelector<HTMLElement>('#contacts a')?.focus({ preventScroll: true });
           }
-          const wide = document.querySelector('#nav [data-landmark="wide"] .cam-label');
-          if (wide) wide.textContent = l === 'wide' ? 'Desk view' : 'Wide view';
-          for (const b of document.querySelectorAll<HTMLButtonElement>('#nav [data-landmark]')) {
-            if (b.dataset.landmark === l) b.setAttribute('aria-current', 'true');
-            else b.removeAttribute('aria-current');
-          }
+          markLandmark(l);
         },
         onHold(state, h) {
           if (state === 'start') { stopMotor = world.sound.motorHold(); return; }
@@ -225,13 +222,7 @@ function enter3d() {
           } else return;
           if (to !== cur) void world.setDesk(to);
         },
-        onAway(away) {
-          const b = $('back');
-          if (b) b.hidden = !away;
-          const reset = document.querySelector<HTMLButtonElement>('#nav [data-reset]');
-          reset?.toggleAttribute('data-rest', !away);
-          syncAwayHistory(away);
-        },
+        onAway: (away) => setAway(away),
       });
   });
   // The head deadline calls leave3d immediately; the signal disposes any late work.
@@ -258,6 +249,22 @@ function enter3d() {
     });
 }
 
+/** The camera keys say where the camera is; no argument: at rest, with no 3D. */
+function markLandmark(l?: Landmark) {
+  const wide = document.querySelector('#nav [data-landmark="wide"] .cam-label');
+  if (wide) wide.textContent = l === 'wide' ? 'Desk view' : 'Wide view';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#nav [data-landmark]')) {
+    if (b.dataset.landmark === l) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  }
+}
+function setAway(away: boolean, history = true) {
+  const b = $('back');
+  if (b) b.hidden = !away;
+  document.querySelector('#nav [data-reset]')?.toggleAttribute('data-rest', !away);
+  if (history) syncAwayHistory(away);
+}
+
 let handle3d: SceneHandle | null = null;
 let mounting3d: AbortController | null = null;
 let stopMotor: (() => void) | null = null;
@@ -279,9 +286,14 @@ function fail3d() {
 }
 $('load-retry')?.addEventListener('click', enter3d);
 $('load-lite')?.addEventListener('click', () => { loadError(false); document.getElementById('settings-btn')?.focus(); });
-function leave3d() {
+/** `unwind`: also take back the history entries 3D pushed (not while the page is going away). */
+function leave3d(unwind = true) {
   settled();
   setContacts(false);
+  setViewMode(false, !unwind);
+  setAway(false, unwind);
+  markLandmark();
+  delete document.body.dataset.view;
   mounting3d?.abort();
   mounting3d = null;
   // a <head> probe context the desk never took (the chunk failed to load, or the boot timed
@@ -300,7 +312,7 @@ function leave3d() {
 }
 
 addEventListener('scene:failed', fail3d);
-addEventListener('pagehide', leave3d);
+addEventListener('pagehide', () => leave3d(false));
 
 // The <head> check already decided this visit boots into 3D: start now, not after idle.
 const bootState = document.documentElement.dataset.boot;
@@ -398,7 +410,7 @@ let skipPop = false;
 // a reload starts at the desk with the interface shown: an entry left over from before it
 // would make the first Back do nothing visible
 if (history.state?.away || history.state?.noui) history.replaceState(null, '');
-function popQuietly() { skipPop = true; history.back(); }
+function popQuietly() { if (skipPop) return; skipPop = true; history.back(); }
 function syncAwayHistory(away: boolean) {
   if (away && !history.state?.away && !history.state?.noui) history.pushState({ away: true }, '');
   else if (!away && history.state?.away) popQuietly();
@@ -410,11 +422,19 @@ addEventListener('popstate', () => {
   else if (isAway()) { world.fly('desk'); return; }
   // back on the interface but still away from the desk (e.g. after view mode): re-arm Back
   if (isAway()) syncAwayHistory(true);
+  else if (history.state?.away) popQuietly(); // 3D was left from view mode: its entry is stale
 });
 
 addEventListener('keydown', (e) => {
   if (($('settings') as HTMLDialogElement | null)?.open) return; // Esc closes the dialog first
-  if (e.key === 'Escape' && document.body.dataset.peek) { e.preventDefault(); delete document.body.dataset.peek; return; }
+  // while loading, the terminal shows for a peek or for focus: Esc puts away either
+  const unseated = !world.scene && document.documentElement.dataset.boot === '3d' && !!$('term')?.contains(document.activeElement);
+  if (e.key === 'Escape' && (document.body.dataset.peek || unseated)) {
+    e.preventDefault();
+    delete document.body.dataset.peek;
+    if (unseated) (document.activeElement as HTMLElement).blur();
+    return;
+  }
   if (e.key === 'Escape' && inViewMode()) { e.preventDefault(); setViewMode(false); return; }
   if (e.key === 'Escape' && !e.defaultPrevented && contactsOpen()) {
     e.preventDefault();
@@ -437,6 +457,7 @@ function go(l: Landmark) {
     if (!want || document.body.dataset.peek === want) delete document.body.dataset.peek;
     else document.body.dataset.peek = want;
     if (document.body.dataset.peek === 'term') termInput?.focus({ preventScroll: true });
+    else termInput?.blur(); // focus alone shows the terminal
     return;
   }
   if (l === 'laptop') {

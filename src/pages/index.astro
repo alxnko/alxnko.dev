@@ -5,6 +5,7 @@ import Terminal from '../components/Terminal.astro';
 import Contacts from '../components/Contacts.astro';
 import Nav from '../components/Nav.astro';
 import Icon from '../components/Icon.astro';
+import { PORTRAIT_ASPECT } from '../scene/rail';
 import { SITE } from '../content/site';
 import { readPosters } from '../lib/poster';
 
@@ -15,7 +16,8 @@ const description =
   `A working terminal on a model of the desk: type help.`;
 const tset = (k: 'wide' | 'tall', f: 'avif' | 'webp') =>
   posters ? JSON.stringify({ day: posters.day[k][f], night: posters.night[k][f] }) : '';
-const PORTRAIT = '(max-width: 719px)';
+// the camera's own rule (scene/rail.ts): aspect below PORTRAIT_ASPECT
+const PORTRAIT = `(max-aspect-ratio: ${PORTRAIT_ASPECT * 1000 - 1}/1000)`;
 ---
 <Base title={title} description={description} path="/" desk>
   <button slot="bar" id="back" class="key back" type="button" hidden aria-keyshortcuts="Escape">
