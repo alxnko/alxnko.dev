@@ -1,4 +1,4 @@
-// The cat's meow reaction (docs/design/after-hours/NOTES.md, "Model and motion"): an ear flick,
+// The cat's meow reaction (docs/design/neko-desk/SITE.md, "States and motion"): an ear flick,
 // an ease toward the pointer and a tail swing, on one clock. Runs only while it moves.
 import { Euler, Float32BufferAttribute, Matrix4, Mesh, type Object3D, Quaternion, Vector3 } from 'three';
 
