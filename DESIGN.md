@@ -17,6 +17,27 @@ Do not introduce a generic marketing hero, project cards, invented professional
 claims, company names, or location coordinates. A projects section requires a new
 content decision; it is not part of this refinement.
 
+## After Hours (2026-12-27)
+
+The redesign in [docs/design/after-hours/NOTES.md](docs/design/after-hours/NOTES.md).
+Where it differs from the sections below or the older log, it wins.
+
+- One header over the desk, top left: the cat mark and `alxnko`, name, role and
+  country from `site.ts`, and two actions, Terminal and Contacts. It is transparent,
+  has no animation, and is hidden at a focused screen, where `← desk` is the way back.
+  Contacts is an immediate disclosure of the monitor's own anchors, at any camera.
+- Name, role and actions: sans for the identity, JetBrains Mono for the actions and
+  the shell. The mark is one two-path SVG (header, favicon, 404); VT323 is retired.
+- Below aspect .78 the desk view is the model's `cam_portrait`, with its own target
+  and horizontal field of view read from the manifest. A first visit does not fly
+  out of the laptop.
+- Meow is one action for the button over the cat and the `meow` command: ear,
+  head toward the pointer, tail, about 1.3s, on the render-on-demand loop only.
+  Without the desk or with reduced motion the reply shows closed eyes instead.
+- Budgets (owner, 2026-12-27): the full smooth redesign may spend more on the 3D
+  path. GLB 700 KiB (was 250), atlases 400 KiB at 1024 and 1200 KiB at 2048 (were
+  120 and 450), 150,000 triangles (was 40,000). JS, CSS and poster limits are unchanged.
+
 ## Sources of truth
 
 - `src/content/site.ts`: approved identity and contacts; never invent public facts.
@@ -30,8 +51,8 @@ content decision; it is not part of this refinement.
 
 ## Visual rules
 
-JetBrains Mono is the UI and terminal font; VT323 belongs to the handle mark.
-Fonts are self-hosted, including the monospace symbols subset. Preserve column
+JetBrains Mono is the UI and terminal font; the desk header's identity uses the
+sans stack. Fonts are self-hosted, including the monospace symbols subset. Preserve column
 alignment rather than substituting a display font inside the terminal.
 
 Dark surfaces use graphite neutrals; daytime uses the current paper/wall palette.

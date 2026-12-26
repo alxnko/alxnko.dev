@@ -55,11 +55,11 @@ describe('scene assets', () => {
 
   it('fits the budgets', () => {
     const f = manifest.files;
-    expect(size(f.glb)).toBeLessThanOrEqual(250 * KB);
-    expect(manifest.stats.tris).toBeLessThanOrEqual(40_000);
+    expect(size(f.glb)).toBeLessThanOrEqual(700 * KB);
+    expect(manifest.stats.tris).toBeLessThanOrEqual(150_000);
     for (const rig of ['day', 'night']) {
-      expect(size(f.atlas[rig]['1024'])).toBeLessThanOrEqual(120 * KB);
-      expect(size(f.atlas[rig]['2048'])).toBeLessThanOrEqual(450 * KB);
+      expect(size(f.atlas[rig]['1024'])).toBeLessThanOrEqual(400 * KB);
+      expect(size(f.atlas[rig]['2048'])).toBeLessThanOrEqual(1200 * KB);
       expect(size(f.poster[rig]['1600'].avif)).toBeLessThanOrEqual(90 * KB);
       expect(size(f.poster[rig]['800'].avif)).toBeLessThanOrEqual(45 * KB);
     }

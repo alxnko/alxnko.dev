@@ -89,8 +89,8 @@ describe('smooth cat figurine production contract', () => {
     expect(total).toBeGreaterThanOrEqual(3000);
     expect(total).toBeLessThanOrEqual(5000);
     expect(manifest.stats.tris).toBe(29790);
-    expect(manifest.stats.tris).toBeLessThanOrEqual(40_000);
-    expect(statSync(glbPath).size).toBeLessThanOrEqual(250 * 1024);
+    expect(manifest.stats.tris).toBeLessThanOrEqual(150_000);
+    expect(statSync(glbPath).size).toBeLessThanOrEqual(700 * 1024);
   });
 
   let doc: Awaited<ReturnType<NodeIO['read']>>;

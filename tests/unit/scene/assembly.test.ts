@@ -127,11 +127,11 @@ describe('assembled Sculta runtime GLB/manifest', () => {
     expect(json.extensionsUsed).toContain('KHR_materials_unlit');
     expect(json.extensionsRequired).toContain('EXT_meshopt_compression');
     for (const e of json.extensionsUsed) expect(SUPPORTED_EXTENSIONS).toContain(e);
-    expect(glb.byteLength).toBeLessThanOrEqual(250 * 1024);
+    expect(glb.byteLength).toBeLessThanOrEqual(700 * 1024);
     expect(glb.byteLength).toBeGreaterThan(90_000);
     expect(glb.byteLength).toBe(report.output.bytes);
     expect(report.stats.tris).toBeGreaterThan(19_000);
-    expect(report.stats.tris).toBeLessThanOrEqual(40_000);
+    expect(report.stats.tris).toBeLessThanOrEqual(150_000);
     expect(report.stats.verts).toBeGreaterThan(11_000);
     expect(manifest.stats.tris).toBe(report.stats.tris);
     expect(manifest.stats.verts).toBe(report.stats.verts);
