@@ -130,7 +130,8 @@ body[data-mode="scene"][data-contacts] #contacts .label {
 body[data-mode="scene"][data-contacts] #contacts a {
   min-height: 44px;
   padding: var(--sp-2) 0;
-  grid-template-columns: 4ch minmax(0, 1fr) 12px;
+  grid-template-columns: 11ch minmax(0, 1fr) 20px;
+  column-gap: 12px;
   color: var(--c-fg);
   border-color: var(--c-line);
 }

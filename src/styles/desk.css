@@ -340,6 +340,7 @@ html:not(.js) .c-copy, html:not(.js) .nav, html:not(.js) #settings-btn { display
     font-size: var(--term-fs);
     border-radius: 16px;
   }
+  body[data-mode="scene"][data-view="laptop"] #term .term-chips { display: flex; font-size: 14px; }
   body[data-mode="scene"][data-view="laptop"][data-typing] #term { height: calc(var(--vvh, 100dvh) - env(safe-area-inset-top) - 76px) !important; }
   body[data-mode="scene"][data-view="laptop"] #term .ln:has(> [aria-hidden] + *) { font-size: min(1em, 3vw); }
   body[data-mode="scene"][data-view="laptop"] #term .term-form,
