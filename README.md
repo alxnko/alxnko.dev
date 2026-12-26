@@ -1,6 +1,6 @@
 # alxnko.dev
 
-Personal site of **Alex Neko** (`alxnko`): tech lead, Kyrgyzstan, #1 committer in Kyrgyzstan.
+Personal site of **Alex Neko** (`alxnko`): tech lead, Kyrgyzstan.
 A terminal first. On capable devices it becomes an interactive 3D model of the real desk,
 with the live terminal and contacts on its screens.
 

@@ -9,11 +9,6 @@ export const SITE = {
   countryCode: 'KG',
   host: 'nitro',
   os: 'meowOS',
-  rank: {
-    text: '#1 committer in Kyrgyzstan',
-    short: '#1 committer in KG',
-    href: 'https://committers.top/kyrgyzstan_private',
-  },
 } as const;
 
 /**
@@ -59,5 +54,4 @@ export const CONTACTS: readonly Contact[] = [
 /** The only URLs that may ever render as links or be opened by `open`. */
 export const LINK_ALLOWLIST: ReadonlySet<string> = new Set([
   ...CONTACTS.map((c) => c.href),
-  SITE.rank.href,
 ]);

@@ -132,7 +132,7 @@ export class MonitorScreen {
     ctx.fillText(`${SITE.handle}@${SITE.host}`, LEFT / 2, TOP + 150 + CAT_MARK.length * 38 + 50);
     ctx.textAlign = 'left';
 
-    // the right pane is the live #mon-info panel (pinned DOM, with the rank link)
+    // the right pane is the live #mon-info panel (pinned DOM)
   }
 
   dispose() {

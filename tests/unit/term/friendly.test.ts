@@ -8,7 +8,7 @@ import { setup } from './harness';
 describe('plain-language lines (command_not_found_handle for people)', () => {
   it('a phrase that means a command runs it, shown first as a comment', async () => {
     const { out } = setup();
-    expect(await out('who are you?')).toBe('# whoami -v\nAlex Neko (alxnko) · tech lead · Kyrgyzstan · #1 committer in Kyrgyzstan');
+    expect(await out('who are you?')).toBe('# whoami -v\nAlex Neko (alxnko) · tech lead · Kyrgyzstan');
     expect((await out('what is this')).split('\n')[0]).toBe('# help');
     expect((await out('How can I contact you?')).split('\n')[0]).toBe('# contacts');
     expect((await out('show me around')).split('\n')[0]).toBe('# tour');

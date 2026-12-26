@@ -53,7 +53,7 @@ export interface SceneOptions {
   probe?: HTMLCanvasElement;
   termEl: HTMLElement;
   contactsEl: HTMLElement;
-  /** The monitor's right pane (role, location, rank link), pinned like the contacts. */
+  /** The monitor's right pane (role, location), pinned like the contacts. */
   infoEl?: HTMLElement;
   onLandmark(l: Landmark): void;
   /** True whenever the view is anywhere but the resting desk view (flown or looked around). */

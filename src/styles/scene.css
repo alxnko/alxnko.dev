@@ -418,7 +418,7 @@
   pointer-events: auto;
 }
 
-/* the monitor's right pane (role, location, rank link), pinned like the contacts */
+/* the monitor's right pane (role, location), pinned like the contacts */
 .mon-info {
   display: none;
 }

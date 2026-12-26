@@ -41,7 +41,7 @@ for (const [width, height] of [[320, 780], [360, 780], [390, 844], [844, 390]]) 
       expect(geometry.effectiveFont).toBeGreaterThanOrEqual(12 - .01);
       // First wide boot intentionally uses full fastfetch; cached boots use compact.
       const compact = cached || width < 600;
-      expect(geometry.heights).toHaveLength(compact ? 12 : 18);
+      expect(geometry.heights).toHaveLength(compact ? 12 : 17);
       expect(geometry.art.map(row => row?.trimEnd())).toEqual(CAT_MARK);
       expect(geometry.inputFont).toBe('24px');
       for (let i = 0; i < geometry.heights.length; i++) {
@@ -50,7 +50,6 @@ for (const [width, height] of [[320, 780], [360, 780], [390, 844], [844, 390]]) 
       }
       expect(new Set(geometry.rowFonts).size).toBe(1);
       expect(geometry.visible).toBe(true);
-      await expect(page.locator('#term-lines a[href="https://committers.top/kyrgyzstan_private"]')).toHaveText(compact ? '#1 in KG' : '#1 committer in KG');
       // Ordinary user output must still wrap.
       await run(page, `echo ${'word '.repeat(50)}`);
       await expect.poll(() => page.locator('#term-lines .ln').last().evaluate(el => (el as HTMLElement).offsetHeight)).toBeGreaterThan(30);
