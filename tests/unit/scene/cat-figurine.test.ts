@@ -62,7 +62,7 @@ describe('smooth cat figurine production contract', () => {
     for (const n of CAT) expect(nodeByName.get(n).extras.smooth_angle).toBe(75);
     expect(manifest.nodes.cat_body.hierarchy).toBe('desk_rig > cat_body > (cat_head, cat_tail)');
     expect(manifest.nodes.cat_body.bodyOrigin).toEqual([-0.487, 0.197, 0.25]);
-    expect(manifest.nodes.cat_body.neckPivot).toEqual([-0.46305, 0.21422, 0.28363]);
+    expect(manifest.nodes.cat_body.neckPivot).toEqual([-0.46235, 0.22522, 0.28546]);
     expect(manifest.nodes.cat_body.tailPivot).toEqual([-0.55101, 0.219, 0.24366]);
     expect(manifest.nodes.cat_body.headForward).toEqual([0.3492, 0.2054, 0.9143]);
   });
@@ -83,7 +83,7 @@ describe('smooth cat figurine production contract', () => {
   it('pins the figurine triangle counts inside the scene triangle and GLB budgets', () => {
     const tris = Object.fromEntries(CAT.map((n) => [n, meshInfo(n).tris]));
     expect(tris).toEqual({ cat_body: 6608, cat_head: 4200, cat_tail: 2184, cat_ear_l: 540, cat_ear_r: 540, cat_eye_l: 672, cat_eye_r: 672 });
-    expect(manifest.stats.tris).toBe(106128);
+    expect(manifest.stats.tris).toBe(106326);
     expect(manifest.stats.tris).toBeLessThanOrEqual(150_000);
     expect(statSync(glbPath).size).toBeLessThanOrEqual(700 * 1024);
   });
@@ -133,10 +133,10 @@ describe('smooth cat figurine production contract', () => {
     // glTF world Y-up: x = fan right, y = up, z = viewer/front.
     const body = bounds('cat_body');
     near(body.min, [-0.6004, 0.8835, 0.191]);
-    near(body.max, [-0.3761, 1.0, 0.3374]);
+    near(body.max, [-0.3761, 1, 0.3374]);
     const head = bounds('cat_head');
-    near(head.min, [-0.5205, 0.9222, 0.2425]);
-    near(head.max, [-0.395, 1.0118, 0.3484]);
+    near(head.min, [-0.5198, 0.9332, 0.2444]);
+    near(head.max, [-0.3943, 1.0228, 0.3502]);
     expect(head.max[0] - head.min[0]).toBeGreaterThan(0.06);
     // The head rests low by design; the ears are what must break the body's skyline.
     for (const ear of ['cat_ear_l', 'cat_ear_r']) expect(bounds(ear).max[1], ear).toBeGreaterThan(body.max[1] + 0.01);

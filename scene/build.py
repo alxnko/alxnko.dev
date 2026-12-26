@@ -958,7 +958,10 @@ def bm_keycap(w, d, h, tilt, gap=0.0008):
     well = [bm.verts.new((x*.62,y*.52,h-.00068+y*.52*math.tan(R(tilt)))) for x,y,_ in rings[-1]]
     for i in range(len(well)):
         bm.faces.new((rows[-1][i-1],rows[-1][i],well[i],well[i-1]))
-    bm.faces.new(well)
+    # fan around a centre vertex: triangulating the 12-gon left 0.2 mm slivers that collapse in the atlas
+    centre = bm.verts.new(sum((v.co for v in well), Vector()) / len(well))
+    for i in range(len(well)):
+        bm.faces.new((well[i-1], well[i], centre))
     return bm
 
 
@@ -1640,8 +1643,9 @@ def build_cat(m, face=None):
                (-5,-49,3,2)],skull,16,2.25,1)
     for side,label in [(-1,"l"),(1,"r")]:
         ear = bmesh.new()
+        shift = (fan @ rot).transposed() @ Vector(spec["ear_l_shift"]) if side < 0 else Vector()
         def at(x,y,z):
-            return (side*x,y+.21*(x-39),z+2*side)
+            return (side*x+shift.x,y+.21*(x-39)+shift.y,z+2*side+shift.z)
         outline = [(17,24),(24,38),(42,55),(48,57),(53,53),(56,36),(55,13),(44,9),(28,13)]
         rim = C.catmull(outline[-1:]+outline+outline[:2],3)[3:-4]
         sections = [(.48,18),(.85,12),(1,6),(1.04,-3),(.97,-11),(.85,-15),

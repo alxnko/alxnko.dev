@@ -65,7 +65,10 @@ GAMEPAD = dict(x=0.0, y=0.02, yaw=-5.0, width=0.161)
 # --- fan + cat ------------------------------------------------------------------
 FAN = dict(x=-0.487, y=-0.25, yaw=6.0, r=0.09, depth=0.10, center_h=0.106)
 # In millimetres above the fan crown, then in the face frame.
-CAT = dict(center=(25,-48,29), neck=(0,15,-9), yaw=13, chin=12, face="plush")
+# center sits 11 mm above and 2 mm ahead of the first pose, which sank the chin 6 mm into the drum.
+# ear_l_shift (world mm) keeps the left ear clear of the shoulder across the runtime head clamp.
+CAT = dict(center=(25.5,-49.9,40), neck=(0,15,-9), yaw=13, chin=12, face="plush",
+           ear_l_shift=(1.1,-2.8,2))
 
 HEADPHONES = dict(x=-.225, y=-.196, yaw=-9)
 # sharkslides foam slides on the floor under the desk's right end, left of the right foot,
