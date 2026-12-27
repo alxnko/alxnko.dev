@@ -195,34 +195,6 @@
   color: var(--c-fg);
 }
 
-.rank {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-bottom: 1px solid var(--c-line-strong);
-  transition: color var(--d-fast) var(--ease), border-color var(--d-fast) var(--ease);
-}
-
-/* 44px hit area without changing the line box. */
-.rank::after {
-  content: "";
-  position: absolute;
-  inset: -11px -6px;
-}
-
-.rank .icon {
-  color: var(--c-fg-subtle);
-}
-
-.rank:hover {
-  border-color: currentColor;
-}
-
-.rank:hover .icon {
-  color: var(--c-accent);
-}
-
 /* terminal slot -------------------------------------------------------------------- */
 .sheet > .term {
   grid-area: term;

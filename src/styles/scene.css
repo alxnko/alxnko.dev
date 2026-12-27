@@ -381,6 +381,21 @@
   opacity: 0;
 }
 
+/* The baseline remains lite unless the first-paint bootstrap explicitly activates 3D. */
+[data-boot="3d"] body { background: #000; height: 100dvh; overflow: hidden; }
+[data-boot="3d"] body:not([data-scene="ready"]) > :not(.sheet):not(script),
+[data-boot="3d"] body:not([data-scene="ready"]) .sheet > :not(.term) { visibility: hidden; }
+[data-boot="3d"] body:not([data-scene="ready"]) .sheet { display: block; position: static; padding: 0; z-index: auto; }
+[data-boot="3d"] body:not([data-scene="ready"]) .term {
+  visibility: visible;
+  transform: translate(var(--intro-x), var(--intro-y)) scale(var(--intro-scale));
+}
+[data-boot="3d"] body:not([data-scene="ready"]) .term[data-dock="screen"] { visibility: visible; }
+[data-boot="3d"] body:not([data-scene="ready"]) .term a { pointer-events: none; }
+[data-boot="3d"] body:not([data-scene="ready"]) .stage-canvas { opacity: 0; }
+[data-boot="3d"] body[data-scene="ready"] .poster { display: none; }
+[data-boot="3d"] .term .term-form { padding-top: 0; }
+
 /* selection follows attention: in 3D only the screen you have flown to is selectable (the
    terminal at the laptop, the contacts at the monitor); chrome and far-away screens are not.
    Inputs stay typeable regardless (user-select does not affect editing). */
@@ -706,31 +721,8 @@
 
 [data-boot="3d"] body:not([data-scene="ready"]) .term { user-select: text; -webkit-user-select: text; }
 
+[data-boot="3d"]:not([data-console-font="ready"]) .term > * { opacity: 0; }
 
-/* ---- first frame and loading: the matching still desk, then the live one -------------------- */
-[data-boot="3d"] body { height: 100dvh; overflow: hidden; }
-[data-boot="3d"] body:not([data-scene="ready"]) .sheet { display: block; position: static; max-width: none; padding: 0; z-index: auto; }
-[data-boot="3d"] body:not([data-scene="ready"]) .poster { position: fixed; inset: 0; width: auto; max-width: none; margin: 0; }
-[data-boot="3d"] body:not([data-scene="ready"]) .poster :is(picture, img) { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; }
-[data-boot="3d"] body:not([data-scene="ready"]) :is(.identity, .contacts, .mon-info, .foot, .hint, .nav, .term) { visibility: hidden; }
-/* typing while it loads lands in the one terminal: focus (typing, Tab) or a peek shows it */
-[data-boot="3d"] body:not([data-scene="ready"]) .term { position: fixed; inset: auto 0 0; height: 50%; opacity: 0; pointer-events: none; }
-[data-boot="3d"] body:not([data-scene="ready"]) .term-form input { visibility: visible; }
-[data-boot="3d"] body:not([data-scene="ready"]) .term:focus-within,
-[data-boot="3d"] body[data-peek="term"]:not([data-scene="ready"]) .term,
-[data-boot="3d"] body[data-peek="contacts"]:not([data-scene="ready"]) .contacts {
-  visibility: visible;
-  opacity: 1;
-  pointer-events: auto;
-  position: fixed;
-  z-index: var(--z-chrome);
-  inset: 72px 8px 24px;
-  height: auto;
-  overflow: auto;
-  background: var(--ansi-bg);
-}
-[data-boot="3d"] body[data-scene="ready"] .poster { animation: poster-out 160ms var(--ease) both; }
-@keyframes poster-out { to { opacity: 0; visibility: hidden; } }
 .load { position: fixed; z-index: var(--z-chrome); left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 72px); font-size: var(--fs-1); color: var(--c-fg-muted); white-space: nowrap; }
 .load-error:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); padding: var(--sp-4); }
 .load-error p { flex-basis: 100%; text-align: center; }

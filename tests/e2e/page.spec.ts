@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { CONTACTS } from '../../src/content/site';
 import { guard, lines, run } from './helpers';
 
 test.describe('page (no 3D)', () => {
@@ -7,9 +6,9 @@ test.describe('page (no 3D)', () => {
     const g = await guard(page);
     await page.goto('/?lite');
     await expect(page.locator('h1')).toContainText('alxnko');
-    await expect(page.locator('#identity')).toContainText(/tech lead/i);
+    await expect(page.locator('#identity')).toContainText('tech lead');
     expect((await page.locator('body').innerText()).toLowerCase()).not.toContain('ait solutions');
-    await expect(page.locator('#identity')).toContainText(/kyrgyzstan/i);
+    await expect(page.locator('#identity')).toContainText('kyrgyzstan');
     await expect(page.locator('#contacts a')).toHaveCount(5);
     for (const href of ['https://github.com/alxnko', 'https://t.me/ALXNK0', 'https://linkedin.com/in/alxnko', 'https://instagram.com/alxnko', 'mailto:contact@alxnko.dev'])
       await expect(page.locator(`#contacts a[href="${href}"]`)).toHaveCount(1);
@@ -71,12 +70,9 @@ test.describe('page (no 3D)', () => {
   test('theme toggle switches and persists', async ({ page }) => {
     await page.goto('/?lite');
     const before = await page.evaluate(() => document.documentElement.dataset.theme);
-    await page.locator('#settings-btn').click();
-    await page.locator('#settings label', { hasText: before === 'light' ? 'Night' : 'Day' }).click();
+    await page.locator('#t-theme').click();
     const after = await page.evaluate(() => document.documentElement.dataset.theme);
     expect(after).not.toBe(before);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#settings-btn')).toBeFocused();
     await page.reload();
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(after);
     await run(page, 'theme night');
@@ -97,8 +93,7 @@ test('external links open in a new tab, safely; mail opens the mail app', async 
   await page.goto('/?lite');
   await expect(page.locator('#term-lines')).toContainText('alxnko@nitro', { timeout: 5000 });
   const links = await page.$$eval('a[href^="http"]', (as) => as.map((a) => [a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')]));
-  const hrefs = links.map(([href]) => href);
-  for (const c of CONTACTS.filter((c) => c.href.startsWith('http'))) expect(hrefs).toContain(c.href);
+  expect(links.length).toBeGreaterThan(4);
   for (const [href, target, rel] of links) {
     expect(target, href ?? '').toBe('_blank');
     expect(rel ?? '', href ?? '').toContain('noopener');

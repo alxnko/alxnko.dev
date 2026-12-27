@@ -8,7 +8,7 @@ import { setup } from './harness';
 describe('plain-language lines (command_not_found_handle for people)', () => {
   it('a phrase that means a command runs it, shown first as a comment', async () => {
     const { out } = setup();
-    expect(await out('who are you?')).toBe('# whoami -v\nAlex Neko (alxnko) · tech lead · Kyrgyzstan · #1 committer in Kyrgyzstan');
+    expect(await out('who are you?')).toBe('# whoami -v\nAlex Neko (alxnko) · tech lead · Kyrgyzstan');
     expect((await out('what is this')).split('\n')[0]).toBe('# help');
     expect((await out('How can I contact you?')).split('\n')[0]).toBe('# contacts');
     expect((await out('show me around')).split('\n')[0]).toBe('# tour');
@@ -147,7 +147,7 @@ describe('contacts and tour', () => {
 describe('suggestion chips', () => {
   const w = DEFAULT_WORLD;
   it('start with the friendliest commands and follow what was run', () => {
-    expect(suggest(null, w)).toEqual(['help', 'fastfetch', 'contacts', 'tour', 'cmatrix']);
+    expect(suggest(null, w)).toEqual(['whoami', 'meow', 'help']); // About, Say meow, Help
     expect(suggest({ line: 'contacts', status: 0 }, w)[0]).toBe('open github');
     expect(suggest({ line: 'desk 3', status: 0 }, { ...w, desk: 1.12 })[0]).toBe('desk down');
     expect(suggest({ line: 'cmatrix', status: 130 }, w)[0]).toBe('cmatrix --both');
@@ -163,7 +163,7 @@ describe('suggestion chips', () => {
   it('never offer the tour on the page view', () => {
     for (const l of [null, { line: 'help', status: 0 }, { line: 'x', status: 127 }, { line: 'cmatrix', status: 0 }])
       expect(suggest(l, w, false)).not.toContain('tour');
-    expect(suggest(null, w, false)).toEqual(['help', 'fastfetch', 'contacts', 'cmatrix']);
+    expect(suggest(null, w, false)).toEqual(['whoami', 'meow', 'help']);
   });
 
   it('every suggestion runs cleanly', async () => {

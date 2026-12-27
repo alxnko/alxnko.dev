@@ -1,5 +1,5 @@
 {
-  "name": "Neko’s Desk · alxnko.dev",
+  "name": "alxnko.dev",
   "short_name": "alxnko",
   "icons": [
     { "src": "/icon-192.webp", "sizes": "192x192", "type": "image/webp" },
@@ -9,6 +9,6 @@
     { "src": "/icon-maskable-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "maskable" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "theme_color": "#f4f1e9",
-  "background_color": "#f4f1e9"
+  "theme_color": "#0d0d0d",
+  "background_color": "#0d0d0d"
 }

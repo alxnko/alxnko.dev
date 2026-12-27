@@ -15,7 +15,7 @@ import { TOKENS } from '../lib/tokens';
 import { cssOf, PRESETS } from '../lib/rgb';
 import Toggles from '../components/Toggles.astro';
 import { transform } from 'esbuild';
-import { visibleDeadline } from '../ui/intro';
+import { bootstrapConsole, consoleLayout, introViewport, visibleDeadline } from '../ui/intro';
 
 interface Props {
   /** The home page: boots straight into the 3D desk when the device can run it. */
@@ -98,6 +98,7 @@ const gateScript = (await transform(`
           } catch (e) {}
         })();
 `, { minify: true, target: 'es2022' })).code;
+const introScript = (await transform(`(${bootstrapConsole.toString()})(${consoleLayout.toString()},${introViewport.toString()});`, { minify: true, target: 'es2022' })).code;
 ---
 <!doctype html>
 <html lang="en">
@@ -126,6 +127,7 @@ const gateScript = (await transform(`
     {desk && (
       <script is:inline set:html={gateScript} />
     )}
+    {desk && <script is:inline set:html={introScript} />}
     {/* The desk's glb and first atlas are preloaded by the gate script above (hashed names baked in at build time),
         so they download alongside scene.js instead of after scene/manifest.json (which the loader still fetches,
         and falls back on if these names are stale). */}

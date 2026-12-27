@@ -237,6 +237,7 @@ function enter3d() {
       delete document.body.dataset.peek;
       if (peek) world.fly(peek === 'term' ? 'laptop' : 'monitor'); // carry on where the visitor already is
       if (world.cameraRequest) handle.world.fly(world.cameraRequest);
+      else if (!peek) handle.beginIntro(); // a peeked screen already flew there
       syncMonitorLinks();
       if (btn) btn.hidden = true;
       warmText();
