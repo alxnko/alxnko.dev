@@ -737,6 +737,8 @@
     left: var(--sp-2);
     transform: none;
   }
+  /* after a drag at the desk the name and facts are still up: "back" takes their place */
+  body:has(.back:not([hidden])) .identity :is(.name, .facts) { visibility: hidden; }
 }
 
 /* no boxes behind the tabs: the bottom edge fades into the page colour, so they stay
@@ -748,8 +750,11 @@
   left: calc(50% - 50vw);
   width: 100vw;
   bottom: calc(-1 * (env(safe-area-inset-bottom) + var(--sp-5)));
-  height: calc(env(safe-area-inset-bottom) + 112px);
-  background: linear-gradient(to top, color-mix(in srgb, var(--c-bg) 88%, transparent) 35%, transparent);
+  /* no taller than the band the screen views keep free below the terminal */
+  height: calc(env(safe-area-inset-bottom) + var(--sp-5) + 52px);
+  background: linear-gradient(to top, color-mix(in srgb, var(--c-bg) 90%, transparent) 55%, transparent);
   pointer-events: none;
 }
+[data-mode="scene"] .intr { z-index: calc(var(--z-chrome) + 1); }
+@media (forced-colors: active) { .nav::before { display: none; } }
 [data-mode="scene"] :is(.nav button, .toggle) { color: var(--c-fg); }
