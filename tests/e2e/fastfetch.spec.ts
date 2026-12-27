@@ -41,7 +41,7 @@ for (const [width, height] of [[320, 780], [360, 780], [390, 844], [844, 390]]) 
       expect(geometry.effectiveFont).toBeGreaterThanOrEqual(12 - .01);
       // First wide boot intentionally uses full fastfetch; cached boots use compact.
       const compact = cached || width < 600;
-      expect(geometry.heights).toHaveLength(compact ? 12 : 18);
+      expect(geometry.heights).toHaveLength(compact ? 12 : 17);
       expect(geometry.art.map(row => row?.trimEnd())).toEqual(CAT_MARK);
       expect(geometry.inputFont).toBe('24px');
       for (let i = 0; i < geometry.heights.length; i++) {

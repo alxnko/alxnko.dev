@@ -93,7 +93,7 @@ test('external links open in a new tab, safely; mail opens the mail app', async 
   await page.goto('/?lite');
   await expect(page.locator('#term-lines')).toContainText('alxnko@nitro', { timeout: 5000 });
   const links = await page.$$eval('a[href^="http"]', (as) => as.map((a) => [a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')]));
-  expect(links.length).toBeGreaterThan(4);
+  expect(links.length).toBeGreaterThanOrEqual(4);
   for (const [href, target, rel] of links) {
     expect(target, href ?? '').toBe('_blank');
     expect(rel ?? '', href ?? '').toContain('noopener');

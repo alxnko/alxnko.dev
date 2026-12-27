@@ -556,7 +556,7 @@ test.describe('3D desk: load and redraw cost', () => {
     expect(await focusable()).toBe(0);
     await page.locator('#nav [data-landmark="monitor"]').click();
     await expect.poll(state).toEqual(['false:null', 'false:null']);
-    expect(await focusable()).toBe(6); // the five contacts and the rank link
+    expect(await focusable()).toBe(5); // the five contacts
     await page.locator('#nav [data-landmark="desk"]').click();
     await expect.poll(state).toEqual(['true:true', 'true:true']);
   });
