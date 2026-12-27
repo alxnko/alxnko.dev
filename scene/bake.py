@@ -49,7 +49,7 @@ AO_SAMPLES, AO_DIST, AO_K = 128, 0.10, 0.6     # contact-occlusion pass: samples
 BG = {"day": C.TOKENS["semantic"]["light"]["bg"], "night": C.TOKENS["semantic"]["dark"]["bg"]}
 # edge fade: ellipsoidal distance from the desk (metres), smoothstep(F0, F1)
 FADE = dict(center=(-0.25, -0.15, 0.95), axes=(2.0, 1.6, 1.3),
-            f0={"day": 0.62, "night": 0.42}, f1={"day": 1.05, "night": 0.98})
+            f0={"day": 0.62, "night": 0.55}, f1={"day": 1.05, "night": 1.36})
 WINDOW_CENTER = (-1.52, -0.40, 1.45)
 
 

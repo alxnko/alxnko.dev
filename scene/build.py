@@ -2237,16 +2237,16 @@ def build_room(m):
     # parts fade into the page background anyway)
     # densest under / behind the desk (contact shadows of the feet, the desk's wall shadow)
     grid_plane("floor", (W0, -1.0, -0.75, 0.75, 1.55, W1), (Y0, -1.35, -0.55, Y1), lambda u, v: (u, v, 0.0),
-               m["floor"], du=(0.07, 0.30, 0.45, 0.30, 0.07), dv=(0.07, 0.30, 0.45))
+               m["floor"], du=(0.14, 0.30, 0.45, 0.30, 0.14), dv=(0.14, 0.30, 0.45))
     grid_plane("wall_back", (W0, -0.95, -0.75, 0.75, 1.35, W1), (0.0, 1.1, 1.9, Hh), lambda u, v: (u, Y1, v),
-               m["wall"], du=(0.08, 0.32, 0.42, 0.32, 0.08), dv=(0.42, 0.32, 0.08))
+               m["wall"], du=(0.16, 0.36, 0.42, 0.36, 0.20), dv=(0.42, 0.36, 0.22))
     Wn = D.WINDOW
     wy0, wy1 = Wn["y"] - Wn["w"] / 2, Wn["y"] + Wn["w"] / 2
     wz0, wz1 = Wn["sill"], Wn["sill"] + Wn["h"]
     x = W0
     # left wall: one mesh around the window opening (the hole is cell (2, 1))
     grid_plane("wall_left", (Y0, wy0 - 0.6, wy0, wy1, Y1), (0.0, wz0, wz1, Hh), lambda u, v: (x, u, v),
-               m["wall"], du=(0.05, 0.14, 0.14, 0.14), dv=(0.14, 0.14, 0.11), holes={(2, 1)})
+               m["wall"], du=(0.12, 0.20, 0.20, 0.20), dv=(0.20, 0.20, 0.18), holes={(2, 1)})
     dep = Wn["depth"]
     # reveals of the opening
     # reveals face into the opening (point order sets the normal)
@@ -2368,7 +2368,7 @@ def build_rigs():
     window.rotation_euler = (Vector((.08,-.06,.79))-window.location).to_track_quat("-Z","Y").to_euler()
     # Off-camera desk lamp, window fill and a narrow reflection along the rear edges.
     wn = bpy.data.worlds.new("world_night")
-    _world(wn, "#506b99", 0.21)
+    _world(wn, "#5a6e96", 0.40)
     lamp = bpy.data.lights.new("practical", "POINT")
     lamp.energy = 2.9
     lamp.shadow_soft_size = 0.16
@@ -2378,12 +2378,12 @@ def build_rigs():
     lo.location = (-.24, -.54, 1.42)
     rim = bpy.data.lights.new("transom", "AREA")
     rim.shape = "RECTANGLE"
-    rim.size, rim.size_y = 1.55, .22
-    rim.energy = 3.2
+    rim.size, rim.size_y = 1.7, .7
+    rim.energy = 4.4
     rim.color = C.hex_lin("#91bfff")[:3]
     strip = bpy.data.objects.new("transom", rim)
     night.objects.link(strip)
-    strip.location = (-.18, .292, 1.51)
+    strip.location = (-.18, .14, 1.78)
     strip.rotation_euler = (Vector((0,-.23,.8))-strip.location).to_track_quat("-Z","Y").to_euler()
     for name,loc,watts,radius,color in [
             ("keys",(.09,-.16,.797),.075,.125,"#68edb0"),
@@ -2400,7 +2400,7 @@ def build_rigs():
     street = bpy.data.lights.new("street", "AREA")
     street.shape = "RECTANGLE"
     street.size, street.size_y = D.WINDOW["w"] * 0.9, D.WINDOW["h"] * 0.9
-    street.energy = 16.0
+    street.energy = 8.0
     street.color = C.hex_lin("#739feb")[:3]
     so2 = bpy.data.objects.new("street", street)
     night.objects.link(so2)
