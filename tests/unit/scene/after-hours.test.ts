@@ -1,24 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Float32BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { findEar, MEOW_MS, meowPose } from '../../../src/scene/cat-meow';
-import { deskCamera } from '../../../src/scene/rail';
-import { parseManifest } from '../../../src/scene/manifest';
-import manifest from '../../../public/scene/manifest.json';
-
-describe('desk camera', () => {
-  it('uses the phone camera below aspect .8 only, and only when the model has one', () => {
-    expect(deskCamera(390 / 844, 'desk', 'portrait')).toBe('portrait');
-    expect(deskCamera(0.8, 'desk', 'portrait')).toBe('desk');
-    expect(deskCamera(1.6, 'desk', 'portrait')).toBe('desk');
-    expect(deskCamera(390 / 844, 'desk', null)).toBe('desk');
-  });
-  it('reads the portrait target and field of view from the manifest, never a fixed one', () => {
-    const cam = { target: [1, 2, 3], yfovDeg: 63, aspect: 0.46 };
-    expect(parseManifest({ ...manifest, cameras: { cam_portrait: cam } }).portrait).toEqual(cam);
-    expect(parseManifest({ ...manifest, cameras: {} }).portrait).toBeUndefined();
-    expect(parseManifest({ ...manifest, cameras: { cam_portrait: { ...cam, aspect: 0 } } }).portrait).toBeUndefined();
-  });
-});
 
 describe('meow', () => {
   it('starts and ends at rest, ears before head before tail', () => {

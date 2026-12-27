@@ -2,9 +2,7 @@
 // can tap; they are typed into the prompt and run like any other line.
 import type { WorldState } from './types';
 
-const FIRST = ['whoami', 'meow', 'help'];
-/** The plain-language chips (SITE.md); the command still shows on hover and focus. */
-export const CHIP_LABELS: Record<string, string> = { whoami: 'About', meow: 'Say meow', help: 'Help' };
+const FIRST = ['help', 'fastfetch', 'contacts', 'tour', 'cmatrix'];
 // a short walk through the rgb presets (the lights back on after `rgb off`)
 const HUES = ['green', 'purple', 'cyan', 'amber', 'pink'];
 const nextRgb = (rgb: string) => (rgb === 'off' ? 'rgb on' : `rgb ${HUES[(HUES.indexOf(rgb) + 1) % HUES.length]}`);

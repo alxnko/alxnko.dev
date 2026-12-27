@@ -6,17 +6,16 @@ import '../styles/base.css';
 import '../styles/page.css';
 import '../styles/terminal.css';
 import '../styles/scene.css';
-import '../styles/desk.css';
 import jbRegular from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
+import markFont from '../assets/fonts/vt323-mark.woff2?url';
 import { SITE } from '../content/site';
 import { readSceneAssets } from '../lib/poster';
 import { structuredData } from '../lib/structured-data';
 import { TOKENS } from '../lib/tokens';
 import { cssOf, PRESETS } from '../lib/rgb';
-import Settings from '../components/Settings.astro';
-import Mark from '../components/Mark.astro';
+import Toggles from '../components/Toggles.astro';
 import { transform } from 'esbuild';
-import { visibleDeadline } from '../ui/intro';
+import { bootstrapConsole, consoleLayout, introViewport, visibleDeadline } from '../ui/intro';
 
 interface Props {
   /** The home page: boots straight into the 3D desk when the device can run it. */
@@ -99,6 +98,7 @@ const gateScript = (await transform(`
           } catch (e) {}
         })();
 `, { minify: true, target: 'es2022' })).code;
+const introScript = (await transform(`(${bootstrapConsole.toString()})(${consoleLayout.toString()},${introViewport.toString()});`, { minify: true, target: 'es2022' })).code;
 ---
 <!doctype html>
 <html lang="en">
@@ -127,10 +127,12 @@ const gateScript = (await transform(`
     {desk && (
       <script is:inline set:html={gateScript} />
     )}
+    {desk && <script is:inline set:html={introScript} />}
     {/* The desk's glb and first atlas are preloaded by the gate script above (hashed names baked in at build time),
         so they download alongside scene.js instead of after scene/manifest.json (which the loader still fetches,
         and falls back on if these names are stale). */}
     <link rel="preload" href={jbRegular} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={markFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -154,11 +156,9 @@ const gateScript = (await transform(`
   <body id="app" data-mode="page">
     <a class="skip" href="#term-input">skip to terminal</a>
     <header class="bar">
-      <a class="bar-home" href="/" aria-label="alxnko.dev home"><Mark /><span>alxnko.dev</span></a>
-      <div class="bar-tools">
-        <slot name="bar" />
-        <Settings desk={desk} />
-      </div>
+      <a class="bar-home" href="/" aria-label="alxnko.dev home">alxnko.dev</a>
+      <slot name="bar" />
+      <Toggles />
     </header>
     <slot />
     <footer class="foot">

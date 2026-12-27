@@ -1,5 +1,5 @@
 {
-  "version": "fec68fb8",
+  "version": "493f2b5f",
   "deskBase": 0.74,
   "presets": [
     0.74,
@@ -138,36 +138,36 @@
     }
   },
   "files": {
-    "glb": "desk.fec68fb8.glb",
+    "glb": "desk.493f2b5f.glb",
     "atlas": {
       "day": {
-        "2048": "atlas-day-2048.5e899872.webp",
-        "1024": "atlas-day-1024.74705027.webp"
+        "2048": "atlas-day-2048.974da3fc.webp",
+        "1024": "atlas-day-1024.be1db985.webp"
       },
       "night": {
-        "2048": "atlas-night-2048.69be2baf.webp",
-        "1024": "atlas-night-1024.3614b735.webp"
+        "2048": "atlas-night-2048.d456e7a4.webp",
+        "1024": "atlas-night-1024.e9fbadfe.webp"
       }
     },
     "poster": {
       "day": {
         "1600": {
-          "avif": "poster-day-1600.12c3e6d1.avif",
-          "webp": "poster-day-1600.fc19684a.webp"
+          "avif": "poster-day-1600.2c7d5dd5.avif",
+          "webp": "poster-day-1600.060042de.webp"
         },
         "800": {
-          "avif": "poster-day-800.f4774707.avif",
-          "webp": "poster-day-800.c31a267a.webp"
+          "avif": "poster-day-800.f699ce7e.avif",
+          "webp": "poster-day-800.5a0820eb.webp"
         }
       },
       "night": {
         "1600": {
-          "avif": "poster-night-1600.264aea61.avif",
-          "webp": "poster-night-1600.2f4f39da.webp"
+          "avif": "poster-night-1600.1ac3ab41.avif",
+          "webp": "poster-night-1600.02ba9a90.webp"
         },
         "800": {
-          "avif": "poster-night-800.91a42b8d.avif",
-          "webp": "poster-night-800.bfb820c1.webp"
+          "avif": "poster-night-800.d973d9d5.avif",
+          "webp": "poster-night-800.ee323ce7.webp"
         }
       }
     },
@@ -186,14 +186,14 @@
     },
     "portrait": {
       "size": [
-        780,
-        1688
+        800,
+        1000
       ],
-      "camera": "cam_portrait",
-      "hfovDeg": 36.5,
-      "yfovDeg": 71.0244,
-      "aspect": 0.46208530805687204,
-      "rule": "cam_portrait below aspect .78; keep its hfov and derive yfov from the aspect"
+      "camera": "cam_desk",
+      "hfovDeg": 48.4555,
+      "yfovDeg": 58.7155,
+      "aspect": 0.8,
+      "rule": "same position/target as cam_desk; keep hfov (50 deg) and widen yfov for aspect < 1.6"
     },
     "ring": "green",
     "tint": "#14995a",
@@ -633,32 +633,6 @@
         0.215,
         0.052
       ]
-    },
-    "cam_portrait": {
-      "parent": "desk_rig",
-      "hfovDeg": 36.5,
-      "yfovDeg": 71.0244,
-      "aspect": 0.46208530805687204,
-      "position": [
-        -0.146,
-        1.028,
-        1.09
-      ],
-      "target": [
-        -0.395,
-        0.931,
-        0.142
-      ],
-      "positionRig": [
-        -0.146,
-        0.288,
-        1.09
-      ],
-      "targetRig": [
-        -0.395,
-        0.191,
-        0.142
-      ]
     }
   },
   "bounds": {
@@ -701,8 +675,8 @@
       }
     },
     "bg": {
-      "day": "#f4f1e9",
-      "night": "#141d29"
+      "day": "#e9e8e4",
+      "night": "#0a0a0b"
     },
     "movingLight": {
       "mode": "axisymmetric-average",
@@ -719,57 +693,57 @@
       "stats": {
         "day": {
           "cat_head": {
-            "texels": 525107,
-            "bins": 4033,
-            "spreadBefore": 0.2908,
-            "spreadAfter": 1.156e-05,
-            "mean": 1.0627
+            "texels": 392469,
+            "bins": 4003,
+            "spreadBefore": 0.29075,
+            "spreadAfter": 1.162e-05,
+            "mean": 1.0632
           },
           "cat_tail": {
-            "texels": 65056,
-            "bins": 2381,
-            "spreadBefore": 0.16306,
-            "spreadAfter": 7.09e-06,
-            "mean": 0.7983
+            "texels": 48427,
+            "bins": 2342,
+            "spreadBefore": 0.16009,
+            "spreadAfter": 7.62e-06,
+            "mean": 0.8001
           }
         },
         "night": {
           "cat_head": {
-            "texels": 525107,
-            "bins": 4033,
-            "spreadBefore": 0.05291,
-            "spreadAfter": 2.59e-06,
-            "mean": 0.2025
+            "texels": 392469,
+            "bins": 4003,
+            "spreadBefore": 0.05283,
+            "spreadAfter": 5.68e-06,
+            "mean": 0.2026
           },
           "cat_tail": {
-            "texels": 65056,
-            "bins": 2381,
-            "spreadBefore": 0.02372,
-            "spreadAfter": 1.95e-06,
-            "mean": 0.0975
+            "texels": 48427,
+            "bins": 2342,
+            "spreadBefore": 0.02322,
+            "spreadAfter": 2.08e-06,
+            "mean": 0.0976
           }
         }
       }
     }
   },
   "stats": {
-    "tris": 106326,
-    "verts": 78333,
+    "tris": 106782,
+    "verts": 81621,
     "bytes": {
-      "desk.fec68fb8.glb": 666928,
-      "atlas-day-2048.5e899872.webp": 530718,
-      "atlas-day-1024.74705027.webp": 241398,
-      "atlas-night-2048.69be2baf.webp": 696908,
-      "atlas-night-1024.3614b735.webp": 224628,
-      "poster-day-1600.12c3e6d1.avif": 91053,
-      "poster-day-1600.fc19684a.webp": 78786,
-      "poster-day-800.f4774707.avif": 44795,
-      "poster-day-800.c31a267a.webp": 50076,
-      "poster-night-1600.264aea61.avif": 87819,
-      "poster-night-1600.2f4f39da.webp": 79378,
-      "poster-night-800.91a42b8d.avif": 45731,
-      "poster-night-800.bfb820c1.webp": 49914,
-      "../og.png": 639076
+      "desk.493f2b5f.glb": 688572,
+      "atlas-day-2048.974da3fc.webp": 545162,
+      "atlas-day-1024.be1db985.webp": 252272,
+      "atlas-night-2048.d456e7a4.webp": 700888,
+      "atlas-night-1024.e9fbadfe.webp": 227248,
+      "poster-day-1600.2c7d5dd5.avif": 90166,
+      "poster-day-1600.060042de.webp": 78682,
+      "poster-day-800.f699ce7e.avif": 45135,
+      "poster-day-800.5a0820eb.webp": 43782,
+      "poster-night-1600.1ac3ab41.avif": 88632,
+      "poster-night-1600.02ba9a90.webp": 80128,
+      "poster-night-800.d973d9d5.avif": 45240,
+      "poster-night-800.ee323ce7.webp": 40106,
+      "../og.png": 643743
     },
     "quality": {
       "atlas-day-2048": 95,
@@ -778,11 +752,11 @@
       "atlas-night-1024": 95,
       "poster-day-1600-avif": 80,
       "poster-day-1600-webp": 84,
-      "poster-day-800-avif": 74,
+      "poster-day-800-avif": 78,
       "poster-day-800-webp": 84,
       "poster-night-1600-avif": 80,
       "poster-night-1600-webp": 84,
-      "poster-night-800-avif": 76,
+      "poster-night-800-avif": 80,
       "poster-night-800-webp": 84
     },
     "uv": {
@@ -792,97 +766,97 @@
           "tris": 6608,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.02432259,
+          "rawArea": 0.01810686,
           "quantZero": 0,
-          "quantArea": 0.02432119
+          "quantArea": 0.01810673
         },
         "cat_head": {
           "tris": 4200,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.02356694,
+          "rawArea": 0.01756182,
           "quantZero": 0,
-          "quantArea": 0.023567
+          "quantArea": 0.01756177
         },
         "cat_tail": {
           "tris": 2184,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.0038264,
+          "rawArea": 0.00284987,
           "quantZero": 0,
-          "quantArea": 0.00382662
+          "quantArea": 0.00285026
         },
         "cat_ear_l": {
           "tris": 540,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00333646,
+          "rawArea": 0.00248335,
           "quantZero": 0,
-          "quantArea": 0.00333634
+          "quantArea": 0.00248338
         },
         "cat_ear_r": {
           "tris": 540,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00333646,
+          "rawArea": 0.00248336,
           "quantZero": 0,
-          "quantArea": 0.00333624
+          "quantArea": 0.00248337
         },
         "cat_eye_l": {
           "tris": 672,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00027936,
+          "rawArea": 0.00021137,
           "quantZero": 0,
-          "quantArea": 0.00027928
+          "quantArea": 0.00021136
         },
         "cat_eye_r": {
           "tris": 672,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00027936,
+          "rawArea": 0.00021137,
           "quantZero": 0,
-          "quantArea": 0.00027926
+          "quantArea": 0.00021134
         },
         "desk_baked": {
-          "tris": 69220,
+          "tris": 69676,
           "rawZero": 1680,
-          "rawSlivers": 893,
-          "rawArea": 0.16157019,
-          "quantZero": 1926,
-          "quantArea": 0.16157124
+          "rawSlivers": 236,
+          "rawArea": 0.13675891,
+          "quantZero": 1707,
+          "quantArea": 0.13675227
         },
         "static": {
           "tris": 16774,
           "rawZero": 360,
-          "rawSlivers": 138,
-          "rawArea": 0.04349895,
-          "quantZero": 364,
-          "quantArea": 0.04349619
+          "rawSlivers": 156,
+          "rawArea": 0.03370233,
+          "quantZero": 361,
+          "quantArea": 0.03369969
         },
         "fan_blades": {
           "tris": 1316,
           "rawZero": 0,
-          "rawSlivers": 182,
-          "rawArea": 0.00022273,
-          "quantZero": 62,
-          "quantArea": 0.00022279
+          "rawSlivers": 184,
+          "rawArea": 0.00016932,
+          "quantZero": 97,
+          "quantArea": 0.00016918
         },
         "kbd_accent": {
           "tris": 864,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00022611,
+          "rawArea": 0.0001986,
           "quantZero": 0,
-          "quantArea": 0.00022635
+          "quantArea": 0.00019844
         },
         "paddle_glyphs": {
           "tris": 204,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00028151,
+          "rawArea": 0.00024903,
           "quantZero": 0,
-          "quantArea": 0.00028195
+          "quantArea": 0.00024877
         }
       }
     }

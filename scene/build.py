@@ -2058,7 +2058,13 @@ def build_wiring(m):
                 (-.603,.052,h+.046),port+Vector((-.036,-.019,0)),port],.0032)
     cord("mains",[(-.546,.258,h+.018),(-.539,.298,h+.027),(-.512,.318,h-.028),
                   (-.468,.296,h-.099),(-.38,.21,h-.071)],.004)
-    cord("usb",[(-.101,.071,h+.009),(-.089,.007,h+.003),(-.111,-.041,h+.003),
+    # the charging lead's USB-A end, seated in the laptop's right side
+    lap = laptop_matrix()
+    for name,x,size,mat in [("usb_a_tip",.1825,(.008,.012,.0045),"metal_tip"),
+                            ("usb_a",.198,(.024,.016,.0082),"rubber")]:
+        Rg(xform(C.box(name,size,(x,.03,.012),bevel=.0018,segs=2,mat_=m[mat]),lap),2.4)
+    cord("usb",[lap@Vector((.208,.03,.012)),lap@Vector((.228,.026,.01)),(-.126,.116,h+.012),
+                (-.098,.062,h+.003),(-.089,.007,h+.003),(-.111,-.041,h+.003),
                 (-.133,-.108,h+.003),(-.116,-.183,h+.003),(-.097,-.246,h+.003),
                 (-.117,-.271,h+.003),(-.137,-.272,h+.003)],.0023)
     for x,w,mat in [(-.146,.019,"rubber"),(-.159,.008,"metal_tip")]:
@@ -2535,7 +2541,6 @@ def main():
         smooth(ob)
     build_rigs()
     camera("cam_desk", D.CAM_DESK, parent=rig)
-    camera("cam_portrait", D.CAM_PORTRAIT, parent=rig)
     if "debugcams" in a:
         dbg = C.coll("helpers")
         cx, cy, cz = D.FAN["x"], D.FAN["y"], D.DESK_H + D.FAN["center_h"] + D.FAN["r"] + 0.075

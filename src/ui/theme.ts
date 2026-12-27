@@ -29,8 +29,8 @@ function swapPosters(t: Theme) {
         el.src = src;
         continue;
       }
-      // The theme is now explicit: keep only the portrait/wide shape query.
-      const m = /\(max-aspect-ratio:[^)]*\)/.exec(el.media);
+      // The theme is now explicit: keep only the portrait/wide width query.
+      const m = /\(max-width:[^)]*\)/.exec(el.media);
       if (m) el.media = m[0];
       else el.removeAttribute('media');
       el.srcset = src;
@@ -51,6 +51,12 @@ export function applyTheme(t: Theme): void {
 export function setTheme(t: Theme): void {
   prefs.set('theme', t);
   applyTheme(t);
+}
+
+export function toggleTheme(): Theme {
+  const t: Theme = currentTheme() === 'light' ? 'dark' : 'light';
+  setTheme(t);
+  return t;
 }
 
 /** Follow OS changes while the visitor has not chosen. Returns an unsubscribe. */

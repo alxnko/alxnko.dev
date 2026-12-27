@@ -1,14 +1,12 @@
 ---
-// The two labelled keys do what tapping the screens does; the viewfinder pair moves the camera.
-import Icon from './Icon.astro';
+// Landmark nav (scene mode). Every camera gesture has this button alternative (spec §11).
+// [camera landmark, what the visitor finds there]
+const LANDMARKS = [['wide', 'wide'], ['desk', 'desk'], ['laptop', 'terminal'], ['monitor', 'contacts']] as const;
 ---
-<nav id="nav" class="nav" aria-label="desk">
-  <ul class="nav-main">
-    <li><button type="button" id="sig-terminal" class="key key-action" data-landmark="laptop" aria-controls="term">Terminal</button></li>
-    <li><button type="button" id="sig-contacts" class="key" data-landmark="monitor" aria-controls="contacts">Contacts</button></li>
-  </ul>
-  <ul class="nav-cam">
-    <li><button type="button" class="key" data-landmark="wide"><Icon name="view" /><span class="cam-label">Wide view</span></button></li>
-    <li><button type="button" class="key" data-landmark="desk" data-reset data-rest><Icon name="reset" /><span class="cam-label">Reset camera</span></button></li>
+<nav id="nav" class="nav" aria-label="camera">
+  <ul>
+    {LANDMARKS.map(([l, label]) => (
+      <li><button type="button" data-landmark={l} aria-current={l === 'desk' ? 'true' : undefined}>{label}</button></li>
+    ))}
   </ul>
 </nav>
