@@ -232,12 +232,8 @@ function enter3d() {
       await handle.prepare(() => world.get());
       if (controller.signal.aborted) { handle.destroy(); return; }
       document.body.dataset.scene = 'ready';
-      settled();
-      const peek = document.body.dataset.peek;
-      delete document.body.dataset.peek;
-      if (peek) world.fly(peek === 'term' ? 'laptop' : 'monitor'); // carry on where the visitor already is
       if (world.cameraRequest) handle.world.fly(world.cameraRequest);
-      else if (!peek) handle.beginIntro(); // a peeked screen already flew there
+      else handle.beginIntro();
       syncMonitorLinks();
       if (btn) btn.hidden = true;
       warmText();
@@ -250,8 +246,6 @@ function enter3d() {
 
 /** The camera keys say where the camera is; no argument: at rest, with no 3D. */
 function markLandmark(l?: Landmark) {
-  const wide = document.querySelector('#nav [data-landmark="wide"] .cam-label');
-  if (wide) wide.textContent = l === 'wide' ? 'Desk view' : 'Wide view';
   for (const b of document.querySelectorAll<HTMLButtonElement>('#nav [data-landmark]')) {
     if (b.dataset.landmark === l) b.setAttribute('aria-current', 'true');
     else b.removeAttribute('aria-current');
@@ -266,9 +260,6 @@ function setAway(away: boolean, history = true) {
 let handle3d: SceneHandle | null = null;
 let mounting3d: AbortController | null = null;
 let stopMotor: (() => void) | null = null;
-/** The loading notice and any panel opened over it go, however the load ended. */
-function settled() {
-}
 function loadError(show: boolean) {
   const el = $('load-error');
   if (el) el.hidden = !show;
@@ -282,7 +273,6 @@ $('load-retry')?.addEventListener('click', enter3d);
 $('load-lite')?.addEventListener('click', () => loadError(false));
 /** `unwind`: also take back the history entries 3D pushed (not while the page is going away). */
 function leave3d(unwind = true) {
-  settled();
   setViewMode(false, !unwind);
   setAway(false, unwind);
   markLandmark();
@@ -307,21 +297,23 @@ function leave3d(unwind = true) {
 // Phones drop a background tab's GPU context, and a page restored from the tab cache comes
 // back torn down: both bring the desk back by themselves instead of stranding it in lite.
 let shownAt = 0, parked = false;
-const back = () => {
-  if (document.hidden) return;
-  shownAt = Date.now();
-  parked && enter3d();
+const resume = () => {
+  if (document.hidden || !parked) return;
   parked = false;
+  enter3d();
 };
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) shownAt = Date.now();
+  resume();
+});
 function lost3d() {
   // a loss in front of the visitor is a real failure: say so and offer Retry
   if (!document.hidden && Date.now() - shownAt > 3000) return fail3d();
-  shownAt = 0; // one automatic try per return to the tab
+  shownAt = 0; // one automatic try: only a new return to the tab earns another
   leave3d();
   parked = true;
-  back();
+  resume();
 }
-document.addEventListener('visibilitychange', back);
 addEventListener('scene:failed', fail3d);
 // a page parked in the tab cache keeps its desk: only a real unload tears it down
 addEventListener('pagehide', (e) => e.persisted || leave3d(false));
@@ -426,12 +418,11 @@ addEventListener('popstate', () => {
 });
 
 addEventListener('keydown', (e) => {
-  // while loading, the terminal shows for a peek or for focus: Esc puts away either
+  // while loading, the terminal shows for focus: Esc puts it away
   const unseated = !world.scene && document.documentElement.dataset.boot === '3d' && !!$('term')?.contains(document.activeElement);
-  if (e.key === 'Escape' && (document.body.dataset.peek || unseated)) {
+  if (e.key === 'Escape' && unseated) {
     e.preventDefault();
-    delete document.body.dataset.peek;
-    if (unseated) (document.activeElement as HTMLElement).blur();
+    (document.activeElement as HTMLElement).blur();
     return;
   }
   if (e.key === 'Escape' && inViewMode()) { e.preventDefault(); setViewMode(false); return; }

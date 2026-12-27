@@ -84,7 +84,7 @@ def sans_bold(fallback: Path) -> str:
 
 
 def og(poster_day: Path, dst: Path):
-    """The social card (docs/design/neko-desk/SITE.md): the day desk around the fan, laptop and
+    """The social card (docs/design/neko-desk/LANGUAGE.md): the day desk around the fan, laptop and
     cups, with the mark and the domain at (56,48). No other words."""
     light = T["semantic"]["light"]
     # 880x462 of the 1600x1000 poster -> 1200x630, so the cat's face stays over 120px wide

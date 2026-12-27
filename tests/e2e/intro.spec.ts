@@ -595,3 +595,18 @@ for (const how of ['a background tab loses its context', 'the page comes back fr
   await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready');
   await expect(page.locator('#load-error')).toBeHidden();
 });
+
+test('a context that keeps dying after a tab return ends at Retry, not in a loop', async ({ page }) => {
+  await page.goto('/?3d&test');
+  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready');
+  const lose = () => page.evaluate(() => {
+    (window as any).__last = (window as any).__scene.renderer;
+    (window as any).__last.getContext().getExtension('WEBGL_lose_context').loseContext();
+  });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await lose();
+  await expect.poll(() => page.evaluate(() => (window as any).__scene.renderer !== (window as any).__last)).toBe(true);
+  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready');
+  await lose();
+  await expect(page.locator('#load-error')).toBeVisible();
+});
