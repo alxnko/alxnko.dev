@@ -1,6 +1,5 @@
 // DOM renderer + keyboard controller for the single terminal (spec §5.1, §5.2).
 // It only ever creates text nodes, <span> and allowlisted <a>: never HTML strings.
-import { CHIP_LABELS } from '../term/suggest';
 import type { Color, Line, Span, TermState } from '../term/types';
 import { LINK_ALLOWLIST } from '../content/site';
 
@@ -276,14 +275,7 @@ export function mountTerminal(root: HTMLElement, deps: TermDeps): TermHandle {
       b.className = 'chip';
       b.dataset.cmd = it.cmd;
       if (it.fill) b.dataset.fill = '';
-      const plain = it.fill ? undefined : CHIP_LABELS[it.cmd];
-      b.textContent = plain ?? it.label;
-      if (plain) {
-        const code = doc.createElement('code');
-        code.textContent = it.cmd;
-        b.title = it.cmd;
-        b.append(code);
-      }
+      b.textContent = it.label;
       return b;
     }));
   }

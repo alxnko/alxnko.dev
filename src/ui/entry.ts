@@ -17,7 +17,6 @@ import { parseRgb } from '../lib/rgb';
 import { loadRgb, saveRgb } from './accent';
 import { SOUND_EVENT, soundLevel, start } from './app';
 import { visibleDeadline } from './intro';
-import { bindSettings } from './settings';
 import { currentTheme, setTheme, THEME_EVENT } from './theme';
 import { FrameView } from './terminal-dom';
 import { prefetchText } from '../term/lazy';
@@ -179,7 +178,7 @@ function enter3d() {
       return m.mount({
         stage,
         signal: controller.signal,
-        onFailure: fail3d,
+        onFailure: lost3d,
         store,
         initial: world.get(),
         reducedMotion: reducedMotion(),
@@ -194,7 +193,6 @@ function enter3d() {
           document.body.dataset.view = l; // scene.css: only the screen you're at is selectable
           // the header is gone at a screen, and its contacts sheet goes with it
           // (on a phone the monitor's links ARE the sheet, so arriving there keeps it)
-          if ((l === 'laptop' || l === 'monitor') && innerWidth >= 640) setContacts(false);
           syncMonitorLinks();
           // arrived by keyboard (the contacts' tab stop, or the nav's monitor button): focus
           // goes on to the first contact, which is live now
@@ -237,7 +235,7 @@ function enter3d() {
       settled();
       const peek = document.body.dataset.peek;
       delete document.body.dataset.peek;
-      if (peek) go(peek === 'term' ? 'laptop' : 'monitor'); // carry on where the visitor already is
+      if (peek) world.fly(peek === 'term' ? 'laptop' : 'monitor'); // carry on where the visitor already is
       if (world.cameraRequest) handle.world.fly(world.cameraRequest);
       syncMonitorLinks();
       if (btn) btn.hidden = true;
@@ -261,7 +259,6 @@ function markLandmark(l?: Landmark) {
 function setAway(away: boolean, history = true) {
   const b = $('back');
   if (b) b.hidden = !away;
-  document.querySelector('#nav [data-reset]')?.toggleAttribute('data-rest', !away);
   if (history) syncAwayHistory(away);
 }
 
@@ -285,11 +282,10 @@ function fail3d() {
   loadError(true);
 }
 $('load-retry')?.addEventListener('click', enter3d);
-$('load-lite')?.addEventListener('click', () => { loadError(false); document.getElementById('settings-btn')?.focus(); });
+$('load-lite')?.addEventListener('click', () => { loadError(false); document.getElementById('t-theme')?.focus(); });
 /** `unwind`: also take back the history entries 3D pushed (not while the page is going away). */
 function leave3d(unwind = true) {
   settled();
-  setContacts(false);
   setViewMode(false, !unwind);
   setAway(false, unwind);
   markLandmark();
@@ -311,8 +307,26 @@ function leave3d(unwind = true) {
   if (btn && hasWebGL2()) { btn.hidden = false; btn.disabled = false; btn.textContent = 'Enable 3D'; }
 }
 
+// Phones drop a background tab's GPU context, and a page restored from the tab cache comes
+// back torn down: both bring the desk back by themselves instead of stranding it in lite.
+let shownAt = -Infinity, parked = false;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) shownAt = Date.now(); });
+function lost3d() {
+  // a loss in front of the visitor is a real failure: say so and offer Retry
+  if (!document.hidden && Date.now() - shownAt > 3000) return fail3d();
+  shownAt = -Infinity; // one automatic try per return to the tab
+  leave3d();
+  const back = () => {
+    if (document.hidden) return;
+    document.removeEventListener('visibilitychange', back);
+    enter3d();
+  };
+  document.addEventListener('visibilitychange', back);
+  back();
+}
 addEventListener('scene:failed', fail3d);
-addEventListener('pagehide', () => leave3d(false));
+addEventListener('pagehide', () => { parked = !!(handle3d || mounting3d); leave3d(false); });
+addEventListener('pageshow', (e) => { if (e.persisted && parked) enter3d(); });
 
 // The <head> check already decided this visit boots into 3D: start now, not after idle.
 const bootState = document.documentElement.dataset.boot;
@@ -350,7 +364,7 @@ for (const [id, l] of SCREENS) {
   const el = $(id);
   if (!el) continue;
   el.addEventListener('click', (e) => {
-    if (!world.scene || document.body.dataset.view === l || (id === 'contacts' && contactsOpen())) return;
+    if (!world.scene || document.body.dataset.view === l) return;
     e.preventDefault();
     e.stopPropagation();
     world.fly(l);
@@ -359,18 +373,7 @@ for (const [id, l] of SCREENS) {
 }
 
 // camera nav, back to desk (button or Esc), focus → fly, theme → scene
-$('back')?.addEventListener('click', () => { setContacts(false); world.fly('desk'); });
-// header: the two quick ways in. Contacts discloses the real links where they are, wherever
-// the camera is (scene.css lifts the pinned panel out of the desk).
-const contactsOpen = () => document.body.dataset.contacts !== undefined;
-function setContacts(open: boolean) {
-  if (open === contactsOpen()) return;
-  if (open) document.body.dataset.contacts = '';
-  else delete document.body.dataset.contacts;
-  $('sig-contacts')?.setAttribute('aria-expanded', String(open));
-  syncMonitorLinks();
-}
-$('contacts-back')?.addEventListener('click', () => { setContacts(false); world.fly('desk'); $('sig-contacts')?.focus({ preventScroll: true }); });
+$('back')?.addEventListener('click', () => world.fly('desk'));
 // the cat button and the `meow` command are one action; a busy shell still gets the cat
 const catBtn = $('cat-btn');
 catBtn?.addEventListener('pointerdown', (e) => e.preventDefault()); // never takes the prompt's focus
@@ -397,11 +400,11 @@ function setViewMode(on: boolean, fromHistory = false) {
     if (exitBtn) exitBtn.hidden = true;
     viewBtn?.setAttribute('aria-pressed', 'false');
     if (!fromHistory && history.state?.noui) popQuietly();
-    $('settings-btn')?.focus({ preventScroll: true }); // view mode was entered from Settings
+    viewBtn?.focus({ preventScroll: true });
   }
   world.scene?.setFreeLook(on);
 }
-viewBtn?.addEventListener('click', () => { ($('settings') as HTMLDialogElement | null)?.close(); setViewMode(true); });
+viewBtn?.addEventListener('click', () => setViewMode(true));
 exitBtn?.addEventListener('click', () => setViewMode(false));
 // Back (phone gesture/button, browser Back) peels one layer: view mode → interface, then
 // "away from the desk" → the desk, then it leaves the page as usual. Each layer is one history
@@ -426,7 +429,6 @@ addEventListener('popstate', () => {
 });
 
 addEventListener('keydown', (e) => {
-  if (($('settings') as HTMLDialogElement | null)?.open) return; // Esc closes the dialog first
   // while loading, the terminal shows for a peek or for focus: Esc puts away either
   const unseated = !world.scene && document.documentElement.dataset.boot === '3d' && !!$('term')?.contains(document.activeElement);
   if (e.key === 'Escape' && (document.body.dataset.peek || unseated)) {
@@ -436,60 +438,14 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape' && inViewMode()) { e.preventDefault(); setViewMode(false); return; }
-  if (e.key === 'Escape' && !e.defaultPrevented && contactsOpen()) {
-    e.preventDefault();
-    setContacts(false);
-    $('sig-contacts')?.focus({ preventScroll: true });
-    return;
-  }
   // the terminal claims Esc first (completions, history search, a running toy)
   if (e.key === 'Escape' && world.scene && !e.defaultPrevented) {
     (document.activeElement as HTMLElement | null)?.blur?.();
     world.fly('desk');
   }
 });
-/** A labelled key: the camera in 3D, the same thing on the flat page without it. */
-function go(l: Landmark) {
-  const termInput = $('term-input') as HTMLInputElement | null;
-  // still loading: the panels are not on screens yet, so the key shows the real one over the still desk
-  if (!world.scene && document.documentElement.dataset.boot === '3d') {
-    const want = l === 'laptop' ? 'term' : l === 'monitor' ? 'contacts' : '';
-    if (!want || document.body.dataset.peek === want) delete document.body.dataset.peek;
-    else document.body.dataset.peek = want;
-    if (document.body.dataset.peek === 'term') termInput?.focus({ preventScroll: true });
-    else termInput?.blur(); // focus alone shows the terminal
-    return;
-  }
-  if (l === 'laptop') {
-    setContacts(false);
-    world.fly(l);
-    termInput?.focus({ preventScroll: true });
-    if (!world.scene) $('term')?.scrollIntoView({ block: 'start' });
-    return;
-  }
-  if (l === 'monitor' && !world.scene) {
-    $('contacts')?.scrollIntoView({ block: 'start' });
-    document.querySelector<HTMLElement>('#contacts a')?.focus({ preventScroll: true });
-    return;
-  }
-  // a phone's monitor is too small to read: the same links open as a sheet
-  if (l === 'monitor' && innerWidth < 640) setContacts(true);
-  else setContacts(false);
-  world.fly(l === 'wide' && document.body.dataset.view === 'wide' ? 'desk' : l);
-}
 for (const b of document.querySelectorAll<HTMLButtonElement>('#nav [data-landmark]'))
-  b.addEventListener('click', () => go(b.dataset.landmark as Landmark));
-const settings = $('settings') as HTMLDialogElement | null;
-for (const b of document.querySelectorAll<HTMLButtonElement>('#settings [data-camera]'))
-  b.addEventListener('click', () => { settings?.close(); go(b.dataset.camera as Landmark); });
-bindSettings({
-  dialog: settings,
-  rgb: () => world.get().rgb,
-  setRgb: (v) => world.setRgb(v),
-  in3d: () => !!(handle3d || mounting3d),
-  canRun3d: hasWebGL2,
-  setScene: (on) => { if (on) enter3d(); else { leave3d(); loadError(false); } },
-});
+  b.addEventListener('click', () => world.fly(b.dataset.landmark as Landmark));
 $('term')?.addEventListener('focusin', () => { if (world.scene || mounting3d) world.fly('laptop'); });
 // Phones: "typing mode" follows the on-screen keyboard itself, not just focus (Android keeps
 // focus when the keyboard is dismissed with back/arrow). The keyboard shrinks the viewport
@@ -527,7 +483,7 @@ visualViewport?.addEventListener('scroll', syncTyping);
 addEventListener('orientationchange', () => { fullH = 0; setTimeout(() => { fullH = viewH(); syncTyping(); }, 400); });
 input?.addEventListener('focus', () => setTimeout(syncTyping, 350));
 input?.addEventListener('blur', syncTyping);
-$('contacts')?.addEventListener('focusin', () => { if (world.scene && !contactsOpen()) world.fly('monitor'); });
+$('contacts')?.addEventListener('focusin', () => { if (world.scene) world.fly('monitor'); });
 document.addEventListener(THEME_EVENT, () => world.scene?.setTheme(currentTheme()));
 
 // sound: a saved "on" resumes at the first gesture (autoplay rules)
@@ -564,7 +520,7 @@ const infoList = document.querySelector<HTMLElement>('#mon-info dl');
  */
 function syncMonitorLinks() {
   const b = document.body.dataset;
-  const off = b.rain !== undefined || (b.mode === 'scene' && b.view !== 'monitor' && !contactsOpen());
+  const off = b.rain !== undefined || (b.mode === 'scene' && b.view !== 'monitor');
   for (const el of [contactList, infoList]) {
     if (!el || el.inert === off) continue;
     el.inert = off;

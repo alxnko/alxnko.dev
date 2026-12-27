@@ -33,6 +33,14 @@
   unicode-range: U+0400-045F, U+2190-21FF, U+2200-22FF, U+2500-259F, U+25A0-25FF;
 }
 
+/* VT323, subset to the seven glyphs of the mark `alxnko_` (664 bytes, preloaded). */
+@font-face {
+  font-family: "VT323";
+  src: url("../assets/fonts/vt323-mark.woff2") format("woff2");
+  font-display: block;
+  unicode-range: U+5F, U+61, U+6B-6C, U+6E-6F, U+78;
+}
+
 *,
 *::before,
 *::after {
@@ -53,9 +61,9 @@ body {
   min-height: 100dvh;
   background: var(--c-bg);
   color: var(--c-fg);
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-family: var(--font-mono);
+  font-size: var(--fs-3);
+  line-height: 1.6;
   font-variant-ligatures: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -106,8 +114,8 @@ img, svg, picture {
 
 /* One focus language everywhere: 2px accent, offset, always on :focus-visible. */
 :focus-visible {
-  outline: 3px solid var(--c-ring);
-  outline-offset: 4px;
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
   border-radius: var(--r-s);
 }
 
@@ -117,7 +125,6 @@ img, svg, picture {
 
 .visually-hidden {
   position: absolute !important;
-  left: 0; /* or its static spot after long text widens the page */
   width: 1px;
   height: 1px;
   margin: -1px;

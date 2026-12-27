@@ -20,12 +20,10 @@ const tset = (k: 'wide' | 'tall', f: 'avif' | 'webp') =>
 const PORTRAIT = `(max-aspect-ratio: ${PORTRAIT_ASPECT * 1000 - 1}/1000)`;
 ---
 <Base title={title} description={description} path="/" desk>
-  <button slot="bar" id="back" class="key back" type="button" hidden aria-keyshortcuts="Escape">
-    <span aria-hidden="true">←</span> Back to desk
-  </button>
-  <button slot="bar" id="enter3d" class="key bar-btn" type="button" hidden>Enable 3D</button>
+  <button slot="bar" id="enter3d" class="bar-btn" type="button" hidden>enter 3d</button>
   <div id="stage" aria-hidden="true"></div>
   <main class="sheet" id="main">
+    <Identity />
     {posters && (
       <figure class="poster">
         <picture id="poster">
@@ -47,13 +45,11 @@ const PORTRAIT = `(max-aspect-ratio: ${PORTRAIT_ASPECT * 1000 - 1}/1000)`;
       </figure>
     )}
     <p class="visually-hidden">A desk in a small room: a sleeping jade cat on a fan, a laptop with a terminal and a wide monitor with contacts.</p>
-    <Nav />
-    <Identity />
     <div id="load" class="load" role="status"></div>
     <div id="load-error" class="load-error" role="alert" hidden>
       <p>3D unavailable</p>
-      <button type="button" id="load-retry" class="key key-action">Retry</button>
-      <button type="button" id="load-lite" class="key">Stay in Lite</button>
+      <button type="button" id="load-retry" class="bar-btn">retry</button>
+      <button type="button" id="load-lite" class="bar-btn">stay in lite</button>
     </div>
     <Terminal />
     <Contacts />
@@ -64,6 +60,9 @@ const PORTRAIT = `(max-aspect-ratio: ${PORTRAIT_ASPECT * 1000 - 1}/1000)`;
       </dl>
     </aside>
   </main>
+  <button id="back" class="back" type="button" hidden aria-keyshortcuts="Escape">
+    <span aria-hidden="true">←</span> desk <kbd>esc</kbd>
+  </button>
   <button id="cat-btn" class="cat-btn" type="button" aria-label="meow at the cat" hidden></button>
   <button id="intr" class="intr" type="button" hidden aria-keyshortcuts="Control+C">
     <kbd>^C</kbd> stop
@@ -71,5 +70,6 @@ const PORTRAIT = `(max-aspect-ratio: ${PORTRAIT_ASPECT * 1000 - 1}/1000)`;
   <button id="noui-exit" class="noui-exit" type="button" aria-label="show the interface (Esc)" hidden>
     <Icon name="eye" size={18} />
   </button>
+  <Nav />
   <p id="hint" class="hint"><span class="hint-fine">type anywhere · drag to look around · scroll to zoom</span><span class="hint-touch">tap a screen · drag to look around · pinch to zoom</span></p>
 </Base>

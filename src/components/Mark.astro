@@ -1,9 +1,0 @@
----
-// The Neko's Desk mark (docs/design/neko-desk/SITE.md §Identity); public/favicon.svg is the same path.
-interface Props { size?: number; class?: string }
-const { size = 32, class: cls } = Astro.props;
----
-<svg class:list={['mark', cls]} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-  <path fill="#46b48e" d="M3 16 4 6Q4 2 7 4L13 8Q16 7 19 8L25 4Q28 2 28 6L29 16C32 31 0 31 3 16Z"/>
-  <path fill="none" stroke="#142d29" stroke-width="1.8" stroke-linecap="round" d="M8 16q2 2 4 0m8 0q2 2 4 0m-11 4q1 2 3 0q2 2 3 0"/>
-</svg>

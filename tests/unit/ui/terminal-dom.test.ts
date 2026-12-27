@@ -590,14 +590,14 @@ describe('terminal-dom chips', () => {
         : { replace: [0, cursor] as [number, number], candidates: [], full: [], insert: null });
     handle = mountTerminal(root, { ...f.deps, complete, chips: () => ['help', 'tour'] });
     const chips = () => [...root.querySelectorAll('#term-chips .chip')].map((b) => b.textContent);
-    expect(chips()).toEqual(['Helphelp', 'tour']); // a plain label, with its command beside it
+    expect(chips()).toEqual(['help', 'tour']);
     type(input, 'de');
     expect(chips()).toEqual(['desk']);
     (root.querySelector('#term-chips .chip') as HTMLButtonElement).click();
     expect(f.state.input).toBe('desk '); // filled in, not run
     expect(f.deps.run).not.toHaveBeenCalled();
     type(input, '');
-    expect(chips()).toEqual(['Helphelp', 'tour']);
+    expect(chips()).toEqual(['help', 'tour']);
     f.update({ busy: true });
     expect(root.querySelector('#term-chips')!.getAttribute('data-busy')).toBe('true');
   });
