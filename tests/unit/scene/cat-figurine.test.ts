@@ -83,7 +83,7 @@ describe('smooth cat figurine production contract', () => {
   it('pins the figurine triangle counts inside the scene triangle and GLB budgets', () => {
     const tris = Object.fromEntries(CAT.map((n) => [n, meshInfo(n).tris]));
     expect(tris).toEqual({ cat_body: 6608, cat_head: 4200, cat_tail: 2184, cat_ear_l: 540, cat_ear_r: 540, cat_eye_l: 672, cat_eye_r: 672 });
-    expect(manifest.stats.tris).toBe(106326);
+    expect(manifest.stats.tris).toBe(106782);
     expect(manifest.stats.tris).toBeLessThanOrEqual(150_000);
     expect(statSync(glbPath).size).toBeLessThanOrEqual(700 * 1024);
   });

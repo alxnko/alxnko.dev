@@ -571,3 +571,27 @@ for (const failure of ['missing', 'unsignaled'] as const) test(`a ${failure} GPU
   await run(page, 'echo gpu-fallback');
   await expect(page.locator('#term-lines')).toContainText('gpu-fallback');
 });
+
+// Phones drop a background tab's GPU context and park pages in the tab cache: 3D must return.
+for (const how of ['a background tab loses its context', 'the page comes back from the tab cache'] as const) test(`3D returns by itself when ${how}`, async ({ page }) => {
+  await page.goto('/?3d&test');
+  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready');
+  await page.evaluate(() => { (window as any).__first = (window as any).__scene.renderer; });
+  if (how.startsWith('a background')) {
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      (window as any).__scene.renderer.getContext().getExtension('WEBGL_lose_context').loseContext();
+    });
+    await expect(page.locator('body')).not.toHaveAttribute('data-scene', 'ready');
+    await page.evaluate(() => { delete (document as any).hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  } else {
+    await page.evaluate(() => {
+      dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+  }
+  // a lost context needs a new renderer; a parked page keeps the one it had
+  await expect.poll(() => page.evaluate(() => (window as any).__scene.renderer !== (window as any).__first)).toBe(how.startsWith('a background'));
+  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready');
+  await expect(page.locator('#load-error')).toBeHidden();
+});

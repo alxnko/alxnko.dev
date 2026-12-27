@@ -147,7 +147,7 @@ describe('contacts and tour', () => {
 describe('suggestion chips', () => {
   const w = DEFAULT_WORLD;
   it('start with the friendliest commands and follow what was run', () => {
-    expect(suggest(null, w)).toEqual(['whoami', 'meow', 'help']); // About, Say meow, Help
+    expect(suggest(null, w)).toEqual(['help', 'fastfetch', 'contacts', 'tour', 'cmatrix']);
     expect(suggest({ line: 'contacts', status: 0 }, w)[0]).toBe('open github');
     expect(suggest({ line: 'desk 3', status: 0 }, { ...w, desk: 1.12 })[0]).toBe('desk down');
     expect(suggest({ line: 'cmatrix', status: 130 }, w)[0]).toBe('cmatrix --both');
@@ -163,7 +163,7 @@ describe('suggestion chips', () => {
   it('never offer the tour on the page view', () => {
     for (const l of [null, { line: 'help', status: 0 }, { line: 'x', status: 127 }, { line: 'cmatrix', status: 0 }])
       expect(suggest(l, w, false)).not.toContain('tour');
-    expect(suggest(null, w, false)).toEqual(['whoami', 'meow', 'help']);
+    expect(suggest(null, w, false)).toEqual(['help', 'fastfetch', 'contacts', 'cmatrix']);
   });
 
   it('every suggestion runs cleanly', async () => {

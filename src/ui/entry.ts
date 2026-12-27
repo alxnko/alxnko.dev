@@ -16,7 +16,6 @@ import * as prefs from '../lib/prefs';
 import { parseRgb } from '../lib/rgb';
 import { loadRgb, saveRgb } from './accent';
 import { SOUND_EVENT, soundLevel, start } from './app';
-import { visibleDeadline } from './intro';
 import { currentTheme, setTheme, THEME_EVENT } from './theme';
 import { FrameView } from './terminal-dom';
 import { prefetchText } from '../term/lazy';
@@ -164,14 +163,15 @@ function enter3d() {
   if (!stage || !termEl || !contactsEl) return;
   if (mounting3d || handle3d) return;
   if (root.dataset.boot !== '3d') {
+    const activate = (window as typeof window & { __consoleIntro?: () => boolean }).__consoleIntro;
+    if (!activate) return;
     root.dataset.boot = '3d';
-    // the head script's copy, or ours where inline scripts are blocked
-    ((window as typeof window & { __sceneDeadline?: () => void }).__sceneDeadline ?? visibleDeadline)();
+    // The bootstrap owns viewport validation; an invalid retry stays on the lite page.
+    if (!activate()) return;
+    (window as typeof window & { __sceneDeadline?: () => void }).__sceneDeadline?.();
   }
   loadError(false);
-  // quick loads stay silent: the still poster is already the desk
-  slow = window.setTimeout(() => { const el = $('load'); if (el) el.textContent = 'Loading desk…'; }, 800);
-  if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'loading 3d'; }
   const controller = mounting3d = new AbortController();
   document.body.dataset.scene = 'loading';
   const mounting = import('../scene/index').then((m) => {
@@ -266,12 +266,8 @@ function setAway(away: boolean, history = true) {
 let handle3d: SceneHandle | null = null;
 let mounting3d: AbortController | null = null;
 let stopMotor: (() => void) | null = null;
-let slow = 0;
 /** The loading notice and any panel opened over it go, however the load ended. */
 function settled() {
-  clearTimeout(slow);
-  const el = $('load');
-  if (el) el.textContent = '';
 }
 function loadError(show: boolean) {
   const el = $('load-error');
@@ -283,7 +279,7 @@ function fail3d() {
   loadError(true);
 }
 $('load-retry')?.addEventListener('click', enter3d);
-$('load-lite')?.addEventListener('click', () => { loadError(false); document.getElementById('t-theme')?.focus(); });
+$('load-lite')?.addEventListener('click', () => loadError(false));
 /** `unwind`: also take back the history entries 3D pushed (not while the page is going away). */
 function leave3d(unwind = true) {
   settled();
@@ -305,29 +301,30 @@ function leave3d(unwind = true) {
   delete document.documentElement.dataset.boot; // reveal the page (no loader, no 3D)
   warmText();
   const btn = $('enter3d') as HTMLButtonElement | null;
-  if (btn && hasWebGL2()) { btn.hidden = false; btn.disabled = false; btn.textContent = 'Enable 3D'; }
+  if (btn && hasWebGL2()) { btn.hidden = false; btn.disabled = false; btn.textContent = 'enter 3d'; }
 }
 
 // Phones drop a background tab's GPU context, and a page restored from the tab cache comes
 // back torn down: both bring the desk back by themselves instead of stranding it in lite.
-let shownAt = -Infinity, parked = false;
-document.addEventListener('visibilitychange', () => { if (!document.hidden) shownAt = Date.now(); });
+let shownAt = 0, parked = false;
+const back = () => {
+  if (document.hidden) return;
+  shownAt = Date.now();
+  parked && enter3d();
+  parked = false;
+};
 function lost3d() {
   // a loss in front of the visitor is a real failure: say so and offer Retry
   if (!document.hidden && Date.now() - shownAt > 3000) return fail3d();
-  shownAt = -Infinity; // one automatic try per return to the tab
+  shownAt = 0; // one automatic try per return to the tab
   leave3d();
-  const back = () => {
-    if (document.hidden) return;
-    document.removeEventListener('visibilitychange', back);
-    enter3d();
-  };
-  document.addEventListener('visibilitychange', back);
+  parked = true;
   back();
 }
+document.addEventListener('visibilitychange', back);
 addEventListener('scene:failed', fail3d);
-addEventListener('pagehide', () => { parked = !!(handle3d || mounting3d); leave3d(false); });
-addEventListener('pageshow', (e) => { if (e.persisted && parked) enter3d(); });
+// a page parked in the tab cache keeps its desk: only a real unload tears it down
+addEventListener('pagehide', (e) => e.persisted || leave3d(false));
 
 // The <head> check already decided this visit boots into 3D: start now, not after idle.
 const bootState = document.documentElement.dataset.boot;
@@ -369,7 +366,7 @@ for (const [id, l] of SCREENS) {
     e.preventDefault();
     e.stopPropagation();
     world.fly(l);
-    if (l === 'laptop') (document.getElementById('term-input') as HTMLInputElement | null)?.focus({ preventScroll: true });
+    if (l === 'laptop') ($('term-input') as HTMLInputElement | null)?.focus({ preventScroll: true });
   }, { capture: true });
 }
 
@@ -379,8 +376,7 @@ $('back')?.addEventListener('click', () => world.fly('desk'));
 const catBtn = $('cat-btn');
 catBtn?.addEventListener('pointerdown', (e) => e.preventDefault()); // never takes the prompt's focus
 catBtn?.addEventListener('click', () => {
-  if (store.state.busy) world.meow();
-  else void shell.run('meow', { record: false });
+  store.state.busy ? world.meow() : shell.run('meow', { record: false });
 });
 // View mode: the interface fades away and the camera gets wider (bounded) free-look. Leave it
 // with the eye button, Esc, or the phone's Back (an extra history entry catches it).
@@ -454,7 +450,7 @@ $('term')?.addEventListener('focusin', () => { if (world.scene || mounting3d) wo
 // steps aside and the laptop screen fills what's left; when it goes down, focus is released
 // and everything returns.
 const coarse = matchMedia('(pointer: coarse)');
-const input = document.getElementById('term-input') as HTMLInputElement | null;
+const input = $('term-input') as HTMLInputElement | null;
 // Browsers differ: some shrink the layout viewport for the keyboard (innerHeight), others only
 // the visual viewport; take the smaller of the two against the tallest height seen.
 const viewH = () => Math.min(innerHeight, visualViewport?.height ?? innerHeight);
