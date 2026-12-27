@@ -730,11 +730,31 @@
 [data-mode="scene"] .cat-btn:not([hidden]) { display: block; position: fixed; z-index: var(--z-chrome); background: transparent; border: 0; padding: 0; cursor: pointer; border-radius: 50%; }
 [data-mode="scene"]:is([data-view="laptop"], [data-view="monitor"], [data-noui], [data-typing]) .cat-btn { display: none; }
 
-/* a faint pill keeps the small chrome readable over any part of the room, day or night */
-[data-mode="scene"] :is(.nav ul, .toggles) {
-  padding-inline: var(--sp-2);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--c-bg) 45%, transparent);
-  backdrop-filter: blur(10px);
+/* narrow phones have no room for "back" between the mark and the toggles: it goes under the mark */
+@media (max-width: 719px) {
+  :is([data-mode="scene"], [data-projecting]) .back:not([hidden]) {
+    top: calc(var(--top-y) + var(--top-row));
+    left: var(--sp-2);
+    transform: none;
+  }
+  /* after a drag at the desk the name and facts are still up: "back" takes their place */
+  body:has(.back:not([hidden])) .identity :is(.name, .facts) { visibility: hidden; }
 }
+
+/* no boxes behind the tabs: the bottom edge fades into the page colour, so they stay
+   readable over the dark keyboard by day and the lit desk by night */
+:is([data-mode="scene"], [data-projecting]) .nav::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  bottom: calc(-1 * (env(safe-area-inset-bottom) + var(--sp-5)));
+  /* no taller than the band the screen views keep free below the terminal */
+  height: calc(env(safe-area-inset-bottom) + var(--sp-5) + 52px);
+  background: linear-gradient(to top, color-mix(in srgb, var(--c-bg) 90%, transparent) 55%, transparent);
+  pointer-events: none;
+}
+[data-mode="scene"] .intr { z-index: calc(var(--z-chrome) + 1); }
+@media (forced-colors: active) { .nav::before { display: none; } }
 [data-mode="scene"] :is(.nav button, .toggle) { color: var(--c-fg); }
