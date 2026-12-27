@@ -2541,7 +2541,6 @@ def main():
         smooth(ob)
     build_rigs()
     camera("cam_desk", D.CAM_DESK, parent=rig)
-    camera("cam_portrait", D.CAM_PORTRAIT, parent=rig)
     if "debugcams" in a:
         dbg = C.coll("helpers")
         cx, cy, cz = D.FAN["x"], D.FAN["y"], D.DESK_H + D.FAN["center_h"] + D.FAN["r"] + 0.075

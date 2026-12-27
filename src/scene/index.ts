@@ -12,7 +12,7 @@ import { setAnsiAccent, TERM_BG, TOKENS } from '../lib/tokens';
 import { catTint, linear, palette } from '../lib/rgb';
 import { shadowMaterial, windowMaterial, bakedMaterial, ghostMaterial, tintedMaterial, emissiveMaterial, glowMaterial, screenMaterial, skyMaterial } from './materials';
 import { clampHead, earTurn, eyeScale, findEar, MEOW_MS, meowPose } from './cat-meow';
-import { deskCamera, lerpPose, Rail, Spring, type Pose, type Vec3 } from './rail';
+import { lerpPose, Rail, Spring, type Pose, type Vec3 } from './rail';
 import { FanDisplay, MonitorScreen } from './monitor-screen';
 import {
   catStep, CAT_GAZE, CAT_HEAD_MAX, clamp, clampQuat, constrainGaze, damp, easeOut, finiteVec3,
@@ -500,12 +500,6 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     return { pose: { pos: pos.toArray() as Vec3, target: target.toArray() as Vec3, fov: c?.fov ?? 45 }, refAspect: c?.aspect && c.aspect > 0 ? c.aspect : 16 / 10 };
   };
   const wideRef = camPose('cam_wide'), deskRef = camPose('cam_desk');
-  const portraitRef = gltf.scene.getObjectByName('cam_portrait') ? camPose('cam_portrait') : null;
-  if (portraitRef && manifest.portrait) {
-    const { target, yfovDeg, aspect } = manifest.portrait;
-    Object.assign(portraitRef.pose, { target, fov: yfovDeg });
-    portraitRef.refAspect = aspect;
-  }
 
   /** World-space corners TL, TR, BR, BL of a UV sub-rectangle of a screen mesh (nearest
    *  vertices; the monitor strip is finely subdivided along its curve). */
@@ -661,7 +655,7 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     rig.updateWorldMatrix(true, true);
     const wide = { ...wideRef.pose, fov: adaptFov(wideRef.pose.fov, wideRef.refAspect) };
     wide.target = [wide.target[0], wide.target[1] + rigDy, wide.target[2]];
-    const ref = deskCamera(camera.aspect, deskRef, portraitRef);
+    const ref = deskRef;
     const desk = withRig({ ...ref.pose, fov: adaptFov(ref.pose.fov, ref.refAspect) }, rigDy);
     // portrait phones: the laptop screen sits in the top ~55 %, leaving room for the keyboard
     // typing on a phone (keyboard up, chrome hidden): the screen fills what's left of the view

@@ -33,7 +33,7 @@ OVERLAYS = ["fan_ring", "fan_display", "kbd_glow", "laptop_kbd_glow"]
 RUNTIME = ["screen_laptop", "screen_monitor", "ring", "ring_glow", "led_paddle", "led_kbd",
            *[f"led_srv_{i}" for i in range(6)], "window_sky", "hit_laptop", "hit_monitor",
            *OVERLAYS, *PADDLE_HITS]
-CAMS = ["cam_wide", "cam_desk", "cam_portrait"]
+CAMS = ["cam_wide", "cam_desk"] 
 EXPORT = ["desk_rig"] + BAKED + SHADOWS + RUNTIME + CAMS
 MATERIAL_OF = {**{n: "baked" for n in BAKED}, "screen_laptop": "screen", "screen_monitor": "screen",
                "ring": "ring", "ring_glow": "glow", "window_sky": "sky", "hit_laptop": "hit",
