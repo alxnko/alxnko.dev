@@ -27,8 +27,7 @@ A = C.args()
 SIZE = A.get("size", "4096")
 GREEN = C.PRIM["green"]
 # the neutral-baked parts in the default `rgb` (R86), as src/scene/index.ts tints them: the keys
-# take the palette's tint, the paddle legends (lit labels) its fill. The cat is baked in full
-# colour and its default multiplier is white, so it samples the atlas as it is.
+# take the palette's tint, the paddle legends (lit labels) its fill. The cat uses per-corner resin colours.
 TINTED = {"kbd_accent": C.RGB["green"]["tint"], "paddle_glyphs": C.RGB["green"]["fill"]}
 CAT = ("cat_body", "cat_head", "cat_tail", "cat_ear_l", "cat_ear_r", "cat_eye_l", "cat_eye_r")
 EYE_ASLEEP = 0.025  # src/scene/cat-meow.ts: glTF local Y = Blender local Z
@@ -85,12 +84,23 @@ def tinted_emission(name, path, tint_hex, uv="UVMap"):
     nt = m.node_tree
     tex = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
     em = next(n for n in nt.nodes if n.type == "EMISSION")
-    t, b = C.hex_lin(tint_hex), C.hex_lin(C.SC["tintBase"])
+
     mul = nt.nodes.new("ShaderNodeMix")
     mul.data_type = "RGBA"
     mul.blend_type = "MULTIPLY"
     mul.inputs["Factor"].default_value = 1.0
-    mul.inputs["B"].default_value = (t[0] / b[0], t[1] / b[1], t[2] / b[2], 1.0)
+    if tint_hex is None:
+        paint = nt.nodes.new("ShaderNodeVertexColor")
+        pigment = nt.nodes.new("ShaderNodeMix")
+        pigment.data_type = "RGBA"
+        pigment.inputs["A"].default_value = C.hex_lin(C.SC["cat"])
+        nt.links.new(paint.outputs["Alpha"], pigment.inputs["Factor"])
+        nt.links.new(paint.outputs["Color"], pigment.inputs["B"])
+        nt.links.new(pigment.outputs["Result"], mul.inputs["B"])
+        em.inputs["Strength"].default_value = 2.0
+    else:
+        t, b = C.hex_lin(tint_hex), C.hex_lin(C.SC["tintBase"])
+        mul.inputs["B"].default_value = (t[0] / b[0], t[1] / b[1], t[2] / b[2], 1.0)
     nt.links.new(tex.outputs["Color"], mul.inputs["A"])
     nt.links.new(mul.outputs["Result"], em.inputs["Color"])
     return m
@@ -248,9 +258,10 @@ def setup(rig, atlas_path, objects=None, window_fade=0.25, screens=True, uv="UVM
     sc = bpy.context.scene
     objs = objects if isinstance(objects, dict) else {o.name: o for o in (objects or bpy.data.objects)}
     atlas = image_emission(f"atlas_{rig}", atlas_path, uv=uv)
+    resin = tinted_emission(f"resin_{rig}", atlas_path, None, uv=uv)
     for name in ("static", "desk_baked", "fan_blades", *CAT):
         if name in objs:
-            assign(objs[name], atlas)
+            assign(objs[name], resin if name in CAT else atlas)
     for name in ("cat_eye_l", "cat_eye_r"):
         if name in objs:
             eye = objs[name]

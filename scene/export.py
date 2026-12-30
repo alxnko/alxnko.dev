@@ -98,7 +98,7 @@ def main():
         export_apply=True, export_extras=True, export_cameras=True, export_lights=False,
         export_materials="EXPORT", export_image_format="NONE", export_texcoords=True,
         export_normals=True, export_tangents=False, export_attributes=False,
-        export_vertex_color="NONE", export_animations=False, export_skins=False, export_morph=False,
+        export_vertex_color="NAME", export_vertex_color_name="Resin", export_animations=False, export_skins=False, export_morph=False,
         export_gpu_instances=False, export_shared_accessors=False)
     (C.WORK / "export-info.json").write_text(json.dumps(info, indent=1))
     print("[export] wrote", out)

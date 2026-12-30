@@ -729,9 +729,44 @@ def fade_at(p, rig):
     return t * t * (3 - 2 * t)
 
 
-def compose(rig, light, color, pos, cov, room, decal=None):
+def diffuse_body(light, pos, sel):
+    """Diffuse light across the intersecting shoulder and limb shells in 3D.
+    A 4 mm binomial filter removes the contact line without blurring the paint."""
+    p = pos[sel]
+    cells = (p - p.min(axis=0)) / .004 + 2
+    xyz = np.floor(cells).astype(int)
+    dims = tuple(xyz.max(axis=0) + 4)
+    key = np.ravel_multi_index(tuple(xyz.T), dims)
+    samples = np.column_stack((light[sel], np.ones(len(p))))
+    field = np.stack([np.bincount(key, weights=c, minlength=math.prod(dims)).reshape(dims)
+                      for c in samples.T], axis=-1)
+    for axis in range(3):
+        for _ in range(2):
+            field = (np.roll(field, 1, axis) + 2*field + np.roll(field, -1, axis)) / 4
+    # Trilinear reconstruction of the weighted light and sample count.
+    lower = np.floor(cells-.5).astype(int)
+    frac = cells-.5-lower
+    out = np.zeros_like(samples)
+    for bits in np.ndindex(2,2,2):
+        w = np.prod(np.where(bits, frac, 1-frac), axis=1)
+        out += w[:, None] * field[tuple((lower+bits).T)]
+    light[sel] = out[:, :3] / out[:, 3:]
+
+
+def compose(rig, light, color, pos, cov, room, resin, decal=None):
     lin = color * light * EXPOSURE[rig]
-    disp = srgb(neutral_tonemap(lin))
+    mapped = neutral_tonemap(lin)
+    # Reduce the fixed jade bounce under the chin and mittens. Keep some room
+    # colour, then roll the highlights off towards .5 so even white resin can
+    # be applied at 2x without clipping the daylight side of the figurine.
+    # A soft fill for the figurine keeps its colours legible in the blue room.
+    # Use the incident light before the display transform crushes the darks.
+    c = np.maximum(lin[resin], 0) * (1.55 if rig == "night" else .94)
+    c = .32 * c + .68 * (c @ np.array([.2126, .7152, .0722], dtype=np.float32))[:, None]
+    peak = c.max(axis=1, keepdims=True)
+    excess = np.maximum(peak - .26, 0)
+    mapped[resin] = c * (np.minimum(peak, .26) + .24 * excess / (.24 + excess)) / np.maximum(peak, 1e-6)
+    disp = srgb(mapped)
     bg = np.array(C.hex_srgb(BG[rig]), dtype=np.float32)
     m = fade_mask(pos, room, rig)[..., None]
     out = disp * (1 - m) + bg * m
@@ -947,6 +982,10 @@ def main():
     nrm = np.load(CACHE / "nrm.npy").astype(np.float32) * 2.0 - 1.0
     dinfo = {float(o["shadow_decal"]): (o["decal_axes"], tuple(o["decal_rect"]), tuple(o["decal_ramp"]))
              for o in decals}
+    # Only lighting goes into the cat islands. Filtering across a sock boundary
+    # must never blend the two pigments together. Resin lives on mesh corners.
+    resin = (cov > .5) & (grp > min(MOVING_GROUP.values()) - .01) & (grp < max(MOVING_GROUP.values()) + .01)
+    color[resin] = .5
     is_room = (cov > 0.5) & (grp < 0.25)
     # room texels the wall decal covers: behind its plane (back wall, skirting, socket), inside it
     wd = next(o for o in decals if o["decal_axes"] == "xz")
@@ -965,6 +1004,7 @@ def main():
         lw = lw * (1.0 - AO_K * (1.0 - np.clip(aw, 0, 1)))
         lwo = lwo * (1.0 - AO_K * (1.0 - np.clip(ar, 0, 1)))
         lwall = np.load(CACHE / f"light-{rig}-wall.npy").astype(np.float32) * (1.0 - AO_K * (1.0 - np.clip(ar, 0, 1)))
+        diffuse_body(lw, pos, resin & (np.abs(grp - MOVING_GROUP["cat_body"]) < .01))
         # rotating parts: drop rest-pose direction/static shadows via rotation-invariant averaging
         for node in AXIAL_NODES:
             o = bpy.data.objects.get(node)
@@ -986,7 +1026,7 @@ def main():
         light = dilate(light, cov > 0.5, 6)
         dsel, dval = decal_values(rig, lw, lwo, lwall, pos, grp, dinfo)
         dsel &= cov > 0.5
-        atlas = compose(rig, light, color, pos, cov, room, decal=(dsel, dval))
+        atlas = compose(rig, light, color, pos, cov, room, resin, decal=(dsel, dval))
         path = C.WORK / f"atlas-{rig}-{SIZE}.png"
         save_png(path, atlas)
         sel = cov > 0.5

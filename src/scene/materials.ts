@@ -39,16 +39,25 @@ export function bakedMaterial(day: Texture, night: Texture, mix: number): Shader
  * its texel is light times grey; times uTint (= tint / grey, linear) it is that light on the
  * tint. Shares the source's atlas and day/night uniforms, like ghostMaterial.
  */
-// `coatOnly` (the cat, baked in its own colours): recolour strongly green texels, so the cream
-// muzzle and paws and the peach ears stay as authored.
-export function tintedMaterial(src: ShaderMaterial, tint: Color, coatOnly = false): ShaderMaterial {
-  const t = coatOnly ? 'mix(vec3(1.0), uTint, smoothstep(0.6, 0.78, (c.g - c.r) / max(c.g, 0.001)))' : 'uTint';
+export function tintedMaterial(src: ShaderMaterial, tint: Color, resin = false): ShaderMaterial {
+  // The atlas holds light on 50% grey. COLOR_0 stores the pigment and a
+  // coverage (0 coat, 1 fixed). Only the sock and tail transitions feather.
+  const vertexShader = resin ? `
+    attribute vec4 color;
+    uniform vec3 uTint;
+    varying vec3 vResin;
+    varying vec2 vUv;
+    void main() {
+      vResin = 2.0 * mix(uTint, color.rgb, color.a);
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }` : src.vertexShader;
   return new ShaderMaterial({
     uniforms: { ...src.uniforms, uTint: { value: tint } },
-    vertexShader: src.vertexShader,
+    vertexShader,
     fragmentShader: src.fragmentShader
-      .replace('uniform float uMix;', 'uniform float uMix; uniform vec3 uTint;')
-      .replace('gl_FragColor = vec4(c, 1.0);', `gl_FragColor = vec4(c * ${t}, 1.0);`),
+      .replace('uniform float uMix;', 'uniform float uMix; ' + (resin ? 'varying vec3 vResin;' : 'uniform vec3 uTint;'))
+      .replace('gl_FragColor = vec4(c, 1.0);', `gl_FragColor = vec4(c * ${resin ? "vResin" : "uTint"}, 1.0);`),
   });
 }
 

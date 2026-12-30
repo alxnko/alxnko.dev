@@ -145,10 +145,12 @@ export function derive(fill: string): Palette {
   return { fill, dark, light, onFill, tint };
 }
 
-/** The cat is baked in full colour (jade, cream, peach): its multiplier is white by default and
- *  with `rgb off`, else chosen colour / baked jade in linear light. */
+/** Resin has a narrower lightness and chroma range than the LEDs. Preserve hue,
+ *  including for custom colours, with room for both shadow and cream markings. */
 export function catTint(rgb: string, accent: string, jade: string): RGB {
-  if (rgb === 'off' || accent === DEFAULT_RGB) return [1, 1, 1];
-  const base = linear(jade);
-  return linear(palette(accent).tint).map((v, i) => v / base[i]) as RGB;
+  if (rgb === 'off' || accent === DEFAULT_RGB) return linear(jade);
+  const [L, C, H] = toOklch(palette(accent).fill);
+  // Leave space for chroma below the sRGB ceiling, especially for red and blue.
+  const lightness = 0.64 + 0.33 * L - Math.min(C, 0.22) * Math.min(0.46, 1.6 * (1 - L));
+  return linear(lch(lightness, Math.min(C, 0.165), H));
 }

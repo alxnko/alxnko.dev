@@ -72,7 +72,7 @@ describe('smooth cat figurine production contract', () => {
     for (const info of infos) {
       expect(info.primitives, info.n).toBe(1);
       expect(info.material, info.n).toBe('baked');
-      expect(info.attrs, info.n).toEqual(['POSITION', 'TEXCOORD_0']);
+      expect(info.attrs, info.n).toEqual(['COLOR_0', 'POSITION', 'TEXCOORD_0']);
     }
     expect(new Set(infos.map((i) => i.materialIndex)).size).toBe(1);
     expect(manifest.nodes.tint.nodes).toEqual(['kbd_accent', 'paddle_glyphs', 'cat_body', 'cat_head', 'cat_tail', 'cat_ear_l', 'cat_ear_r']); // eyes stay untinted
@@ -83,7 +83,7 @@ describe('smooth cat figurine production contract', () => {
   it('pins the figurine triangle counts inside the scene triangle and GLB budgets', () => {
     const tris = Object.fromEntries(CAT.map((n) => [n, meshInfo(n).tris]));
     expect(tris).toEqual({ cat_body: 6608, cat_head: 4200, cat_tail: 2184, cat_ear_l: 540, cat_ear_r: 540, cat_eye_l: 672, cat_eye_r: 672 });
-    expect(manifest.stats.tris).toBe(106782);
+    expect(manifest.stats.tris).toBe(107446);
     expect(manifest.stats.tris).toBeLessThanOrEqual(150_000);
     expect(statSync(glbPath).size).toBeLessThanOrEqual(700 * 1024);
   });
@@ -105,6 +105,28 @@ describe('smooth cat figurine production contract', () => {
       return p ? getWorld(p).clone().multiply(m) : m;
     };
     world = new Map([...nodes.keys()].map((name) => [name, getWorld(nodes.get(name)!)]));
+  });
+
+  it('feathers only the socks and tail, keeping eyes and face markings fixed', () => {
+    for (const name of CAT) {
+      const geo = doc.getRoot().listNodes().find((n) => n.getName() === `${name}__geo`)!;
+      const prim = geo.getMesh()!.listPrimitives()[0];
+      const paint = prim.getAttribute('COLOR_0')!;
+      expect(paint.getType()).toBe('VEC4');
+      const mask = new Set<number>();
+      for (let i = 0; i < paint.getCount(); i++) mask.add(paint.getElement(i, [])[3]);
+      if (name === 'cat_body' || name === 'cat_tail') {
+        expect(mask.has(0) && mask.has(1), name).toBe(true);
+        expect([...mask].filter(a => a > 0 && a < 1).length, name).toBeGreaterThan(1);
+      } else {
+        expect(mask, name).toEqual(new Set(name.startsWith('cat_eye') ? [1] : [0, 1]));
+        const indices = prim.getIndices()!.getArray()!;
+        const alpha = (i: number) => paint.getElement(indices[i], [])[3];
+        for (let i = 0; i < indices.length; i += 3) {
+          if (alpha(i) !== alpha(i + 1) || alpha(i) !== alpha(i + 2)) throw new Error(`${name}: mixed pigment at ${i}`);
+        }
+      }
+    }
   });
 
   it('keeps the resting head, saddle body, ears and hooked tail world AABBs', () => {
@@ -132,8 +154,8 @@ describe('smooth cat figurine production contract', () => {
     };
     // glTF world Y-up: x = fan right, y = up, z = viewer/front.
     const body = bounds('cat_body');
-    near(body.min, [-0.6004, 0.8835, 0.191]);
-    near(body.max, [-0.3761, 1, 0.3374]);
+    near(body.min, [-0.6004, 0.8815, 0.191]);
+    near(body.max, [-0.3759, 1, 0.339]);
     const head = bounds('cat_head');
     near(head.min, [-0.5198, 0.9332, 0.2444]);
     near(head.max, [-0.3943, 1.0228, 0.3502]);

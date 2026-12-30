@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import tokens from '../../design/tokens.json';
 import { contrast as tokenContrast, gen } from '../../scripts/gen-tokens';
-import { AA, contrast, cssOf, DARK_BGS, derive, LIGHT_BGS, palette, parseRgb, PRESET_NAMES, PRESETS, type Palette, catTint } from '../../src/lib/rgb';
+import { AA, contrast, cssOf, DARK_BGS, derive, LIGHT_BGS, palette, parseRgb, PRESET_NAMES, PRESETS, type Palette, catTint, linear } from '../../src/lib/rgb';
 
 const HEX6 = /^#[0-9a-f]{6}$/;
 // the regex the <head> script (Base.astro) accepts from storage
@@ -31,7 +31,7 @@ describe('rgb palettes', () => {
     expect(g.fill).toBe(tokens.semantic.light.accentFill);
     expect(g.onFill).toBe(tokens.semantic.dark.onAccent);
     expect(g.dark).toBe(tokens.ansi.green);
-    expect(catTint('green', 'green', tokens.primitive.scene.cat)).toEqual([1, 1, 1]); // the baked coat keeps its colours
+    expect(catTint('green', 'green', tokens.primitive.scene.cat)).toEqual(linear(tokens.primitive.scene.cat));
   });
 
   for (const name of PRESET_NAMES) {
