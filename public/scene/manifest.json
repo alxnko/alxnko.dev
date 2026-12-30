@@ -1,5 +1,5 @@
 {
-  "version": "35fcd3ed",
+  "version": "deaff59e",
   "deskBase": 0.74,
   "presets": [
     0.74,
@@ -138,36 +138,36 @@
     }
   },
   "files": {
-    "glb": "desk.35fcd3ed.glb",
+    "glb": "desk.deaff59e.glb",
     "atlas": {
       "day": {
-        "2048": "atlas-day-2048.3ddb8009.webp",
-        "1024": "atlas-day-1024.0ea1836b.webp"
+        "2048": "atlas-day-2048.f8b47364.webp",
+        "1024": "atlas-day-1024.c8c36e43.webp"
       },
       "night": {
-        "2048": "atlas-night-2048.cc2a5ba8.webp",
-        "1024": "atlas-night-1024.365c4161.webp"
+        "2048": "atlas-night-2048.fb9e84be.webp",
+        "1024": "atlas-night-1024.90f94b0b.webp"
       }
     },
     "poster": {
       "day": {
         "1600": {
-          "avif": "poster-day-1600.f8f8ae40.avif",
-          "webp": "poster-day-1600.43b6a246.webp"
+          "avif": "poster-day-1600.17e33520.avif",
+          "webp": "poster-day-1600.3d13498e.webp"
         },
         "800": {
-          "avif": "poster-day-800.11cd6e31.avif",
-          "webp": "poster-day-800.3b78ec92.webp"
+          "avif": "poster-day-800.18b592e5.avif",
+          "webp": "poster-day-800.271633e6.webp"
         }
       },
       "night": {
         "1600": {
-          "avif": "poster-night-1600.c131be8f.avif",
-          "webp": "poster-night-1600.dd760e2d.webp"
+          "avif": "poster-night-1600.86c7f629.avif",
+          "webp": "poster-night-1600.4c7ac1f0.webp"
         },
         "800": {
-          "avif": "poster-night-800.b4fec75e.avif",
-          "webp": "poster-night-800.a9f43dda.webp"
+          "avif": "poster-night-800.7fb8fca9.avif",
+          "webp": "poster-night-800.13e12789.webp"
         }
       }
     },
@@ -253,7 +253,7 @@
       "own": {
         "kbd_accent": "#a4d60e",
         "paddle_glyphs": "#f2f2f4",
-        "cat": "#66ccaa"
+        "cat": "#37d998"
       },
       "note": "baked with a neutral grey albedo (`base`, edge wear lighter grey): runtime colour = atlas (linear) x tint / base (linear), day and night alike. `rgb` drives the tint; `rgb off` shows each part's own colour (`own`)"
     },
@@ -693,70 +693,70 @@
       "stats": {
         "day": {
           "cat_head": {
-            "texels": 527885,
-            "bins": 4054,
-            "spreadBefore": 0.28753,
-            "spreadAfter": 9.59e-06,
-            "mean": 1.0443
+            "texels": 396854,
+            "bins": 3997,
+            "spreadBefore": 0.28924,
+            "spreadAfter": 9.56e-06,
+            "mean": 1.0679
           },
           "cat_tail": {
-            "texels": 63970,
-            "bins": 2395,
-            "spreadBefore": 0.16142,
-            "spreadAfter": 8.35e-06,
-            "mean": 0.8111
+            "texels": 47974,
+            "bins": 2347,
+            "spreadBefore": 0.1625,
+            "spreadAfter": 8.41e-06,
+            "mean": 0.8754
           }
         },
         "night": {
           "cat_head": {
-            "texels": 527885,
-            "bins": 4054,
-            "spreadBefore": 0.04543,
-            "spreadAfter": 1.85e-06,
-            "mean": 0.1951
+            "texels": 396854,
+            "bins": 3997,
+            "spreadBefore": 0.04697,
+            "spreadAfter": 1.77e-06,
+            "mean": 0.2014
           },
           "cat_tail": {
-            "texels": 63970,
-            "bins": 2395,
-            "spreadBefore": 0.01651,
-            "spreadAfter": 1.73e-06,
-            "mean": 0.0839
+            "texels": 47974,
+            "bins": 2347,
+            "spreadBefore": 0.01656,
+            "spreadAfter": 1.54e-06,
+            "mean": 0.0932
           }
         }
       }
     }
   },
   "stats": {
-    "tris": 106782,
-    "verts": 78649,
+    "tris": 107446,
+    "verts": 82176,
     "bytes": {
-      "desk.35fcd3ed.glb": 671104,
-      "atlas-day-2048.3ddb8009.webp": 495328,
-      "atlas-day-1024.0ea1836b.webp": 237704,
-      "atlas-night-2048.cc2a5ba8.webp": 651388,
-      "atlas-night-1024.365c4161.webp": 220388,
-      "poster-day-1600.f8f8ae40.avif": 90688,
-      "poster-day-1600.43b6a246.webp": 78572,
-      "poster-day-800.11cd6e31.avif": 45701,
-      "poster-day-800.3b78ec92.webp": 43720,
-      "poster-night-1600.c131be8f.avif": 88550,
-      "poster-night-1600.dd760e2d.webp": 79416,
-      "poster-night-800.b4fec75e.avif": 42840,
-      "poster-night-800.a9f43dda.webp": 42196,
-      "../og.png": 639255
+      "desk.deaff59e.glb": 695872,
+      "atlas-day-2048.f8b47364.webp": 654772,
+      "atlas-day-1024.c8c36e43.webp": 305414,
+      "atlas-night-2048.fb9e84be.webp": 849622,
+      "atlas-night-1024.90f94b0b.webp": 275280,
+      "poster-day-1600.17e33520.avif": 87770,
+      "poster-day-1600.3d13498e.webp": 87460,
+      "poster-day-800.18b592e5.avif": 43236,
+      "poster-day-800.271633e6.webp": 47692,
+      "poster-night-1600.86c7f629.avif": 87579,
+      "poster-night-1600.4c7ac1f0.webp": 89384,
+      "poster-night-800.7fb8fca9.avif": 46022,
+      "poster-night-800.13e12789.webp": 48600,
+      "../og.png": 666986
     },
     "quality": {
       "atlas-day-2048": 95,
       "atlas-day-1024": 95,
       "atlas-night-2048": 99,
       "atlas-night-1024": 95,
-      "poster-day-1600-avif": 80,
+      "poster-day-1600-avif": 78,
       "poster-day-1600-webp": 84,
-      "poster-day-800-avif": 78,
+      "poster-day-800-avif": 74,
       "poster-day-800-webp": 84,
-      "poster-night-1600-avif": 80,
+      "poster-night-1600-avif": 78,
       "poster-night-1600-webp": 84,
-      "poster-night-800-avif": 78,
+      "poster-night-800-avif": 76,
       "poster-night-800-webp": 84
     },
     "uv": {
@@ -766,97 +766,97 @@
           "tris": 6608,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.02412205,
+          "rawArea": 0.01803168,
           "quantZero": 0,
-          "quantArea": 0.02411961
+          "quantArea": 0.01803212
         },
         "cat_head": {
           "tris": 4200,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.023849,
+          "rawArea": 0.01788443,
           "quantZero": 0,
-          "quantArea": 0.02384833
+          "quantArea": 0.01788464
         },
         "cat_tail": {
           "tris": 2184,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00376133,
+          "rawArea": 0.00281567,
           "quantZero": 0,
-          "quantArea": 0.0037615
+          "quantArea": 0.00281499
         },
         "cat_ear_l": {
           "tris": 540,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00328342,
+          "rawArea": 0.00245869,
           "quantZero": 0,
-          "quantArea": 0.00328373
+          "quantArea": 0.00245863
         },
         "cat_ear_r": {
           "tris": 540,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00328342,
+          "rawArea": 0.00245869,
           "quantZero": 0,
-          "quantArea": 0.00328358
+          "quantArea": 0.00245855
         },
         "cat_eye_l": {
           "tris": 672,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00027502,
+          "rawArea": 0.00021003,
           "quantZero": 0,
-          "quantArea": 0.00027503
+          "quantArea": 0.00021014
         },
         "cat_eye_r": {
           "tris": 672,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00027502,
+          "rawArea": 0.00021003,
           "quantZero": 0,
-          "quantArea": 0.00027496
+          "quantArea": 0.00021006
         },
         "desk_baked": {
-          "tris": 69676,
-          "rawZero": 1681,
-          "rawSlivers": 965,
-          "rawArea": 0.15951525,
-          "quantZero": 1974,
-          "quantArea": 0.15951656
+          "tris": 70340,
+          "rawZero": 1680,
+          "rawSlivers": 276,
+          "rawArea": 0.13298475,
+          "quantZero": 1716,
+          "quantArea": 0.1329886
         },
         "static": {
           "tris": 16774,
           "rawZero": 360,
-          "rawSlivers": 140,
-          "rawArea": 0.04869842,
-          "quantZero": 362,
-          "quantArea": 0.04869468
+          "rawSlivers": 155,
+          "rawArea": 0.03726488,
+          "quantZero": 364,
+          "quantArea": 0.03726818
         },
         "fan_blades": {
           "tris": 1316,
           "rawZero": 0,
-          "rawSlivers": 184,
-          "rawArea": 0.00021619,
-          "quantZero": 60,
-          "quantArea": 0.00021623
+          "rawSlivers": 185,
+          "rawArea": 0.00016306,
+          "quantZero": 88,
+          "quantArea": 0.00016309
         },
         "kbd_accent": {
           "tris": 864,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00022293,
+          "rawArea": 0.00020088,
           "quantZero": 0,
-          "quantArea": 0.00022277
+          "quantArea": 0.00020105
         },
         "paddle_glyphs": {
           "tris": 204,
           "rawZero": 0,
           "rawSlivers": 0,
-          "rawArea": 0.00027779,
+          "rawArea": 0.00025282,
           "quantZero": 0,
-          "quantArea": 0.00027725
+          "quantArea": 0.00025287
         }
       }
     }

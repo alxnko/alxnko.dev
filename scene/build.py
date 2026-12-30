@@ -31,8 +31,8 @@ STEEL = "#25303a"
 WALL = "#f8f7f2"
 FLOOR = C.SC["floor"]
 PAD = "#293340"
-KEY_DARK = "#303942"
-KEY_GREY = "#727a80"
+KEY_IVORY = "#efdfc5"
+KEY_MINT = "#86c8bc"
 KEY_LIME = C.SC["keyLime"]     # the accent caps' own colour: runtime `rgb off` (baked neutral, R86)
 # Recolourable parts (`rgb`, R86): the accent keycaps and paddle legends bake with a
 # NEUTRAL grey albedo (light only, no colour bleed onto neighbours); the runtime multiplies the
@@ -84,16 +84,18 @@ def build_materials():
     m["laminate_edge"] = C.mat("laminate_edge", C.mix_hex(LAMINATE, "#b9b3a4", 0.55), edge=0.12,
                                edge_hex=C.mix_hex(LAMINATE, "#7d786c", 0.5), bevel=0.0025)
     m["steel"] = C.mat("steel", STEEL, edge=0.35, edge_hex=C.G["500"], bevel=0.003)
+    m["felt"] = C.mat("felt", "#79c6b2", rough=.9, noise=.045, bevel=0)
+    m["cream"] = C.mat("cream", "#fff0cb", rough=.72, bevel=0)
     m["pad"] = C.mat("pad", PAD, edge=0.25, edge_hex=C.G["600"], bevel=0.0015, noise=0.04)
-    m["key_dark"] = C.mat("key_dark", KEY_DARK, edge=0.45, edge_hex=C.G["600"], bevel=0.0008)
-    m["key_grey"] = C.mat("key_grey", KEY_GREY, edge=0.35, edge_hex=C.G["300"], bevel=0.0008)
+    m["key_ivory"] = C.mat("key_ivory", KEY_IVORY, edge=.12, edge_hex="#fff6e3", bevel=0.0008)
+    m["key_mint"] = C.mat("key_mint", KEY_MINT, edge=0.35, edge_hex=C.G["300"], bevel=0.0008)
     m["key_lime"] = C.mat("key_tint", TINT_BASE, edge=0.3, edge_hex=TINT_EDGE, bevel=0.0008)
     m["kbd_case"] = C.mat("kbd_case", "#202932", edge=0.5, edge_hex=C.G["600"], bevel=0.002)
     m["alu"] = C.mat("alu", C.G["400"], edge=0.3, edge_hex=C.G["200"], bevel=0.0008)
     # laptop stand: matte black powder-coated steel, rubber pads/feet
     m["lstand"] = C.mat("lstand", "#131315", rough=0.75, edge=0.4, edge_hex="#4a4a50", bevel=0.001)
     m["rubber"] = C.mat("rubber", "#0a0a0b", rough=0.9, bevel=0.0)
-    m["laptop"] = C.mat("laptop", "#29313c", edge=0.45, edge_hex=C.G["600"], bevel=0.002)
+    m["laptop"] = C.mat("laptop", "#4d6176", edge=0.45, edge_hex=C.G["600"], bevel=0.002)
     m["laptop_lid"] = C.mat("laptop_lid", "#151517", edge=0.4, edge_hex=C.G["600"], bevel=0.002)
     m["laptop_key"] = C.mat("laptop_key", "#202932", edge=0.4, edge_hex=C.G["600"], bevel=0.0005)
     m["laptop_well"] = C.mat("laptop_well", "#060607", bevel=0.0)
@@ -107,15 +109,15 @@ def build_materials():
     m["plastic_mid"] = C.mat("plastic_mid", C.G["750"], edge=0.35, edge_hex=C.G["500"], bevel=0.0015)
     m["plastic_light"] = C.mat("plastic_light", C.G["600"], edge=0.3, edge_hex=C.G["400"], bevel=0.001)
     m["label"] = C.mat("label", C.G["700"], bevel=0.0)
-    # fan: warm grey shroud with a darker return; edge wear fakes the sheen
-    m["fan"] = C.mat("fan", "#b0b3b0", rough=.53, edge=.18, edge_hex="#e1e3dc", bevel=0.003)
-    m["fan_rim"] = C.mat("fan_rim", "#727b7b", rough=.49, edge=.24, edge_hex="#aab4b1", bevel=0.0015)
-    m["fan_grille"] = C.mat("fan_grille", "#3c3c41", edge=0.35, edge_hex="#6a6a72", bevel=0.0)
+    # Ivory shroud with a mint return and pale grille.
+    m["fan"] = C.mat("fan", "#ffedce", rough=.53, edge=.18, edge_hex="#e1e3dc", bevel=0.003)
+    m["fan_rim"] = C.mat("fan_rim", "#67bfae", rough=.49, edge=.24, edge_hex="#aab4b1", bevel=0.0015)
+    m["fan_grille"] = C.mat("fan_grille", "#accec1", edge=0.35, edge_hex="#d3e4db", bevel=0.0)
     m["fan_dark"] = C.mat("fan_dark", "#0b0b0c", bevel=0.0)
     m["fan_back"] = C.mat("fan_back", "#1c1c1f", bevel=0.0)
-    m["blade"] = C.mat("blade", "#38383d", edge=0.3, edge_hex=C.G["500"], bevel=0.001)
-    # gamepad: matte black shell, slightly lighter controls
-    m["gp"] = C.mat("gp", "#32333c", rough=0.7, edge=0.5, edge_hex="#4a4a50", bevel=0.0025)
+    m["blade"] = C.mat("blade", "#437477", edge=0.3, edge_hex=C.G["500"], bevel=0.001)
+    # Apricot shell with graphite controls.
+    m["gp"] = C.mat("gp", "#f2c6a4", rough=0.7, edge=0.5, edge_hex="#4a4a50", bevel=0.0025)
     m["gp_ctl"] = C.mat("gp_ctl", "#2b2b30", rough=0.6, edge=0.45, edge_hex="#55555c", bevel=0.001)
     m["gp_pad"] = C.mat("gp_pad", "#222226", rough=0.5, edge=0.35, edge_hex="#45454b", bevel=0.001)
     m["gp_well"] = C.mat("gp_well", "#0c0c0d", bevel=0.0)
@@ -123,10 +125,10 @@ def build_materials():
     m["cable"] = C.mat("cable", "#101011", edge=0.0, bevel=0.0)
     m["metal_tip"] = C.mat("metal_tip", C.G["300"], bevel=0.0)
     m["shadow"] = C.mat("shadow", "#ffffff", rough=1.0, bevel=0.0)
-    # pass 9 props: QCY H3S light warm grey matte; slide insole / teeth / eyes / fin
-    m["hp"] = C.mat("hp", "#bdb4a8", rough=.48, edge=.08, edge_hex="#ddd2c3", bevel=.0005)
-    m["hp_soft"] = C.mat("hp_soft", "#887a72", rough=.86, edge=.06, edge_hex="#b4a49a", bevel=.0004)
-    m["hp_metal"] = C.mat("hp_metal", "#b4b0a8", rough=0.38, metal=0.45, edge=0.25, edge_hex="#d6d2ca", bevel=0.0012)
+    # QCY H3S ivory shells and apricot cushions.
+    m["hp"] = C.mat("hp", "#fff1d4", rough=.48, edge=.08, edge_hex="#ddd2c3", bevel=.0005)
+    m["hp_soft"] = C.mat("hp_soft", "#f18c70", rough=.86, edge=.06, edge_hex="#ffd4b4", bevel=.0004)
+    m["hp_metal"] = C.mat("hp_metal", "#cd835d", rough=0.38, metal=0.45, edge=0.25, edge_hex="#d6d2ca", bevel=0.0012)
     m["hp_dark"] = C.mat("hp_dark", "#343436", rough=0.85, edge=0.0, bevel=0.0008)
     m["insole"] = C.mat("insole", "#e3e9e6", rough=0.9, bevel=0.002)
     m["teeth"] = C.mat("teeth", "#f1f1ea", rough=0.6, bevel=0.0)
@@ -669,8 +671,9 @@ def build_laptop(m):
     ys_ = [c[1] for c in slots]
     C.set_origin(kglow, M @ Vector(((min(xs_) + max(xs_)) / 2, (min(ys_) + max(ys_)) / 2, zg)))
     main_cx = LAP_X0 + LAP_MAIN_U * LAP_PM / 2
-    parts.append(C.box("touchpad", (0.130, 0.084, 0.0005), (main_cx, kb_y0 - 0.008 - 0.042, top + 0.0001),
-                       bevel=0.0, mat_=m["touchpad"]))
+    parts.append(shell("touchpad",(.130,.084,.0005),(main_cx,kb_y0-.05,top+.0001),
+                       m["touchpad"],.007,.0002))
+    paw_print("palm_paw",m["felt"],lambda x,y: M @ Vector((.131+.044*x,-.073+.044*y,top+.0003)))
     # rear vents and hinge bar
     for i in range(9):
         x = -0.12 + i * 0.03
@@ -990,7 +993,7 @@ def build_keyboard(m):
                               ("kbd_rim_l", (-kw / 2, ix0, iy0, iy1)), ("kbd_rim_r", (ix1, kw / 2, iy0, iy1))):
         parts.append(C.box(nm, (b - a, d_ - c, rh), ((a + b) / 2, (c + d_) / 2, kh + rh / 2 - 0.001), bevel=0.0015,
                            mat_=m["kbd_case"], drop_bottom=True))
-    colours = {"d": m["key_dark"], "g": m["key_grey"], "l": m["key_lime"]}
+    colours = {"d": m["key_ivory"], "g": m["key_mint"], "l": m["key_lime"]}
     accent = []   # the lime caps: their own baked node `kbd_accent` (runtime tint, R86)
     slots = []
     n = 0
@@ -1018,10 +1021,10 @@ def build_keyboard(m):
                        bevel=0.0012, mat_=m["alu"]))
     for i in range(3):
         parts.append(C.cyl(f"knob_s{i}", 0.0042, 0.006, (kx - span / 2 + 0.010 + i * 0.012, top_row_y,
-                                                          kh + 0.007), segs=12, mat_=m["key_dark"],
+                                                          kh + 0.007), segs=12, mat_=m["key_ivory"],
                            bevel=0.0006))
     parts.append(C.cyl("knob_big", 0.0085, 0.013, (kx + span / 2 - 0.012, top_row_y, kh + 0.0095),
-                       segs=32, mat_=m["key_dark"], bevel=0.001))
+                       segs=32, mat_=m["key_ivory"], bevel=0.001))
     parts.append(C.torus("encoder_trim",.0086,.0008,(kx+span/2-.012,top_row_y,kh+.007),
                          major=32,minor=5,mat_=m["alu"]))
     for p in parts:
@@ -1045,14 +1048,33 @@ def build_keyboard(m):
 
 # ------------------------------------------------------------------ pad, mouse, gamepad
 
+def paw_print(name, mat, xf):
+    """One soft triangular pad and four toes, in a unit square."""
+    bm = bmesh.new()
+    for x,y,w,h,tilt in [(0,-.15,.31,.225,0),(-.36,.09,.1,.14,30),(-.135,.295,.11,.15,12),
+                         (.135,.295,.11,.15,-12),(.36,.09,.1,.14,-30)]:
+        ca,sa = math.cos(R(tilt)),math.sin(R(tilt))
+        rim = []
+        for i in range(24):
+            a = math.tau*i/24
+            u,v = w*math.cos(a),h*math.sin(a)
+            if tilt==0:
+                u *= 1-.21*math.sin(a)
+                v += .036*math.cos(3*a+math.pi/2)
+            rim.append(bm.verts.new(xf(x+ca*u-sa*v,y+sa*u+ca*v)))
+        bm.faces.new(rim)
+    Rg(obj_from_bm(name,bm,mat),3.2)
+
+
 def build_pad(m):
     P = D.PAD
     w, d, t = P["size"]
     place = M_at((P["x"],P["y"],D.DESK_H),yaw=P["yaw"])
-    Rg(xform(shell("pad",(w,d,t),(0,0,t/2),m["pad"],.024,.001,7),place),1.4)
-    piping = skin([[(x,y,z) for x,y in rounded_rect(w-k,d-k,.024-k/2,8)]
+    Rg(xform(shell("pad",(w,d,t),(0,0,t/2),m["felt"],.042,.001,7),place),1.4)
+    paw_print("felt_paw",m["cream"],lambda x,y: place @ Vector((.108+.078*x,-.098+.078*y,t+.00018)))
+    piping = skin([[(x,y,z) for x,y in rounded_rect(w-k,d-k,.042-k/2,8)]
                    for z,k in [(.001,.0005),(.003,.001),(.0036,.003),(.003,.006),(.001,.006)]],True)
-    Rg(xform(obj_from_bm("binding",piping,m["plastic_light"]),place),1.5)
+    Rg(xform(obj_from_bm("binding",piping,m["cream"]),place),1.5)
 
 
 def build_mouse(m):
@@ -1569,15 +1591,22 @@ def build_cat(m, face=None):
         return base + fan @ (Vector(p) * .001)
 
     wraps = []
+    socks = {}
     def finish(bm, name, pivot, weight):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         ob = obj_from_bm(name, bm, [m[k] for k in CAT_COLOURS])
-        # Split colours at material boundaries even where the limb is one continuous loft.
+        # Alpha is fixed-pigment coverage. Store the same coverage on both
+        # sides of a cuff edge, independent of UV seams and the atlas filter.
         paint = ob.data.color_attributes.new(name="Resin", type="FLOAT_COLOR", domain="CORNER")
         colours = [C.hex_lin(c) for c in CAT_COLOURS.values()]
         for face in ob.data.polygons:
             for loop in face.loop_indices:
-                paint.data[loop].color = colours[face.material_index]
+                v = ob.data.loops[loop].vertex_index
+                if v in socks:
+                    paint.data[loop].color = (*colours[4][:3], socks[v])
+                else:
+                    paint.data[loop].color = (*colours[face.material_index][:3], float(face.material_index != 0))
+        socks.clear()
         smooth(ob, 75)
         # Smart Project scales the cat selection separately from the metre-wide room.
         # Restore comparable density before packing the two sets of islands together.
@@ -1599,6 +1628,15 @@ def build_cat(m, face=None):
         rows = _cat_tube(bm,pts,[(r.x,r.y) for r in radii],sides,world,
                   round_start=True,end_mat_index=tip,end_from=.5+(fraction-.5)*len(pts)/(len(pts)+14))
         wraps.append((start,len(rows),sides))
+        # Feather the cuff over the actual length of the sweep, not projected pixels.
+        lengths = [0.]
+        for a,b in zip(pts,pts[1:]):
+            lengths.append(lengths[-1]+(b-a).length)
+        cap = (len(rows)-len(pts))//2
+        for i,distance in enumerate(lengths):
+            t = min(1,max(0,.5+(distance-fraction*lengths[-1])/19))
+            for j in range(sides):
+                socks[start+(cap+i)*sides+j] = t*t*(3-2*t)
 
     def form(bm, profile, xf, sides, power, index=0):
         rows = C.catmull(profile, 3)
@@ -1611,9 +1649,9 @@ def build_cat(m, face=None):
     form(body,[(-18,0,32,22),(-8,4,62,42),(12,7,80,52),(34,9,76,51),
                (54,11,53,36),(62,10,23,16)],lambda p: world((p[0]-28,p[1],p[2]-.002*p[0]**2)),40,2.32)
     sweep(body,[(-61,26,16),(-86,31,0),(-95,28,-28)],[(23,22),(20,19),(17,16)])
-    sweep(body,[(-51,-17,18),(-64,-38,5),(-62,-58,-15)],[(24,22),(21,20),(17,16)],fraction=.53)
+    sweep(body,[(-52,-12,22),(-60,-35,5),(-62,-58,-15)],[(18,17),(21,20),(17,16)],fraction=.58)
     _cat_ellipsoid(body,(16,-33,9),(38,21,26),world,mat_index=4,segs=24,rings=12)
-    sweep(body,[(-4,-27,14),(-14,-54,-1),(-18,-70,-29),(-17,-71,-38)],
+    sweep(body,[(-4,-27,14),(-13,-55,-3),(-17,-66,-24),(-17,-71,-38)],
           [(22,21),(18,17),(17,16),(18,17)],fraction=.59)
     sweep(body,[(55,-13,9),(77,-36,-6),(88,-57,0),(83,-76,15)],
           [(22,21),(19,18),(17,17),(20,19)],fraction=.56)
@@ -1767,6 +1805,9 @@ def build_headphones(m):
         surface("shell", casing, "hp", mounted, trim=(14,))
         surface("cushion", foam, "hp_soft", compressed, True)
         surface("driver", turn([(-18,29,19),(-16,29,19)],40), "hp_dark", mounted)
+
+        # The badge sits on the flat cap, clear of the offset swivel.
+        paw_print("cup_paw",m["hp_soft"],lambda x,y: pose @ (mounted((30.18,-10+17*x,17*y*side))*.001))
 
         def pivot(p):
             return mounted((p[0],p[1]+9,p[2]+3))
@@ -2390,6 +2431,8 @@ def build_rigs():
     strip.location = (-.18, .14, 1.78)
     strip.rotation_euler = (Vector((0,-.23,.8))-strip.location).to_track_quat("-Z","Y").to_euler()
     for name,loc,watts,radius,color in [
+            # Warm reflected pool under the white top, away from the blue window.
+            ("oak_return",(.06,-.14,.43),2.7,.42,"#ffbd82"),
             ("keys",(.09,-.16,.797),.075,.125,"#68edb0"),
             ("fan_light",(-.48,-.317,.868),.043,.082,"#62dcaa"),
             ("window_bounce",(-1.21,-.32,1.44),8,.41,"#c5ddff")]:

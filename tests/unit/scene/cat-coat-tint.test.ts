@@ -11,6 +11,13 @@ describe('cat resin', () => {
     expect(catTint('off', 'pink', jade)).toEqual(linear(jade));
   });
 
+  it('keeps the bright presets distinct from the cream markings', () => {
+    expect(coat('red')[0] - coat('red')[1]).toBeGreaterThan(0.65);
+    expect(coat('blue')[2] - coat('blue')[0]).toBeGreaterThan(0.65);
+    expect(coat('yellow')[1] - coat('yellow')[2]).toBeGreaterThan(0.55);
+    expect(Math.min(...coat('white'))).toBeGreaterThan(0.8);
+  });
+
   it('preserves hue and room for shadows even at the extremes', () => {
     for (const spec of [...PRESET_NAMES, '#000000', '#ffffff', '#100624', '#ff0000', '#0000ff']) {
       const [r, g, b] = coat(spec);

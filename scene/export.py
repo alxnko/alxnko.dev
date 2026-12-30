@@ -81,14 +81,6 @@ def main():
                 me.attributes.remove(me.attributes[a])
         while len(me.uv_layers) > 1:
             me.uv_layers.remove(me.uv_layers[-1])
-        # Alpha is a material ID for the opaque resin shader. Set it per corner
-        # before the material slots collapse, so no triangle straddles a marking.
-        if n in TINTED and n.startswith("cat_"):
-            paint = me.color_attributes["Resin"]
-            for face in me.polygons:
-                if me.materials[face.material_index].name == "cat":
-                    for loop in face.loop_indices:
-                        paint.data[loop].color[3] = 0
         single_material(ob, mname)
     for ob in objs:
         ob.select_set(ob.name in EXPORT)

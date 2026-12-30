@@ -41,7 +41,7 @@ export function bakedMaterial(day: Texture, night: Texture, mix: number): Shader
  */
 export function tintedMaterial(src: ShaderMaterial, tint: Color, resin = false): ShaderMaterial {
   // The atlas holds light on 50% grey. COLOR_0 stores the pigment and a
-  // per-face selection (0 coat, 1 fixed). Apply it before rasterisation.
+  // coverage (0 coat, 1 fixed). Only the sock and tail transitions feather.
   const vertexShader = resin ? `
     attribute vec4 color;
     uniform vec3 uTint;

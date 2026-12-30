@@ -150,5 +150,7 @@ export function derive(fill: string): Palette {
 export function catTint(rgb: string, accent: string, jade: string): RGB {
   if (rgb === 'off' || accent === DEFAULT_RGB) return linear(jade);
   const [L, C, H] = toOklch(palette(accent).fill);
-  return linear(lch(0.65 + 0.23 * L, Math.min(C, 0.115), H));
+  // Leave space for chroma below the sRGB ceiling, especially for red and blue.
+  const lightness = 0.64 + 0.33 * L - Math.min(C, 0.22) * Math.min(0.46, 1.6 * (1 - L));
+  return linear(lch(lightness, Math.min(C, 0.165), H));
 }

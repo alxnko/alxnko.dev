@@ -91,7 +91,12 @@ def tinted_emission(name, path, tint_hex, uv="UVMap"):
     mul.inputs["Factor"].default_value = 1.0
     if tint_hex is None:
         paint = nt.nodes.new("ShaderNodeVertexColor")
-        nt.links.new(paint.outputs["Color"], mul.inputs["B"])
+        pigment = nt.nodes.new("ShaderNodeMix")
+        pigment.data_type = "RGBA"
+        pigment.inputs["A"].default_value = C.hex_lin(C.SC["cat"])
+        nt.links.new(paint.outputs["Alpha"], pigment.inputs["Factor"])
+        nt.links.new(paint.outputs["Color"], pigment.inputs["B"])
+        nt.links.new(pigment.outputs["Result"], mul.inputs["B"])
         em.inputs["Strength"].default_value = 2.0
     else:
         t, b = C.hex_lin(tint_hex), C.hex_lin(C.SC["tintBase"])

@@ -83,7 +83,7 @@ describe('smooth cat figurine production contract', () => {
   it('pins the figurine triangle counts inside the scene triangle and GLB budgets', () => {
     const tris = Object.fromEntries(CAT.map((n) => [n, meshInfo(n).tris]));
     expect(tris).toEqual({ cat_body: 6608, cat_head: 4200, cat_tail: 2184, cat_ear_l: 540, cat_ear_r: 540, cat_eye_l: 672, cat_eye_r: 672 });
-    expect(manifest.stats.tris).toBe(106782);
+    expect(manifest.stats.tris).toBe(107446);
     expect(manifest.stats.tris).toBeLessThanOrEqual(150_000);
     expect(statSync(glbPath).size).toBeLessThanOrEqual(700 * 1024);
   });
@@ -107,21 +107,25 @@ describe('smooth cat figurine production contract', () => {
     world = new Map([...nodes.keys()].map((name) => [name, getWorld(nodes.get(name)!)]));
   });
 
-  it('keeps pigment boundaries on triangle edges and eyes entirely fixed', () => {
+  it('feathers only the socks and tail, keeping eyes and face markings fixed', () => {
     for (const name of CAT) {
       const geo = doc.getRoot().listNodes().find((n) => n.getName() === `${name}__geo`)!;
       const prim = geo.getMesh()!.listPrimitives()[0];
       const paint = prim.getAttribute('COLOR_0')!;
       expect(paint.getType()).toBe('VEC4');
-      const indices = prim.getIndices()!.getArray()!;
       const mask = new Set<number>();
-      const alpha = (i: number) => paint.getElement(indices[i], [])[3];
-      for (let i = 0; i < indices.length; i += 3) {
-        const a = alpha(i);
-        if (a !== alpha(i + 1) || a !== alpha(i + 2)) throw new Error(`${name}: mixed pigment at ${i}`);
-        mask.add(a);
+      for (let i = 0; i < paint.getCount(); i++) mask.add(paint.getElement(i, [])[3]);
+      if (name === 'cat_body' || name === 'cat_tail') {
+        expect(mask.has(0) && mask.has(1), name).toBe(true);
+        expect([...mask].filter(a => a > 0 && a < 1).length, name).toBeGreaterThan(1);
+      } else {
+        expect(mask, name).toEqual(new Set(name.startsWith('cat_eye') ? [1] : [0, 1]));
+        const indices = prim.getIndices()!.getArray()!;
+        const alpha = (i: number) => paint.getElement(indices[i], [])[3];
+        for (let i = 0; i < indices.length; i += 3) {
+          if (alpha(i) !== alpha(i + 1) || alpha(i) !== alpha(i + 2)) throw new Error(`${name}: mixed pigment at ${i}`);
+        }
       }
-      expect(mask, name).toEqual(new Set(name.startsWith('cat_eye') ? [1] : [0, 1]));
     }
   });
 

@@ -12,19 +12,20 @@ fixed on the head. Eye domes with catchlights scale open independently.
   head forward [0.3492, 0.2054, 0.9143]. Preserve the feature frames,
   75° smoothing and axial lighting for head and tail.
 - Each node has one baked primitive. The atlas stores light on 50% linear
-  grey for the entire cat. The Blender `Resin` corner layer supplies the
-  default colours to the poster renderer. Export keeps those colours as
-  `COLOR_0.rgb` and uses alpha as a selection on the opaque mesh. Zero
+  grey for the entire cat. The Blender `Resin` corner layer
+  stores fixed pigments in `COLOR_0.rgb` and their coverage in alpha. Zero
   selects the coat. One preserves cream, peach, dark features and catchlights.
-  All three corners of each triangle share the same selection. This keeps
-  filtering and day/night transitions from moving a marking or mixing pigments.
+  Only paws and tail interpolate, over 19 mm along the swept centreline.
+  Posters and runtime mix the same two linear pigments. A 4 mm spatial
+  filter smooths the baked light across the shoulder and paw shells.
 - The shader doubles the neutral sample and multiplies it by the selected
   linear pigment. Default and off use the scene jade token. Other colours
   keep the fill hue in OKLCH, constraining lightness and chroma to leave
   room for the lighting and the lighter paws.
 - The headphones retain the 88-point oval shells and swept band. The foam
   now rolls out to a 38.4 mm vertical radius before compression. A single
-  inset trim line separates the cap from the warm stone housing.
+  inset trim line separates the cap from the ivory housing. The apricot pads
+  and inset paw prints pick up the gamepad and the mint desk accessories.
 
 The following December 18 notes describe an earlier model. The current
 geometry and material checks live in `tests/unit/scene/cat-figurine.test.ts`.
