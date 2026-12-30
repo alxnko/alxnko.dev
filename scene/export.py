@@ -81,6 +81,14 @@ def main():
                 me.attributes.remove(me.attributes[a])
         while len(me.uv_layers) > 1:
             me.uv_layers.remove(me.uv_layers[-1])
+        # Alpha is a material ID for the opaque resin shader. Set it per corner
+        # before the material slots collapse, so no triangle straddles a marking.
+        if n in TINTED and n.startswith("cat_"):
+            paint = me.color_attributes["Resin"]
+            for face in me.polygons:
+                if me.materials[face.material_index].name == "cat":
+                    for loop in face.loop_indices:
+                        paint.data[loop].color[3] = 0
         single_material(ob, mname)
     for ob in objs:
         ob.select_set(ob.name in EXPORT)
@@ -98,7 +106,7 @@ def main():
         export_apply=True, export_extras=True, export_cameras=True, export_lights=False,
         export_materials="EXPORT", export_image_format="NONE", export_texcoords=True,
         export_normals=True, export_tangents=False, export_attributes=False,
-        export_vertex_color="NONE", export_animations=False, export_skins=False, export_morph=False,
+        export_vertex_color="NAME", export_vertex_color_name="Resin", export_animations=False, export_skins=False, export_morph=False,
         export_gpu_instances=False, export_shared_accessors=False)
     (C.WORK / "export-info.json").write_text(json.dumps(info, indent=1))
     print("[export] wrote", out)

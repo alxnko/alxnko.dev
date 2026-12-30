@@ -96,7 +96,7 @@ for (const node of root.listNodes()) {
     // every surface is unlit: only the screens' glass shader reads normals (fresnel)
     if (!LIT.has(owner)) prim.setAttribute('NORMAL', null);
     for (const sem of prim.listSemantics()) {
-      if (sem !== 'POSITION' && sem !== 'NORMAL' && sem !== 'TEXCOORD_0') prim.setAttribute(sem, null);
+      if (sem !== 'POSITION' && sem !== 'NORMAL' && sem !== 'COLOR_0' && sem !== 'TEXCOORD_0') prim.setAttribute(sem, null);
     }
   }
 }

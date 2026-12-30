@@ -235,6 +235,7 @@ test.describe('rgb on the 3D desk', () => {
     const pink = await sceneColours(page);
     expect(pink.led).toBe('#ff00ff');
     expect(pink.keys).not.toEqual(green.keys);
+    expect(pink.cat).not.toEqual(green.cat);
     expect(pink.keys[1]).toBeLessThan(pink.keys[0]); // magenta: no green in the tint
     expect(pink.legend[1]).toBeLessThan(0.01);
 
@@ -244,6 +245,7 @@ test.describe('rgb on the 3D desk', () => {
     const off = await sceneColours(page);
     expect(off.led).toBe('#ff00ff'); // the status LED keeps the accent
     expect(off.keys).not.toEqual(pink.keys); // the lime caps are back
+    expect(off.cat).toEqual(green.cat);
     expect(off.keys[1]).toBeGreaterThan(off.keys[2]);
 
     await run(page, 'rgb green');

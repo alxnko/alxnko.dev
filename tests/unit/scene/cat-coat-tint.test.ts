@@ -1,12 +1,24 @@
-import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
-import { bakedMaterial, tintedMaterial } from '../../../src/scene/materials';
-import { Texture } from 'three';
+import tokens from '../../../design/tokens.json';
+import { catTint, linear, PRESET_NAMES } from '../../../src/lib/rgb';
 
-describe('cat coat tint', () => {
-  const baked = bakedMaterial(new Texture(), new Texture(), 0);
-  it('masks the tint to the coat for the cat only', () => {
-    expect(tintedMaterial(baked, new Color(), true).fragmentShader).toContain('smoothstep(0.6, 0.78');
-    expect(tintedMaterial(baked, new Color()).fragmentShader).toContain('c * uTint');
+const jade = tokens.primitive.scene.cat;
+const coat = (spec: string) => catTint(spec, spec, jade);
+
+describe('cat resin', () => {
+  it('keeps jade by default and with the lights off', () => {
+    expect(coat('green')).toEqual(linear(jade));
+    expect(catTint('off', 'pink', jade)).toEqual(linear(jade));
+  });
+
+  it('preserves hue and room for shadows even at the extremes', () => {
+    for (const spec of [...PRESET_NAMES, '#000000', '#ffffff', '#100624', '#ff0000', '#0000ff']) {
+      const [r, g, b] = coat(spec);
+      expect(0.2126 * r + 0.7152 * g + 0.0722 * b, spec).toBeGreaterThan(0.23);
+      expect(Math.max(r, g, b), spec).toBeLessThanOrEqual(1);
+    }
+    expect(coat('red')[0]).toBeGreaterThan(coat('red')[2]);
+    expect(coat('blue')[2]).toBeGreaterThan(coat('blue')[0]);
+    expect(coat('#000000')[0]).toBeLessThan(coat('#ffffff')[0]);
   });
 });

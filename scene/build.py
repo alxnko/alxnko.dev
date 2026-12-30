@@ -124,23 +124,17 @@ def build_materials():
     m["metal_tip"] = C.mat("metal_tip", C.G["300"], bevel=0.0)
     m["shadow"] = C.mat("shadow", "#ffffff", rough=1.0, bevel=0.0)
     # pass 9 props: QCY H3S light warm grey matte; slide insole / teeth / eyes / fin
-    m["hp"] = C.mat("hp", "#9a968f", rough=0.6, edge=0.18, edge_hex="#aeaaa3", bevel=0.002)
-    m["hp_soft"] = C.mat("hp_soft", "#77716a", rough=0.8, edge=0.1, edge_hex="#98948d", bevel=0.003)
+    m["hp"] = C.mat("hp", "#bdb4a8", rough=.48, edge=.08, edge_hex="#ddd2c3", bevel=.0005)
+    m["hp_soft"] = C.mat("hp_soft", "#887a72", rough=.86, edge=.06, edge_hex="#b4a49a", bevel=.0004)
     m["hp_metal"] = C.mat("hp_metal", "#b4b0a8", rough=0.38, metal=0.45, edge=0.25, edge_hex="#d6d2ca", bevel=0.0012)
     m["hp_dark"] = C.mat("hp_dark", "#343436", rough=0.85, edge=0.0, bevel=0.0008)
     m["insole"] = C.mat("insole", "#e3e9e6", rough=0.9, bevel=0.002)
     m["teeth"] = C.mat("teeth", "#f1f1ea", rough=0.6, bevel=0.0)
     m["shark_eye"] = C.mat("shark_eye", "#17191e", rough=0.5, bevel=0.0)
     m["shark_fin"] = C.mat("shark_fin", "#d7e59f", rough=0.7, bevel=0.0)   # pale yellow-green, as the head top
-    # Bake the jade coat, celadon bib and peach lining in full colour.
-    # The default multiplier is white. Custom RGB uses chosen / jade in linear space.
-    m["cat"] = C.mat("cat", "#46b48e", rough=.44, edge=.09, edge_hex="#91ebbc", bevel=0, noise=.025)
-    resin = next(n for n in m["cat"].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    resin.inputs["Specular IOR Level"].default_value = .22
-    m["cat_dark"] = C.mat("cat_dark", "#22242b", rough=0.42, edge=0.06, edge_hex="#5c5c5c", bevel=0.0004)
-    m["cat_inner"] = C.mat("cat_inner", "#efaa91", rough=0.66, edge=0.10, edge_hex="#ffd3bc", bevel=0.0006)
-    m["cat_cream"] = C.mat("cat_cream", "#b5e5bf", rough=.51, bevel=0, noise=.025)
-    m["cat_tip"] = C.mat("cat_tip", "#a6a6a6", rough=0.60, edge=0.10, edge_hex="#b8b8b8", bevel=0.0008)
+    # Material colours also drive the per-corner resin colours in the unlit GLB.
+    for key, colour in CAT_COLOURS.items():
+        m[key] = C.mat(key, colour, rough=.44, bevel=0)
     m["server"] = C.mat("server", C.G["850"], edge=0.4, edge_hex=C.G["500"], bevel=0.003)
     m["server_front"] = C.mat("server_front", C.G["800"], edge=0.35, edge_hex=C.G["500"], bevel=0.002)
     m["legend"] = C.mat("legend", C.G["300"], bevel=0.0)
@@ -1562,6 +1556,10 @@ def _cat_check(ob, label):
     return tris
 
 
+CAT_COLOURS = {"cat": C.SC["cat"], "cat_dark": "#272331", "cat_inner": "#ffa78c",
+               "cat_tip": "#a6a6a6", "cat_cream": "#fff1d8"}
+
+
 def build_cat(m, face=None):
     """Fan-local millimetres. A flattened saddle, two different wrists and a hooked tail."""
     f, spec = D.FAN, D.CAT
@@ -1573,7 +1571,13 @@ def build_cat(m, face=None):
     wraps = []
     def finish(bm, name, pivot, weight):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        ob = obj_from_bm(name, bm, [m[k] for k in ("cat", "cat_dark", "cat_inner", "cat_tip", "cat_cream")])
+        ob = obj_from_bm(name, bm, [m[k] for k in CAT_COLOURS])
+        # Split colours at material boundaries even where the limb is one continuous loft.
+        paint = ob.data.color_attributes.new(name="Resin", type="FLOAT_COLOR", domain="CORNER")
+        colours = [C.hex_lin(c) for c in CAT_COLOURS.values()]
+        for face in ob.data.polygons:
+            for loop in face.loop_indices:
+                paint.data[loop].color = colours[face.material_index]
         smooth(ob, 75)
         # Smart Project scales the cat selection separately from the metre-wide room.
         # Restore comparable density before packing the two sets of islands together.
@@ -1610,9 +1614,9 @@ def build_cat(m, face=None):
     sweep(body,[(-51,-17,18),(-64,-38,5),(-62,-58,-15)],[(24,22),(21,20),(17,16)],fraction=.53)
     _cat_ellipsoid(body,(16,-33,9),(38,21,26),world,mat_index=4,segs=24,rings=12)
     sweep(body,[(-4,-27,14),(-14,-54,-1),(-18,-70,-29),(-17,-71,-38)],
-          [(22,21),(18,17),(16,15),(16,15)],fraction=.49)
+          [(22,21),(18,17),(17,16),(18,17)],fraction=.59)
     sweep(body,[(55,-13,9),(77,-36,-6),(88,-57,0),(83,-76,15)],
-          [(22,21),(19,18),(17,17),(19,17)],fraction=.47)
+          [(22,21),(19,18),(17,17),(20,19)],fraction=.56)
     # Pinch the forward surface of the mittens into three toes.
     for v in body.verts:
         q = fan.transposed() @ (v.co-base)*1000
@@ -1638,7 +1642,7 @@ def build_cat(m, face=None):
     head = bmesh.new()
     form(head,[(-39,-5,20,17),(-37,-5,40,29),(-30,-4,55,39),(-14,-1,63,46),
                (2,1,62,47),(22,3,54,43),(38,5,39,30),(44,5,16,13)],skull,48,2.32)
-    _cat_ellipsoid(head,(0,-44,-12),(22,5.8,11.5),skull,mat_index=4,segs=32,rings=14)
+    _cat_ellipsoid(head,(0,-44,-12),(23,6,12.5),skull,mat_index=4,segs=32,rings=14)
     form(head,[(-10,-49,1.6,1.1),(-8,-49,4,2.4),(-6,-49,4.5,2.7),
                (-5,-49,3,2)],skull,16,2.25,1)
     for side,label in [(-1,"l"),(1,"r")]:
@@ -1744,9 +1748,9 @@ def build_headphones(m):
                        (28.3,29,27.8),(28.5,27.6,27.4),(28.6,26.8,26.8),
                        (29.4,26.5,26.5),(29.9,26,26),(30,24,24)])
         foam = turn([(-3,42,32),(-3.6,44.2,34.2),(-5.4,45.8,35.8),(-6.6,46.55,36.55),
-                     (-8,47,37),(-12,47.6,37.6),(-17,47.5,37.5),(-21,46.9,36.9),
-                     (-24.6,45.6,35.6),(-27.5,43.5,33.5),(-29.3,41,31),
-                     (-30,38,28),(-29.8,35,25),(-28.8,32,22),(-27,29.7,19.7),
+                     (-8,47,37),(-12,48,38),(-17,48.4,38.4),(-21,47.6,37.6),
+                     (-25,46,36),(-28.5,43.5,33.5),(-30.4,41,31),
+                     (-31.3,38,28),(-31,35,25),(-29.6,32,22),(-27,29.7,19.7),
                      (-24,28.2,18.2),(-20,27.5,17.5),(-15,27.6,17.6),(-3,30,20)])
         lift = -min(cup(p).z for ring in casing for p in ring)
         def mounted(p):
@@ -1760,8 +1764,8 @@ def build_headphones(m):
             if v.z < 3:
                 v.z = max(0,v.z+1)**2/5.3333
             return v
-        surface("shell", casing, "hp", mounted, trim=(3,14))
-        surface("cushion", foam, "hp_soft", compressed, True, trim=(2,))
+        surface("shell", casing, "hp", mounted, trim=(14,))
+        surface("cushion", foam, "hp_soft", compressed, True)
         surface("driver", turn([(-18,29,19),(-16,29,19)],40), "hp_dark", mounted)
 
         def pivot(p):

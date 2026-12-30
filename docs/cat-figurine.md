@@ -1,4 +1,35 @@
-# Desk cat figurine v2 + polished props (2026-12-18 scene polish)
+# Neko on the fan · current production contract
+
+The figurine rests across the fan with a hooked tail, a hanging mitten and a
+raised paw. Both front paws widen at the toes. The cream muzzle is a single
+23 × 6 × 12.5 mm ellipsoid (radii). The sleeping arcs, nose and mouth stay
+fixed on the head. Eye domes with catchlights scale open independently.
+
+- Keep `desk_rig > cat_body > (cat_head, cat_tail)`. The head carries
+  `cat_ear_l`, `cat_ear_r`, `cat_eye_l` and `cat_eye_r`.
+- In glTF rig coordinates the body origin is [-0.487, 0.197, 0.25], neck
+  [-0.46235, 0.22522, 0.28546], tail base [-0.55101, 0.219, 0.24366] and
+  head forward [0.3492, 0.2054, 0.9143]. Preserve the feature frames,
+  75° smoothing and axial lighting for head and tail.
+- Each node has one baked primitive. The atlas stores light on 50% linear
+  grey for the entire cat. The Blender `Resin` corner layer supplies the
+  default colours to the poster renderer. Export keeps those colours as
+  `COLOR_0.rgb` and uses alpha as a selection on the opaque mesh. Zero
+  selects the coat. One preserves cream, peach, dark features and catchlights.
+  All three corners of each triangle share the same selection. This keeps
+  filtering and day/night transitions from moving a marking or mixing pigments.
+- The shader doubles the neutral sample and multiplies it by the selected
+  linear pigment. Default and off use the scene jade token. Other colours
+  keep the fill hue in OKLCH, constraining lightness and chroma to leave
+  room for the lighting and the lighter paws.
+- The headphones retain the 88-point oval shells and swept band. The foam
+  now rolls out to a 38.4 mm vertical radius before compression. A single
+  inset trim line separates the cap from the warm stone housing.
+
+The following December 18 notes describe an earlier model. The current
+geometry and material checks live in `tests/unit/scene/cat-figurine.test.ts`.
+
+## Archive · Desk cat figurine v2 + polished props (2026-12-18 scene polish)
 
 The desk cat was rebuilt again from the first smooth "balloon" pass into a sculpted,
 recognizable matte figurine, and the other visible desk props were brought up to the

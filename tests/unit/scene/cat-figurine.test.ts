@@ -72,7 +72,7 @@ describe('smooth cat figurine production contract', () => {
     for (const info of infos) {
       expect(info.primitives, info.n).toBe(1);
       expect(info.material, info.n).toBe('baked');
-      expect(info.attrs, info.n).toEqual(['POSITION', 'TEXCOORD_0']);
+      expect(info.attrs, info.n).toEqual(['COLOR_0', 'POSITION', 'TEXCOORD_0']);
     }
     expect(new Set(infos.map((i) => i.materialIndex)).size).toBe(1);
     expect(manifest.nodes.tint.nodes).toEqual(['kbd_accent', 'paddle_glyphs', 'cat_body', 'cat_head', 'cat_tail', 'cat_ear_l', 'cat_ear_r']); // eyes stay untinted
@@ -107,6 +107,24 @@ describe('smooth cat figurine production contract', () => {
     world = new Map([...nodes.keys()].map((name) => [name, getWorld(nodes.get(name)!)]));
   });
 
+  it('keeps pigment boundaries on triangle edges and eyes entirely fixed', () => {
+    for (const name of CAT) {
+      const geo = doc.getRoot().listNodes().find((n) => n.getName() === `${name}__geo`)!;
+      const prim = geo.getMesh()!.listPrimitives()[0];
+      const paint = prim.getAttribute('COLOR_0')!;
+      expect(paint.getType()).toBe('VEC4');
+      const indices = prim.getIndices()!.getArray()!;
+      const mask = new Set<number>();
+      const alpha = (i: number) => paint.getElement(indices[i], [])[3];
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = alpha(i);
+        if (a !== alpha(i + 1) || a !== alpha(i + 2)) throw new Error(`${name}: mixed pigment at ${i}`);
+        mask.add(a);
+      }
+      expect(mask, name).toEqual(new Set(name.startsWith('cat_eye') ? [1] : [0, 1]));
+    }
+  });
+
   it('keeps the resting head, saddle body, ears and hooked tail world AABBs', () => {
     const bounds = (name: string) => {
       const geo = doc.getRoot().listNodes().find((n) => n.getName() === `${name}__geo`)!;
@@ -132,8 +150,8 @@ describe('smooth cat figurine production contract', () => {
     };
     // glTF world Y-up: x = fan right, y = up, z = viewer/front.
     const body = bounds('cat_body');
-    near(body.min, [-0.6004, 0.8835, 0.191]);
-    near(body.max, [-0.3761, 1, 0.3374]);
+    near(body.min, [-0.6004, 0.8815, 0.191]);
+    near(body.max, [-0.3759, 1, 0.339]);
     const head = bounds('cat_head');
     near(head.min, [-0.5198, 0.9332, 0.2444]);
     near(head.max, [-0.3943, 1.0228, 0.3502]);

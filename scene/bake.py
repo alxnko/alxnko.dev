@@ -729,9 +729,18 @@ def fade_at(p, rig):
     return t * t * (3 - 2 * t)
 
 
-def compose(rig, light, color, pos, cov, room, decal=None):
+def compose(rig, light, color, pos, cov, room, resin, decal=None):
     lin = color * light * EXPOSURE[rig]
-    disp = srgb(neutral_tonemap(lin))
+    mapped = neutral_tonemap(lin)
+    # Reduce the fixed jade bounce under the chin and mittens. Keep some room
+    # colour, then roll the highlights off towards .5 so even white resin can
+    # be applied at 2x without clipping the daylight side of the figurine.
+    c = mapped[resin]
+    c = .32 * c + .68 * (c @ np.array([.2126, .7152, .0722], dtype=np.float32))[:, None]
+    peak = c.max(axis=1, keepdims=True)
+    excess = np.maximum(peak - .26, 0)
+    mapped[resin] = c * (np.minimum(peak, .26) + .24 * excess / (.24 + excess)) / np.maximum(peak, 1e-6)
+    disp = srgb(mapped)
     bg = np.array(C.hex_srgb(BG[rig]), dtype=np.float32)
     m = fade_mask(pos, room, rig)[..., None]
     out = disp * (1 - m) + bg * m
@@ -947,6 +956,10 @@ def main():
     nrm = np.load(CACHE / "nrm.npy").astype(np.float32) * 2.0 - 1.0
     dinfo = {float(o["shadow_decal"]): (o["decal_axes"], tuple(o["decal_rect"]), tuple(o["decal_ramp"]))
              for o in decals}
+    # Only lighting goes into the cat islands. Filtering across a sock boundary
+    # must never blend the two pigments together. Resin lives on mesh corners.
+    resin = (cov > .5) & (grp > min(MOVING_GROUP.values()) - .01) & (grp < max(MOVING_GROUP.values()) + .01)
+    color[resin] = .5
     is_room = (cov > 0.5) & (grp < 0.25)
     # room texels the wall decal covers: behind its plane (back wall, skirting, socket), inside it
     wd = next(o for o in decals if o["decal_axes"] == "xz")
@@ -986,7 +999,7 @@ def main():
         light = dilate(light, cov > 0.5, 6)
         dsel, dval = decal_values(rig, lw, lwo, lwall, pos, grp, dinfo)
         dsel &= cov > 0.5
-        atlas = compose(rig, light, color, pos, cov, room, decal=(dsel, dval))
+        atlas = compose(rig, light, color, pos, cov, room, resin, decal=(dsel, dval))
         path = C.WORK / f"atlas-{rig}-{SIZE}.png"
         save_png(path, atlas)
         sel = cov > 0.5
