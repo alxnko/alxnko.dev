@@ -24,8 +24,8 @@ fixed on the head. Eye domes with catchlights scale open independently.
   room for the lighting and the lighter paws.
 - The headphones retain the 88-point oval shells and swept band. The foam
   now rolls out to a 38.4 mm vertical radius before compression. A single
-  inset trim line separates the cap from the ivory housing. The apricot pads
-  and inset paw prints pick up the gamepad and the mint desk accessories.
+  inset trim line separates the cap from the housing. Props keep their real
+  dark colours (owner 2026-12-31); only the paw prints add jade.
 
 The following December 18 notes describe an earlier model. The current
 geometry and material checks live in `tests/unit/scene/cat-figurine.test.ts`.

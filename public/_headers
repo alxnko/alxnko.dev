@@ -23,11 +23,12 @@
 /scene/manifest.json
   Cache-Control: public, max-age=0, must-revalidate
 
-# HTML: always revalidate in the browser, short edge cache.
+# HTML: always revalidate. No stale-while-revalidate: a stale page runs old code against the
+# new scene/manifest.json after a deploy (the untinted white cat, 2026-12-31).
 /
-  Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=0, must-revalidate
 /404.html
-  Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=0, must-revalidate
 
 # Brand icons: stable URLs, not content-hashed, so a week rather than immutable.
 /favicon.ico

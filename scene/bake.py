@@ -44,7 +44,7 @@ CACHE = C.WORK / "bake"
 POS_OFF, POS_SCALE = 4.0, 8.0
 
 # per-rig exposure applied to linear radiance before tone mapping (tuned by eye)
-EXPOSURE = {"day": .94, "night": 2.3}
+EXPOSURE = {"day": .94, "night": 1.6}
 AO_SAMPLES, AO_DIST, AO_K = 128, 0.10, 0.6     # contact-occlusion pass: samples, reach (m), strength
 BG = {"day": C.TOKENS["semantic"]["light"]["bg"], "night": C.TOKENS["semantic"]["dark"]["bg"]}
 # edge fade: ellipsoidal distance from the desk (metres), smoothstep(F0, F1)

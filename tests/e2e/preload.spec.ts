@@ -58,6 +58,19 @@ test.describe('conditional scene preload', () => {
     await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready', { timeout: 30_000 });
   });
 
+  test('a page older than the scene files reloads once, then stays on the flat page', async ({ page }) => {
+    await page.route('**/scene/manifest.json', async (r) => {
+      await r.fulfill({ json: { ...JSON.parse(readFileSync('public/scene/manifest.json', 'utf8')), contract: 3 } });
+    });
+    let loads = 0;
+    page.on('load', () => loads++);
+    await page.goto('/');
+    await expect.poll(() => loads).toBe(2);
+    await page.waitForTimeout(1500);
+    expect(loads).toBe(2);
+    await expect(page.locator('body')).not.toHaveAttribute('data-scene', 'ready');
+  });
+
   const lowEnd: [string, string, (p: Page) => Promise<void>][] = [
     ['?lite', '/?lite', async () => {}],
     ['saveData', '/', (p) => p.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))],
