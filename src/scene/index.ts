@@ -1193,6 +1193,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
     }
 
     let interval = frameInterval({ animating, hidden: hidden(), reducedMotion: o.reducedMotion, idleMs: now - lastInput, spinning });
+    // under reduced motion nothing else would schedule the sharp frame after a flight
+    if (o.softwareGL && !sharp && !hidden()) interval ??= SW_SETTLE_MS;
     // CPU WebGL: a steadier pace leaves the page responsive between frames
     if (o.softwareGL && interval !== null) interval = Math.max(interval, animating ? SW_FRAME_MS : spinning ? SW_SPIN_MS : SW_IDLE_MS);
     slept = interval === 0 ? 0 : interval === SPIN_FRAME_MS ? SPIN_FRAME_MS : -1;
@@ -1252,18 +1254,15 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       else if (to === 'monitor') needViews('monitor', 'contacts');
       if (!wasIntro && to === dest && settled()) { invalidate(); return; } // notify focus on a fresh projected frame
       // start from the camera exactly as it is, then fold the free-look offsets into the flight
+      // a stopped loop (reduced motion) must not count its idle time as the first step of the flight
+      if (!raf && !timer) last = performance.now();
       from = currentPose();
-      fromUp.copy(camera.up); fromAspect = camera.aspect; orientation.snap(o.reducedMotion ? 1 : 0); orientation.target = 1;
+      fromUp.copy(camera.up); fromAspect = camera.aspect; orientation.snap(0); orientation.target = 1;
       dest = to;
       orbit.yaw.snap(0); orbit.pitch.snap(0); orbit.dolly.snap(1);
       for (const sp of pan) sp.snap(0);
       flight.snap(0);
-      flight.target = 1;
-      // reduced motion: no camera travel, but a short fade instead of a hard cut
-      if (o.reducedMotion) {
-        flight.snap(1);
-        for (const el of [renderer.domElement, ...document.querySelectorAll('#term, #contacts, #mon-info')]) el.animate?.([{ opacity: 0, offset: 0 }], 300);
-      }
+      flight.target = 1; // a chosen view always travels, reduced motion too (owner 2026-12-31)
       invalidate();
     },
     setDesk(h) {
