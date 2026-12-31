@@ -106,7 +106,8 @@ def main():
 
 def collect(objs):
     rig = objs["desk_rig"]
-    info: dict = {"deskBase": D.DESK_H, "presets": list(D.PRESETS), "range": list(D.RANGE), "step": D.STEP}
+    # contract: bump with any change to how the scene code reads these assets (src/scene/index.ts)
+    info: dict = {"contract": 2, "deskBase": D.DESK_H, "presets": list(D.PRESETS), "range": list(D.RANGE), "step": D.STEP}
     # laptop screen: flat quad, node-local plane XY (normal +Z) in glTF
     sl = objs["screen_laptop"]
     vs = local_verts(sl)

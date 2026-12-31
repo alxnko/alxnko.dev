@@ -190,7 +190,15 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
   const base = '/scene/';
   const res = await fetch(base + 'manifest.json', { cache: 'no-cache', signal: o.signal });
   if (!res.ok) throw new Error(`manifest ${res.status}`);
-  const manifest: Manifest = parseManifest(await res.json());
+  const raw = await res.json();
+  // a page older than the files (open or restored tab after a deploy) would draw them wrong:
+  // reload once for the matching code, else stay on the flat page
+  if (raw.contract !== 2) {
+    const k = `scene-reload-${raw.contract}`;
+    if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); location.reload(); }
+    throw new Error('scene contract');
+  }
+  const manifest: Manifest = parseManifest(raw);
 
 
   // ---------- renderer ----------
@@ -1252,7 +1260,10 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       flight.snap(0);
       flight.target = 1;
       // reduced motion: no camera travel, but a short fade instead of a hard cut
-      if (o.reducedMotion) { flight.snap(1); renderer.domElement.animate?.([{ opacity: 0 }, { opacity: 1 }], 300); }
+      if (o.reducedMotion) {
+        flight.snap(1);
+        for (const el of [renderer.domElement, ...document.querySelectorAll('#term, #contacts, #mon-info')]) el.animate?.([{ opacity: 0, offset: 0 }], 300);
+      }
       invalidate();
     },
     setDesk(h) {
