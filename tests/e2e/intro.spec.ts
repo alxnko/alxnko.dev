@@ -221,6 +221,8 @@ test('a chosen view moves the camera even with reduced motion', async ({ page })
   });
   expect(start).toBeLessThan(1);
   await expect.poll(() => page.evaluate(() => (window as any).__scene.flight.value)).toBe(1);
+  // once it stops, the picture is full resolution (CPU WebGL draws moving frames small)
+  await expect.poll(() => page.evaluate(() => (window as any).__scene.renderer.getPixelRatio())).toBeGreaterThanOrEqual(1);
 });
 
 test('a failed scene returns the working lite terminal and contacts', async ({ page }) => {
