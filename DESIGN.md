@@ -77,7 +77,8 @@ images are reserved for the lite illustration and sharing metadata.
 Wait for critical scene resources, used fonts, GPU preparation and a covered
 projected frame before uncovering the desk. Preserve terminal nodes, focus,
 selection, scroll and wrapping. Explicit visitor input owns the camera once it
-interrupts the intro. Reduced motion skips the reveal duration and spatial travel;
+interrupts the intro. Reduced motion skips the reveal and intro flight, but a view
+the visitor chooses still moves the camera there (owner 2026-12-31);
 failures preserve the lite interface. Never manufacture loading percentages or
 repeat boot logs in a separate console.
 

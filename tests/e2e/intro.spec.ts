@@ -211,6 +211,18 @@ test('reduced motion reveals the normal desk without reveal or flight time', asy
   expect(await page.evaluate(() => (window as any).__scene.camera.up.toArray())).toEqual([0, 1, 0]);
 });
 
+test('a chosen view moves the camera even with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?3d&test');
+  await expect(page.locator('body')).toHaveAttribute('data-scene', 'ready');
+  const start = await page.evaluate(() => {
+    document.querySelector<HTMLElement>('.nav [data-landmark="laptop"]')!.click();
+    return (window as any).__scene.flight.value;
+  });
+  expect(start).toBeLessThan(1);
+  await expect.poll(() => page.evaluate(() => (window as any).__scene.flight.value)).toBe(1);
+});
+
 test('a failed scene returns the working lite terminal and contacts', async ({ page }) => {
   await page.route('**/scene/manifest.json', route => route.abort());
   await page.goto('/?3d');

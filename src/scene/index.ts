@@ -1253,17 +1253,12 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       if (!wasIntro && to === dest && settled()) { invalidate(); return; } // notify focus on a fresh projected frame
       // start from the camera exactly as it is, then fold the free-look offsets into the flight
       from = currentPose();
-      fromUp.copy(camera.up); fromAspect = camera.aspect; orientation.snap(o.reducedMotion ? 1 : 0); orientation.target = 1;
+      fromUp.copy(camera.up); fromAspect = camera.aspect; orientation.snap(0); orientation.target = 1;
       dest = to;
       orbit.yaw.snap(0); orbit.pitch.snap(0); orbit.dolly.snap(1);
       for (const sp of pan) sp.snap(0);
       flight.snap(0);
-      flight.target = 1;
-      // reduced motion: no camera travel, but a short fade instead of a hard cut
-      if (o.reducedMotion) {
-        flight.snap(1);
-        for (const el of [renderer.domElement, ...document.querySelectorAll('#term, #contacts, #mon-info')]) el.animate?.([{ opacity: 0, offset: 0 }], 300);
-      }
+      flight.target = 1; // a chosen view always travels, reduced motion too (owner 2026-12-31)
       invalidate();
     },
     setDesk(h) {
