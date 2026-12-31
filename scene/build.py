@@ -31,8 +31,8 @@ STEEL = "#25303a"
 WALL = "#f8f7f2"
 FLOOR = C.SC["floor"]
 PAD = "#293340"
-KEY_IVORY = "#efdfc5"
-KEY_MINT = "#86c8bc"
+KEY_DARK = "#303942"
+KEY_GREY = "#727a80"
 KEY_LIME = C.SC["keyLime"]     # the accent caps' own colour: runtime `rgb off` (baked neutral, R86)
 # Recolourable parts (`rgb`, R86): the accent keycaps and paddle legends bake with a
 # NEUTRAL grey albedo (light only, no colour bleed onto neighbours); the runtime multiplies the
@@ -85,17 +85,16 @@ def build_materials():
                                edge_hex=C.mix_hex(LAMINATE, "#7d786c", 0.5), bevel=0.0025)
     m["steel"] = C.mat("steel", STEEL, edge=0.35, edge_hex=C.G["500"], bevel=0.003)
     m["felt"] = C.mat("felt", "#79c6b2", rough=.9, noise=.045, bevel=0)
-    m["cream"] = C.mat("cream", "#fff0cb", rough=.72, bevel=0)
     m["pad"] = C.mat("pad", PAD, edge=0.25, edge_hex=C.G["600"], bevel=0.0015, noise=0.04)
-    m["key_ivory"] = C.mat("key_ivory", KEY_IVORY, edge=.12, edge_hex="#fff6e3", bevel=0.0008)
-    m["key_mint"] = C.mat("key_mint", KEY_MINT, edge=0.35, edge_hex=C.G["300"], bevel=0.0008)
+    m["key_dark"] = C.mat("key_dark", KEY_DARK, edge=0.45, edge_hex=C.G["600"], bevel=0.0008)
+    m["key_grey"] = C.mat("key_grey", KEY_GREY, edge=0.35, edge_hex=C.G["300"], bevel=0.0008)
     m["key_lime"] = C.mat("key_tint", TINT_BASE, edge=0.3, edge_hex=TINT_EDGE, bevel=0.0008)
     m["kbd_case"] = C.mat("kbd_case", "#202932", edge=0.5, edge_hex=C.G["600"], bevel=0.002)
     m["alu"] = C.mat("alu", C.G["400"], edge=0.3, edge_hex=C.G["200"], bevel=0.0008)
     # laptop stand: matte black powder-coated steel, rubber pads/feet
     m["lstand"] = C.mat("lstand", "#131315", rough=0.75, edge=0.4, edge_hex="#4a4a50", bevel=0.001)
     m["rubber"] = C.mat("rubber", "#0a0a0b", rough=0.9, bevel=0.0)
-    m["laptop"] = C.mat("laptop", "#4d6176", edge=0.45, edge_hex=C.G["600"], bevel=0.002)
+    m["laptop"] = C.mat("laptop", "#29313c", edge=0.45, edge_hex=C.G["600"], bevel=0.002)
     m["laptop_lid"] = C.mat("laptop_lid", "#151517", edge=0.4, edge_hex=C.G["600"], bevel=0.002)
     m["laptop_key"] = C.mat("laptop_key", "#202932", edge=0.4, edge_hex=C.G["600"], bevel=0.0005)
     m["laptop_well"] = C.mat("laptop_well", "#060607", bevel=0.0)
@@ -110,14 +109,14 @@ def build_materials():
     m["plastic_light"] = C.mat("plastic_light", C.G["600"], edge=0.3, edge_hex=C.G["400"], bevel=0.001)
     m["label"] = C.mat("label", C.G["700"], bevel=0.0)
     # Ivory shroud with a mint return and pale grille.
-    m["fan"] = C.mat("fan", "#ffedce", rough=.53, edge=.18, edge_hex="#e1e3dc", bevel=0.003)
-    m["fan_rim"] = C.mat("fan_rim", "#67bfae", rough=.49, edge=.24, edge_hex="#aab4b1", bevel=0.0015)
-    m["fan_grille"] = C.mat("fan_grille", "#accec1", edge=0.35, edge_hex="#d3e4db", bevel=0.0)
+    m["fan"] = C.mat("fan", "#b0b3b0", rough=.53, edge=.18, edge_hex="#e1e3dc", bevel=0.003)
+    m["fan_rim"] = C.mat("fan_rim", "#727b7b", rough=.49, edge=.24, edge_hex="#aab4b1", bevel=0.0015)
+    m["fan_grille"] = C.mat("fan_grille", "#3c3c41", edge=0.35, edge_hex="#6a6a72", bevel=0.0)
     m["fan_dark"] = C.mat("fan_dark", "#0b0b0c", bevel=0.0)
     m["fan_back"] = C.mat("fan_back", "#1c1c1f", bevel=0.0)
-    m["blade"] = C.mat("blade", "#437477", edge=0.3, edge_hex=C.G["500"], bevel=0.001)
+    m["blade"] = C.mat("blade", "#38383d", edge=0.3, edge_hex=C.G["500"], bevel=0.001)
     # Apricot shell with graphite controls.
-    m["gp"] = C.mat("gp", "#f2c6a4", rough=0.7, edge=0.5, edge_hex="#4a4a50", bevel=0.0025)
+    m["gp"] = C.mat("gp", "#32333c", rough=0.7, edge=0.5, edge_hex="#4a4a50", bevel=0.0025)
     m["gp_ctl"] = C.mat("gp_ctl", "#2b2b30", rough=0.6, edge=0.45, edge_hex="#55555c", bevel=0.001)
     m["gp_pad"] = C.mat("gp_pad", "#222226", rough=0.5, edge=0.35, edge_hex="#45454b", bevel=0.001)
     m["gp_well"] = C.mat("gp_well", "#0c0c0d", bevel=0.0)
@@ -126,9 +125,9 @@ def build_materials():
     m["metal_tip"] = C.mat("metal_tip", C.G["300"], bevel=0.0)
     m["shadow"] = C.mat("shadow", "#ffffff", rough=1.0, bevel=0.0)
     # QCY H3S ivory shells and apricot cushions.
-    m["hp"] = C.mat("hp", "#fff1d4", rough=.48, edge=.08, edge_hex="#ddd2c3", bevel=.0005)
-    m["hp_soft"] = C.mat("hp_soft", "#f18c70", rough=.86, edge=.06, edge_hex="#ffd4b4", bevel=.0004)
-    m["hp_metal"] = C.mat("hp_metal", "#cd835d", rough=0.38, metal=0.45, edge=0.25, edge_hex="#d6d2ca", bevel=0.0012)
+    m["hp"] = C.mat("hp", "#9a968f", rough=0.6, edge=0.18, edge_hex="#aeaaa3", bevel=0.002)
+    m["hp_soft"] = C.mat("hp_soft", "#77716a", rough=0.8, edge=0.1, edge_hex="#98948d", bevel=0.003)
+    m["hp_metal"] = C.mat("hp_metal", "#b4b0a8", rough=0.38, metal=0.45, edge=0.25, edge_hex="#d6d2ca", bevel=0.0012)
     m["hp_dark"] = C.mat("hp_dark", "#343436", rough=0.85, edge=0.0, bevel=0.0008)
     m["insole"] = C.mat("insole", "#e3e9e6", rough=0.9, bevel=0.002)
     m["teeth"] = C.mat("teeth", "#f1f1ea", rough=0.6, bevel=0.0)
@@ -993,7 +992,7 @@ def build_keyboard(m):
                               ("kbd_rim_l", (-kw / 2, ix0, iy0, iy1)), ("kbd_rim_r", (ix1, kw / 2, iy0, iy1))):
         parts.append(C.box(nm, (b - a, d_ - c, rh), ((a + b) / 2, (c + d_) / 2, kh + rh / 2 - 0.001), bevel=0.0015,
                            mat_=m["kbd_case"], drop_bottom=True))
-    colours = {"d": m["key_ivory"], "g": m["key_mint"], "l": m["key_lime"]}
+    colours = {"d": m["key_dark"], "g": m["key_grey"], "l": m["key_lime"]}
     accent = []   # the lime caps: their own baked node `kbd_accent` (runtime tint, R86)
     slots = []
     n = 0
@@ -1021,10 +1020,10 @@ def build_keyboard(m):
                        bevel=0.0012, mat_=m["alu"]))
     for i in range(3):
         parts.append(C.cyl(f"knob_s{i}", 0.0042, 0.006, (kx - span / 2 + 0.010 + i * 0.012, top_row_y,
-                                                          kh + 0.007), segs=12, mat_=m["key_ivory"],
+                                                          kh + 0.007), segs=12, mat_=m["key_dark"],
                            bevel=0.0006))
     parts.append(C.cyl("knob_big", 0.0085, 0.013, (kx + span / 2 - 0.012, top_row_y, kh + 0.0095),
-                       segs=32, mat_=m["key_ivory"], bevel=0.001))
+                       segs=32, mat_=m["key_dark"], bevel=0.001))
     parts.append(C.torus("encoder_trim",.0086,.0008,(kx+span/2-.012,top_row_y,kh+.007),
                          major=32,minor=5,mat_=m["alu"]))
     for p in parts:
@@ -1070,11 +1069,11 @@ def build_pad(m):
     P = D.PAD
     w, d, t = P["size"]
     place = M_at((P["x"],P["y"],D.DESK_H),yaw=P["yaw"])
-    Rg(xform(shell("pad",(w,d,t),(0,0,t/2),m["felt"],.042,.001,7),place),1.4)
-    paw_print("felt_paw",m["cream"],lambda x,y: place @ Vector((.108+.078*x,-.098+.078*y,t+.00018)))
+    Rg(xform(shell("pad",(w,d,t),(0,0,t/2),m["pad"],.024,.001,7),place),1.4)
+    paw_print("felt_paw",m["felt"],lambda x,y: place @ Vector((.108+.078*x,-.098+.078*y,t+.00018)))
     piping = skin([[(x,y,z) for x,y in rounded_rect(w-k,d-k,.042-k/2,8)]
                    for z,k in [(.001,.0005),(.003,.001),(.0036,.003),(.003,.006),(.001,.006)]],True)
-    Rg(xform(obj_from_bm("binding",piping,m["cream"]),place),1.5)
+    Rg(xform(obj_from_bm("binding",piping,m["plastic_light"]),place),1.5)
 
 
 def build_mouse(m):
@@ -1090,8 +1089,8 @@ def build_mouse(m):
         ob = obj_from_bm(name,skin(sections),m[mat])
         ob["smooth_angle"]=65
         Rg(xform(ob,place),2.4)
-    for name,rad,w,mat in [("wheel",.009,.007,"rubber"),("axle",.006,.008,"alu")]:
-        Rg(xform(C.cyl(name,rad,w,(.002,.028,.066),rot=(0,58,0),segs=24,
+    for name,rad,w,mat in [("wheel",.0075,.005,"rubber"),("axle",.004,.0056,"plastic")]:
+        Rg(xform(C.cyl(name,rad,w,(.002,.028,.0635),rot=(0,58,0),segs=24,
                         bevel=.0007,mat_=m[mat]),place),2)
     for y in (-.007,.009):
         Rg(xform(C.box("thumb_switch",(.004,.013,.005),(-.016,y,.044),
@@ -1807,7 +1806,7 @@ def build_headphones(m):
         surface("driver", turn([(-18,29,19),(-16,29,19)],40), "hp_dark", mounted)
 
         # The badge sits on the flat cap, clear of the offset swivel.
-        paw_print("cup_paw",m["hp_soft"],lambda x,y: pose @ (mounted((30.18,-10+17*x,17*y*side))*.001))
+        paw_print("cup_paw",m["felt"],lambda x,y: pose @ (mounted((30.18,-10+17*x,17*y*side))*.001))
 
         def pivot(p):
             return mounted((p[0],p[1]+9,p[2]+3))
@@ -2432,7 +2431,6 @@ def build_rigs():
     strip.rotation_euler = (Vector((0,-.23,.8))-strip.location).to_track_quat("-Z","Y").to_euler()
     for name,loc,watts,radius,color in [
             # Warm reflected pool under the white top, away from the blue window.
-            ("oak_return",(.06,-.14,.43),2.7,.42,"#ffbd82"),
             ("keys",(.09,-.16,.797),.075,.125,"#68edb0"),
             ("fan_light",(-.48,-.317,.868),.043,.082,"#62dcaa"),
             ("window_bounce",(-1.21,-.32,1.44),8,.41,"#c5ddff")]:

@@ -1251,7 +1251,8 @@ async function build(o: SceneOptions, undo: (() => void)[]): Promise<Omit<SceneH
       for (const sp of pan) sp.snap(0);
       flight.snap(0);
       flight.target = 1;
-      if (o.reducedMotion) flight.snap(1);
+      // reduced motion: no camera travel, but a short fade instead of a hard cut
+      if (o.reducedMotion) { flight.snap(1); renderer.domElement.animate?.([{ opacity: 0 }, { opacity: 1 }], 300); }
       invalidate();
     },
     setDesk(h) {

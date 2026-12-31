@@ -104,3 +104,8 @@ describe('postbuild CSP', () => {
     expect(exp.getTime()).toBeLessThanOrEqual(Date.parse('2027-09-23T23:59:59Z'));
   });
 });
+
+// A stale page runs old scene code against the new scene/manifest.json after a deploy.
+it('HTML is never served stale', () => {
+  expect(readFileSync('public/_headers', 'utf8')).not.toMatch(/stale-while-revalidate/);
+});
