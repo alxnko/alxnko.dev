@@ -188,6 +188,8 @@ def build_manifest(version, files, info, bake, crop, stats, sizes, quality):
     sl, sm = info["screenLaptop"], info["screenMonitor"]
     return {
         "version": version,
+        # bump with any change to how the scene code reads these assets (src/scene/index.ts)
+        "contract": 2,
         "deskBase": info["deskBase"],
         "presets": info["presets"],
         "range": info["range"],

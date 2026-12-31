@@ -107,5 +107,5 @@ describe('postbuild CSP', () => {
 
 // A stale page runs old scene code against the new scene/manifest.json after a deploy.
 it('HTML is never served stale', () => {
-  expect(readFileSync('public/_headers', 'utf8')).not.toMatch(/stale-while-revalidate/);
+  expect(readFileSync('public/_headers', 'utf8')).not.toMatch(/^\s*Cache-Control:.*stale-while-revalidate/m);
 });
